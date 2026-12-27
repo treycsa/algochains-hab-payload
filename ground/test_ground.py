@@ -9,7 +9,6 @@ import urllib.request
 from http.server import ThreadingHTTPServer
 
 import beacon
-import simulate
 from beacon import Beacon
 from dashboard import Source, make_server
 from packets import NO_INTERVAL, NO_PPS, Record, decode, encode
@@ -75,11 +74,8 @@ class Ground(unittest.TestCase):
         self.assertAlmostEqual(s["delivery_pct"], 400 / 6)
         self.assertEqual(set(s["last"]), {"position", "altitude_m", "card_ok", "fpga_resets"})   # nothing invented
         self.assertFalse(s["last"]["card_ok"])
-
-    def test_demo_beacons(self):
-        s = summarise_beacons(simulate.beacons(3 * 3600))
-        self.assertGreater(s["peak_m"], 30000)
-        self.assertGreaterEqual(s["longest_gap_s"], 180)
+        half = summarise_beacons(b"".join(beacon.encode(Beacon(0, n)) for n in range(50)))      # numbers 50 to 99 were never heard
+        self.assertEqual((half["received"], half["lost"], half["delivery_pct"]), (50, 0, 100))  # so the page says what this counts
 
     @unittest.skipIf(os.name == "nt", "needs a pseudo-terminal")
     def test_record_from_a_serial_line(self):

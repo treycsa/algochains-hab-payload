@@ -2,7 +2,7 @@
 
     python inbox.py --imei NUMBER --mail SERVER USER flight1
     python inbox.py --imei NUMBER --listen PORT flight1
-    python dashboard.py --beacons flight1.bin
+    python dashboard.py --inbox flight1.csv
 
 The maker of the RockBLOCK 9603 modem passes each message on by mail or to a web address. Both forms are taken
 from the maker's pages, and no real message has been read yet:
@@ -19,8 +19,8 @@ flight1.csv gets one row per message and route, flight1.bin each different good 
   transmitted  unix seconds UTC, from the maker
   result       good (exactly one valid beacon) or not_ours
   data         the message in hex
-Both files keep the order of arrival. After an outage old messages come later than new ones: the dashboard then
-shows an old beacon as the last one, and counts restarts that never happened.
+Both files keep the order of arrival. After an outage old messages come later than new ones. dashboard.py --inbox puts
+them in order. With --beacons it shows an old beacon as the last one, and counts restarts that never happened.
 """
 import argparse
 import calendar

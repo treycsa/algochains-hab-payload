@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AlgoChains balloon flight</title>
+<style>
+/* The altitude chart is the sky: at each height it is about as dark as the real one, and the balloon climbs through it.
+   Below it is the ground, with what the ground station has heard so far. The letters are DIN, as on instruments. */
+:root{--latex:#f6ecd9;--chute:#ff8f45;--ground:#2c221b;--sand:#ead9c4;--met:#8fe39a;--missed:#ffa99c}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;display:grid;grid-template-rows:auto 1fr auto;background:var(--ground);color:#fff;
+ font:clamp(15px,.94vw,34px)/1.35 Bahnschrift,"DIN Alternate","DIN 2014","Barlow","Roboto Condensed",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#demo{background:#fbb315;color:#0b0b0b;text-align:center;font-weight:700;padding:.3em}
+#sky{position:relative;min-height:56vh;overflow:hidden;background:#2566ab}
+#chart{position:absolute;inset:0;width:100%;height:100%}#chart text{fill:#fff}
+#chart .halo{paint-order:stroke;stroke-width:9px;stroke-linejoin:round}
+#head{position:absolute;left:clamp(52px,4.7vw,180px);top:1.1em}h1{font-size:1em;font-weight:400;margin:0}
+#clock{font-size:clamp(46px,6.2vw,240px);font-weight:600;line-height:1;margin:.03em 0 .05em -.03em}
+#side{position:absolute;right:1.4vw;top:1.1em;width:min(30vw,60vh);text-align:right}
+#links{min-height:5.4em}#map{margin-top:.6em}svg{display:block}#map svg{width:100%;background:rgba(5,13,22,.6);border-radius:3px}
+#map text{fill:#fff;font-size:19px;paint-order:stroke;stroke:#07111d;stroke-width:6px;stroke-linejoin:round}#map .ring{fill:none;stroke:#fff;stroke-opacity:.3}#map .km{fill-opacity:.8}
+#map .track,#map .gap,#map .north{fill:none;stroke:#fff;stroke-width:3.5;stroke-linecap:round}#map .gap{stroke-dasharray:1 8}#map .north{stroke-width:2}
+#map .station{fill:var(--sand)}#map .event{fill:#fff}#map circle.ground,#map .rising{fill:var(--latex)}#map .falling,#map .landed{fill:var(--chute)}
+#marks{display:grid;grid-template-columns:auto 1fr;gap:1em 2.2em;padding:1.1em 1.4vw 1.3em clamp(20px,4.7vw,180px);color:var(--sand)}
+h2{font-size:1em;font-weight:600;color:#fff;margin:0}h2 span{display:block;font-weight:400;color:var(--sand)}
+ul{display:grid;grid-template-columns:repeat(5,1fr);gap:1em 1.6em;margin:0;padding:0;list-style:none}
+li:nth-last-child(3):first-child,li:nth-last-child(3):first-child~li:last-child{grid-column:span 2}
+li{padding-left:1.7em;position:relative;line-height:1.25}li b{display:block;color:#fff;font-size:1.4em;font-weight:600;text-wrap:balance}
+i{position:absolute;left:0;top:1em;font-style:normal;font-size:1.25em;font-weight:700}.met i{color:var(--met)}.missed i{color:var(--missed)}
+@media(max-width:1100px){ul{grid-template-columns:repeat(3,1fr)}ul li:nth-child(n){grid-column:auto}}
+@media(max-width:760px){#side{position:static;width:auto;padding:58vh 0 0;text-align:left;background:none}#links{padding:.7em 14px;background:#0b1c30}
+ #map{margin:0;background:#0b1c30}#map svg{border-radius:0}#chart{height:58vh}#marks{grid-template-columns:1fr;padding:1.1em 14px}ul{grid-template-columns:1fr 1fr}}
+</style>
+<div id="demo" hidden>Simulated flight. Nothing on this page was measured.</div>
+<main id="sky"><svg id="chart" role="img" aria-label="Height of the balloon over time"></svg>
+<header id="head"><h1>AlgoChains balloon flight</h1><div id="clock">T</div><div id="state"></div></header>
+<div id="side"><div id="links"></div><div id="map"></div></div></main>
+<section id="marks"></section>
+<script>
+const $=id=>document.getElementById(id),clamp=(x,a,b)=>Math.min(Math.max(x,a),b),two=n=>String(n).padStart(2,"0");
+const hms=s=>{s=Math.floor(Math.abs(s));return Math.floor(s/3600)+":"+two(Math.floor(s/60)%60)+":"+two(s%60)};
+const ago=s=>s<120?Math.round(s)+" s":s<7200?Math.round(s/60)+" min":(s/3600).toFixed(1)+" h",num=(x,n)=>x.toFixed(n).replace("-","\u2212");
+const air=m=>Math.exp(-m/7000);                            // how thick it is at a height, as a share of that at the ground, near enough
+const sky=m=>`rgb(${[37,102,171].map(v=>Math.round(v*air(m)**.45)).join()})`;
+let d,at;
+function clock(){if(!d||!d.clock)return;const c=d.clock,s=c.s+(performance.now()-at)/1000*d.speed;
+ $("clock").textContent=c.hold?"Hold":c.s==null?"Waiting":`T${s<0?"\u2212":"+"}${hms(s)}`;
+ $("state").textContent=c.hold?"The countdown is stopped":c.s==null?"for the countdown":c.release?"since the release":"to the planned release";
+ if(d.lands_s){const m=d.lands_s/60;$("state").append(document.createElement("br"),`It should land in about ${m>20?5*Math.round(m/5):Math.round(m)} min`)}}
+function links(){$("links").innerHTML=[d.quiet!=null?`Radio off on purpose until T+${hms(d.quiet)},<br>to show that the satellite link works alone`:d.radio_s==null?"Nothing heard by radio yet":`Radio: heard ${ago(d.radio_s)} ago`,
+ d.satellite_s==null?"No satellite message yet":`Satellite: message ${ago(d.satellite_s)} ago`,d.away_km>=1&&`${d.away_km.toFixed(1)} km from the ground station`].filter(Boolean).join("<br>")}
+function chart(){const v=$("chart"),W=v.clientWidth,H=v.clientHeight,small=W<760,S=clamp(W*.0088,12,34),F=clamp(W*.034,30,130),L=small?44:$("head").offsetLeft,B=S*2.4;
+ const R=small?W-12:$("side").offsetLeft-S*2,P=d.plan,A=d.height.filter(p=>p[0]>=0),T=d.phase=="ground"||d.clock.release?"T+":"+",now=d.clock.release?d.clock.s:0;
+ const end=Math.max(P.length?P[P.length-1][0]*1.04:7800,A.length?A[A.length-1][0]*1.06:0,now),top=Math.max(35000,...P.concat(A).map(p=>p[1]*1.13));
+ const X=s=>L+s/end*(R-L),Y=m=>H-B-m/top*(H-B-8),up=y=>sky(clamp((H-B-y)/(H-B-8)*top,0,top)),dot=p=>[X(p[0]),Y(p[1])],line=p=>p.map((q,i)=>(i?"L":"M")+dot(q).map(z=>z.toFixed(1)).join(" ")).join("");
+ const taken=[],say=(x,y,t,side,size=S,bold=400)=>{const w=String(t).length*size*.5,a={start:x,middle:x-w/2,end:x-w}[side];taken.push([a,y-size,a+w,y+size*.3]);
+  return`<text class="halo" x="${x}" y="${y}" text-anchor="${side}" font-size="${size}" font-weight="${bold}" stroke="${up(y-size*.4)}">${t}</text>`};
+ const head=$("head"),hx=head.offsetLeft+head.offsetWidth+S,hy=head.offsetTop+head.offsetHeight;
+ let g=`<defs><linearGradient id="air" x1="0" y1="${Y(0)}" x2="0" y2="${Y(top)}" gradientUnits="userSpaceOnUse">`;
+ for(let i=0;i<=14;i++)g+=`<stop offset="${i/14}" stop-color="${sky(top*i/14)}"/>`;
+ g+=`</linearGradient></defs><rect width="${W}" height="${H}" fill="url(#air)"/>`;
+ for(let k=0;k<=top/1000-2;k+=5){const y=Y(k*1000);g+=`<path d="M${y<hy?hx:L} ${y}H${R}" stroke="#fff" stroke-opacity=".17"/>`+say(L-S*.6,y+S*.35,k||"0 km","end")}
+ if(!small)for(const[m,t]of[[11000,"airliners fly up to here"],[31000,"99% of the air is below"]])g+=`<path d="M${R-S*11.5} ${Y(m)}H${R}" stroke="#fff" stroke-opacity=".7" stroke-dasharray="${S*.5} ${S*.4}"/>`+say(R,Y(m)-S*.5,t,"end");
+ const step=[600,1800,3600,7200].find(s=>end/s<=(small?5:9))||14400;
+ for(let s=0;s<end*.985;s+=step)g+=say(X(s),H-S*.8,T+hms(s).slice(0,-3),s?"middle":"start");
+ g+=`<path d="${line(P)}" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="${S/8}" stroke-dasharray="${S/8} ${S/2.2}" stroke-linecap="round"/>
+ <path d="${line(A)}" fill="none" stroke="#fff" stroke-width="${S/4}" stroke-linejoin="round"/>`;
+ for(const[n,s,m]of d.events)if(n!="landing")g+=`<circle cx="${X(s)}" cy="${Y(m)}" r="${S*.38}" fill="#fff"/>`+(n=="burst"?say(X(s),Y(m)-S,`burst, ${T}${hms(s)}`,"middle"):say(X(s)-S*.8,Y(m)-S*.7,`${n}, ${T}${hms(s)}`,"end"));
+ if(d.height_m!=null)g+=balloon(...dot([A.length?A[A.length-1][0]:0,d.height_m]));
+ function balloon(x,y){const fall=d.phase=="falling"||d.phase=="landed",r=fall?S*.95:W/300*air(d.height_m)**(-1/3),q=S/4;            // the gas grows as the air gets thin
+  const c=y-q-(fall?r*1.6:r+S);                             // the payload hangs at the measured height, and c is the middle of what carries it
+  let g=fall?`<path d="M${x-r} ${c}a${r} ${r*.9} 0 0 1 ${2*r} 0L${x} ${y}z" fill="none" stroke="#fff"/><path d="M${x-r} ${c}a${r} ${r*.9} 0 0 1 ${2*r} 0z" fill="var(--chute)"/><path d="M${x-q} ${y-q}h${2*q}v${2*q}h${-2*q}z" fill="#fff"/>`
+   :`<path d="M${x} ${y}V${c}" stroke="#fff"/><circle cx="${x}" cy="${c}" r="${r}" fill="var(--latex)"/><path d="M${x-q} ${y-q}h${2*q}v${2*q}h${-2*q}z" fill="var(--chute)"/>`;
+  if(d.phase=="ground")return g;const m=d.height_m,v=d.rate_m_s,last=d.events[d.events.length-1];
+  const move=d.phase=="landed"?`landed at ${T}${hms(last[1])}`:v==null?"":v>.5?`rising at ${v.toFixed(1)} m/s`:v<-.5?`falling at ${(-v).toFixed(v>-10?1:0)} m/s`:fall?"probably landed":"level";
+  const rows=[(100*Math.round(m*.0328084)).toLocaleString("en-US")+" ft",move,d.outside_c==null?"":num(d.outside_c,0)+" °C outside",d.height_s>90?ago(d.height_s)+" ago":""].filter(Boolean);
+  const w=F*3.4,h=F*.85+rows.length*S*1.35,gap=r+S,box=e=>[e.offsetLeft,e.offsetTop,e.offsetLeft+e.offsetWidth,e.offsetTop+e.offsetHeight];
+  const things=[...(small?[head]:[head,$("side")]).map(e=>[...box(e),1e5]),...taken.map(k=>[...k,100])];           // what the text beside the balloon should not cover, and how bad that is
+  for(const[p,cost]of[[P,1],[A,3]])p.forEach((q,i)=>{if(i){const[a,b]=dot(p[i-1]),[u,e]=dot(q),l=Math.hypot(u-a,e-b),n=Math.ceil(l/8);for(let k=0;k<n;k++){const s=a+(u-a)*k/n,t=b+(e-b)*k/n;things.push([s,t,s,t,cost*l/n/8])}}});
+  let best;for(const i of[-1,1])for(let k=-8;k<=8;k++){const a=i<0?x-gap-w:x+gap,b=c-h/2+k*h/10;
+   const cost=Math.abs(k)+(a<L||a+w>W-4||b<S/2||b+h>H-B?1e4:0)+things.reduce((n,[s,t,u,e,bad])=>n+(a-4<u&&a+w+4>s&&b-4<e&&b+h+4>t?bad:0),0);if(!best||cost<best.cost)best={i,a,b,cost}}
+  const tx=best.i<0?best.a+w:best.a,side=best.i<0?"end":"start";
+  return g+say(tx,best.b+F*.72,(m/1000).toFixed(m<10000?2:1)+" km",side,F,600)+rows.map((t,i)=>say(tx,best.b+F*.85+(i+.9)*S*1.35,t,side)).join("")}
+ v.innerHTML=g}
+const sign={met:"✓",missed:"✕",open:"○"},say={met:"met",missed:"missed",open:"not yet met"};
+function draw(){$("demo").hidden=!d.demo;clock();links();$("map").innerHTML=d.map||"";
+ $("marks").innerHTML=Object.entries(d.marks).map(([link,rows])=>`<h2>${link}<span>${d.phase=="landed"?"whole flight":d.phase=="ground"?"what we need":"so far"}</span></h2><ul>${rows.map(([n,s,v,t])=>
+  `<li class="${s||""}"><i role="img" aria-label="${say[s]||"no data yet"}">${sign[s]||"–"}</i>${n}<b>${v||"No data yet"}</b>needed: ${t}</li>`).join("")}</ul>`).join("");chart()}
+async function tick(){try{const x=await(await fetch("/video.json")).json();if(x.marks){d=x;at=performance.now();draw()}}catch{$("state").textContent="The ground station's program is not answering"}setTimeout(tick,1000)}
+setInterval(clock,200);onresize=()=>d&&draw();tick();
+</script></html>
