@@ -2,21 +2,27 @@
 
 **Mission:** High-altitude balloon payload, 30–35 km, small FPGA payload (Nexys A7 stays on the ground as the twin), LoRa 915 MHz + Iridium sky-to-ground link, Starlink ground backhaul (already owned).
 **Budget:** $3,000 total · **Purchases made:** ZERO — this is a priced shopping / sponsor-ask list only.
-**Date checked:** 2026-12-25 (all prices below pulled from retailer/manufacturer pages via web search on that date; prices and stock can move — re-verify at sponsor/order time).
+**Date checked:** 2026-12-25 for unchanged lines. Balloon, parachute and helium quantity revised 2026-12-26 against `FLIGHT_BUDGET.md`. The 1500 g balloon and 6 ft parachute prices were read from retailer pages on 2026-12-26. Prices and stock can move — re-verify at sponsor/order time. Nothing has been bought.
 **Flags:** ESSENTIAL = flight does not happen / is not safe without it · NICE = improves data, video, or odds · SPONSOR-ABLE = a sponsor could plausibly donate it in kind (can combine with the other flags).
-**Qty basis:** TWO flights. Reusable hardware is bought once; balloons are per-flight; one 219 cu ft helium tank covers both flights (~98 cu ft per 1200 g flight, per the Rocketman HAB kit spec).
+**Qty basis:** TWO flights. Reusable hardware is bought once; balloons are per-flight; one 219 cu ft helium tank covers **one** flight. The full-bay fill target is 180 cu ft [estimated]. Fill loss is unknown.
+**Spend rule:** ZERO spend until funded. This remains a priced shopping list only.
+**Status of the 1500 g / 6 ft / one-tank rewrite:** proposal on this pull request. Owner acceptance is not recorded on the public pull request. Blueprint section 8 records the 2026-12-27 balloon, parachute, and helium decisions.
 
 ---
 
-## 1. FLIGHT — subtotal $562.50
+## 1. FLIGHT — subtotal $889.50
 
 | Item / exact spec | Qty | Price (ea) | Line total | Retailer | Stock (as shown) | Flag | Source |
 |---|---|---:|---:|---|---|---|---|
-| Weather balloon — 1200 g natural latex, burst 96,000–110,000 ft w/ 2–4 lb payload | 2 | $110.00 | $220.00 | Scientific Sales | Available | ESSENTIAL · SPONSOR-ABLE | https://scientificsales.com/collections/upper-atmosphere/products/1200g-weather-balloon-natural-latex-8244 |
-| Helium — 219 cu ft rental tank: gas $207 + balloon filler $60 + rental $10/day × 3 days | 1 tank (2 flights) | $297.00 | $297.00 | Phoenix Welding Supply (published Feb-2026 rental pricing) | By location — local quote still needed, see note | ESSENTIAL · SPONSOR-ABLE | https://phxwelding.com/helium-tank-rentals-in-arizona/ |
-| Parachute — Rocketman 3 ft High Altitude Balloon Parachute (1.7 lb @ 15 ft/s, 2.8 lb @ 20 ft/s) | 1 | $45.50 | $45.50 | Rocketman / Scientific Sales | Available | ESSENTIAL | https://scientificsales.com/products/rocketman-parachutes-high-altitude-balloon-parachute?pr_prod_strat=pinned&pr_rec_id=f72c1fe08&pr_rec_pid=8092713451556&pr_ref_pid=7851799576612&pr_request_id=97656811-0a78-447f-8afc-95ab04ac3b32-1797497063&pr_seq=uniform |
+| Weather balloon — 1500 g natural latex, HAB-1500, shop burst 105,000–115,000 ft with a 4 lb payload | 2 | $115.00 | $230.00 | Scientific Sales | Stock unknown. Rechecked 2026-12-26: the page showed sale price $115 against $160, “In Stock Now: Ships Immediately,” and “Unavailable.” | ESSENTIAL · SPONSOR-ABLE | https://scientificsales.com/products/1500g-weather-balloon-natural-latex-8245 |
+| Helium — 219 cu ft rental tank: gas $207 + balloon filler $60 + rental $10/day × 3 days | 2 tanks (1 per flight) | $297.00 | $594.00 | Phoenix Welding Supply (published Feb-2026 rental pricing) | By location — local quote still needed, see note | ESSENTIAL · SPONSOR-ABLE | https://phxwelding.com/helium-tank-rentals-in-arizona/ |
+| Parachute — Rocketman 6 ft High Altitude Balloon Parachute (6.5 lb @ 15 ft/s, 11.5 lb @ 20 ft/s, 6.0 oz) | 1 | $65.50 | $65.50 | Scientific Sales 6 ft variant; maker ratings from the Rocketman page | Stock unknown. Rechecked 2026-12-26: Scientific Sales SKU RMP-HABP-06 showed $65.50, “6 Ft is backordered,” and “Unavailable,” and the same page also said “In Stock, Ships Immediately.” The maker page showed 6 ft ratings and no 6 ft stock flag. | ESSENTIAL | https://scientificsales.com/products/rocketman-parachutes-high-altitude-balloon-parachute?variant=43141020876836 |
+| Cut-down, first independent payload release | 1 | unknown | unknown | not chosen | n/a | ESSENTIAL | Price unknown. No vendor contacted. Candidate pages are in `CUTDOWN_PART101_STUDY.md`. |
+| Cut-down, second independent payload release, also used after burst | 1 | unknown | unknown | not chosen | n/a | ESSENTIAL | Price unknown. 14 CFR 101.35 asks for two independent payload cut-downs. |
 
-**Helium note (the known budget risk):** Helium is the single most volatile line. The $297 figure is a real published rental price (gas + filler + 3 rental days, Phoenix Welding Supply, AZ) — a local supplier (Airgas or a local welding supply) will quote differently, may require a refundable cylinder deposit (one published example: $450), and 219 cu ft pricing at several suppliers is "call for quote" only. Get the local quote BEFORE the sponsor ask goes out; a ±$100 swing here is normal. This is also the #1 sponsor-ask item — a welding/gas supplier donating one tank is a clean, logo-able gift.
+**Helium note (the known budget risk):** Helium is the single most volatile line. The $297 figure is a published rental example (gas + filler + 3 rental days, Phoenix Welding Supply, AZ), not a local quote. A local supplier will quote differently, may require a refundable cylinder deposit (one published example: $450), and 219 cu ft pricing at several suppliers is "call for quote" only. Two tanks are listed because one tank does not cover two full-payload flights. Get the local quote BEFORE the sponsor ask goes out. This is also the #1 sponsor-ask item.
+**Neck lift:** the full-bay fill target is 3.76 kg of neck lift [estimated]. The scale reading at filling is unknown until that fill. See `FLIGHT_BUDGET.md`.
+**Landing:** the 6 ft chute lands the full design at 4.2 m/s at sea level and 4.5 m/s at 1,500 m [estimated], **only if the burst latex is cut away**. With 1.5 kg of latex still attached, landing is 5.7 m/s at 1,500 m [estimated], over the 5 m/s limit.
 **Hydrogen alternative (one line):** Hydrogen gives slightly more lift at a fraction of helium's cost, but it is flammable, needs stricter handling/grounding/no-spark discipline and site/insurance acceptance — only with an experienced HAB partner's written procedures, never as a solo cost-cut.
 
 ## 2. PAYLOAD — subtotal $505.21
@@ -26,13 +32,13 @@
 | FPGA (flight) — iCEBreaker FPGA, Lattice iCE40UP5K, DEV-16440 | 1 | $84.95 | $84.95 | SparkFun | In stock (1BitSquared direct lists the same board $79.95 but OutOfStock — buy via SparkFun) | ESSENTIAL · SPONSOR-ABLE | https://www.sparkfun.com/icebreaker-fpga.html |
 | FPGA (spare/backup) — Sipeed Tang Nano 9K, Gowin GW1NR-9, 8,640 LUT4 | 1 | $27.99 | $27.99 | Sunthen (Sipeed board) | In Stock | NICE · SPONSOR-ABLE | https://www.sunthen.com/Sipeed-Tang-Nano-9K-High-Cloud-FPGA-Development-Board-230041610 |
 | GPS — SparkFun GNSS Receiver Breakout MAX-M10S (Qwiic), u-blox MAX-M10S, max altitude 80,000 m, <25 mW tracking | 1 | $45.95 | $45.95 | SparkFun | Not stated on listing snippet | ESSENTIAL | https://www.sparkfun.com/sparkfun-gnss-receiver-breakout-max-m10s-qwiic.html |
-| Temp/pressure/humidity — SparkFun Atmospheric Sensor Breakout BME280 (Qwiic) | 1 | $16.95 | $16.95 | SparkFun | In stock / Backorder (listing pages disagreed — verify at order) | ESSENTIAL | https://www.sparkfun.com/special-categories/qwiic.html?sf_ecosystem=3136&sf_global_micropython_libraries=1&sf_qwiic_product_type=8291%2C8300%2C8273&sf_qwiic_sensor_type=8345%2C8354%2C8369 |
+| Temp/pressure/humidity — SparkFun Atmospheric Sensor Breakout BME280 (Qwiic). Box temperature, and pressure only down to 300 hPa (about 9 km). It cannot measure pressure at balloon altitude. GPS altitude is primary. | 1 | $16.95 | $16.95 | SparkFun | In stock / Backorder (listing pages disagreed — verify at order) | ESSENTIAL | https://www.sparkfun.com/special-categories/qwiic.html?sf_ecosystem=3136&sf_global_micropython_libraries=1&sf_qwiic_product_type=8291%2C8300%2C8273&sf_qwiic_sensor_type=8345%2C8354%2C8369 |
 | IMU — SparkFun 9DoF IMU Breakout ICM-20948 (Qwiic) | 1 | $21.95 | $21.95 | SparkFun | In stock | ESSENTIAL | https://www.sparkfun.com/special-categories/qwiic.html?sf_ecosystem=3136&sf_global_micropython_libraries=1&sf_qwiic_product_type=8291%2C8300%2C8273&sf_qwiic_sensor_type=8345%2C8354%2C8369 |
 | Data logger — SparkFun OpenLog Artemis (without IMU) | 1 | $48.95 | $48.95 | SparkFun | In stock (the with-IMU version at $59.95 is Backorder — not needed, ICM-20948 above covers IMU) | ESSENTIAL | https://www.sparkfun.com/sparkfun-openlog-artemis-without-imu.html |
 | Camera — GoPro HERO (CHDHF-131), 4K, Black | 1 | $219.99 | $219.99 | Best Buy | In Stock | ESSENTIAL (the YouTube product) · SPONSOR-ABLE | https://www.bestbuy.com/product/gopro-hero-action-camera-black/J3GW35FPVK/sku/6579901?utm_source=meta&utm_medium=feed&fs=tpn12g |
 | Storage — SanDisk 128 GB microSDXC UHS-I (U1), 190 MB/s read | 1 | $38.48 | $38.48 | Best Buy (Marketplace seller) | In Stock | ESSENTIAL | https://www.bestbuy.com/product/sandisk-128-gb-class-10-uhs-i-u1-microsdxc-190-mb-s-read/JXJ62CQ65G/sku/13160226?loc=marketplace |
 
-**Design note:** The Nexys A7 is deliberately NOT on this list — it is the ground twin running the identical bitstream. The iCEBreaker flies; the Tang Nano 9K is the cheap bench spare so a dead board never scrubs a launch window.
+**Design note:** The Nexys A7 is deliberately NOT on this list — it is the ground twin running the identical bitstream. The iCEBreaker stays the flight board. The Tang Nano 9K is the cheap bench spare so a dead board never scrubs a launch window. No board has been bought.
 
 ## 3. COMMS (sky-to-ground) — subtotal $388.45
 
@@ -75,34 +81,37 @@
 
 | Group | Subtotal |
 |---|---:|
-| 1. Flight | $562.50 |
+| 1. Flight | $889.50 plus two cut-downs at unknown price |
 | 2. Payload | $505.21 |
 | 3. Comms | $388.45 |
 | 4. Ground | $81.93 |
 | 5. Recovery | $282.34 |
 | 6. Consumables | $117.46 |
-| **Merchandise + services subtotal** | **$1,937.89** |
-| Shipping + sales tax buffer (10% — covers multi-retailer shipping and sales tax) | $193.79 |
-| **VERIFIED TOTAL** | **$2,131.68** |
+| **Merchandise + services subtotal, priced lines only** | **$2,264.89** |
+| Shipping + sales tax buffer (10% — covers multi-retailer shipping and sales tax) | $226.49 |
+| **PRICED TOTAL** | **$2,491.38** |
 | **Budget** | **$3,000.00** |
-| **HEADROOM** | **$868.32** |
+| **HEADROOM on priced lines** | **$508.62** |
 
-**Status: UNDER budget by $868.32 — no cut list needed.** Suggested uses for the headroom, in priority order (none spent without owner approval / sponsor funding):
-1. **Helium swing reserve (~$200)** — absorbs a higher local helium quote or a deposit-adjacent fee; this is the line most likely to move.
-2. **Second GoPro (~$219.99, same Best Buy listing)** — outward-facing second angle; the single biggest YouTube-quality upgrade available.
-3. **Spare 1200 g balloon ($110)** — a balloon damaged in handling or a scrubbed first inflation does not end the project.
-4. **Remainder (~$338)** — launch-day fuel/food for the chase team, replacement consumables for Flight 2, and true contingency.
+**Status: priced lines UNDER budget by $508.62. Purchases: ZERO.** Two cut-downs, a radar reflector if the balloon does not already provide one, and any buck-boost converter are unpriced. Their cost is unknown, so the true headroom is unknown. `CUTDOWN_PART101_STUDY.md` records public candidate pages. It does not choose a part or add those lines to the priced total.
 
-**If a sponsor funds only part of it, cut in this order:** Tang Nano 9K spare ($27.99) → AirTag ($29.00) → second month of Iridium line rental held until flight month ($17.00). Never cut: SPOT Trace + service, parachute, lithium batteries, or the RockBLOCK — those four are the recovery and link-proof core.
+Suggested uses for the priced headroom, in priority order (none spent without owner approval / sponsor funding):
+1. **Two cut-downs and a fill scale** — required for lift, termination and the neck-lift measurement. Price unknown.
+2. **Helium swing reserve (~$200)** — absorbs a higher local helium quote or a deposit-adjacent fee.
+3. **Spare 1500 g balloon ($115)** — a balloon damaged in handling or a scrubbed first inflation does not end the project.
+4. **Remainder** — launch-day fuel/food, replacement consumables for Flight 2, and true contingency. A second GoPro is no longer the first use of headroom.
+
+**If a sponsor funds only part of it, cut in this order:** Tang Nano 9K spare ($27.99) → AirTag ($29.00) → second month of Iridium line rental held until flight month ($17.00). Never cut: SPOT Trace + service, parachute, the two cut-downs, lithium batteries, or the RockBLOCK — those are the recovery, termination and link-proof core.
 
 ## Sponsor-ask summary (what to put in front of sponsors)
 
-- **Cash-equivalent ask: $2,131.68** funds the whole two-flight program as priced above.
-- **In-kind asks that map 1:1 to real lines:** helium tank (gas supplier, $297) · GoPro HERO (electronics retailer, $219.99) · RockBLOCK 9603 (Ground Control / satcom reseller, $302) · iCEBreaker + Adafruit/SparkFun boards (maker-electronics sponsor, ~$137) · balloons ×2 (Scientific Sales / HAB supplier, $220).
+- **Cash-equivalent ask on priced lines: $2,491.38** for the two-flight program as priced above. Cut-downs are extra and unpriced. Nothing is bought until funded.
+- **In-kind asks that map 1:1 to real lines:** two helium tanks (gas supplier, $297 each) · GoPro HERO (electronics retailer, $219.99) · RockBLOCK 9603 (Ground Control / satcom reseller, $302) · iCEBreaker + Adafruit/SparkFun boards (maker-electronics sponsor, ~$137) · 1500 g balloons ×2 (Scientific Sales, $230).
 - **Every SPONSOR-ABLE line above is a logo-on-the-gondola / logo-in-frame-at-100,000-ft placement.**
 
 ## Verification notes
 
-- 23 of 24 priced lines (96%) carry a price taken from a retailer/manufacturer page found on 2026-12-25; the 1 remaining line (gondola basket) is flagged ESTIMATE with the reason stated in its row.
+- Unchanged priced lines still carry the 2026-12-25 retailer prices. The 1500 g balloon ($115) and 6 ft parachute ($65.50) were read from retailer/maker pages on 2026-12-26. The 6 ft chute stock is unknown: Scientific Sales showed backordered, Unavailable, and an in-stock banner on the same page. The gondola basket remains an ESTIMATE. The two cut-downs are unpriced: price unknown. On 2026-12-26 the HAB-1500 page also showed both “In Stock Now: Ships Immediately” and “Unavailable”, and it stated no radar-reflective material. See `CUTDOWN_PART101_STUDY.md`.
+- Lift, landing, neck lift and helium volume are the paper figures in `FLIGHT_BUDGET.md`. They are estimates. No fill, weighing or drop test has been done.
 - Stock flags are "as shown" on the search-result listing at check time, not a live inventory guarantee. Two watch items: RockBLOCK 9603 (showed sold out on one variant) and RTL-SDR Blog V4 (limited-edition production) — confirm both before any sponsor money moves.
 - Helium pricing is a published rental example, used because Airgas and most welding suppliers are quote-only online; the local quote is a pre-purchase gate, not an afterthought.

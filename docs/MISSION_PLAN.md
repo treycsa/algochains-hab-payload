@@ -87,15 +87,15 @@ The link is "proved" only if the criteria below are met with logged data, not an
 
 ### 4.1 Flight segment (the "satellite")
 
-- **Structure:** lightweight insulated gondola (foam/composite), single-point or bridle suspension under the balloon train: balloon → parachute → gondola (standard HAB train order).
+- **Structure:** lightweight insulated gondola (foam/composite), single-point or bridle suspension under the balloon train: balloon → two independent cut-downs → parachute → gondola. One cut-down must also be able to fire after burst so torn latex does not stay on the landing train.
 - **Compute:** flight FPGA board (§2.1) + a small microcontroller/supervisor for housekeeping, watchdog, and log management. FPGA owns the timestamp core and packet formatting — that is the experiment.
-- **Sensors:** GPS receiver (position/altitude/PPS time), temperature (internal + external), barometric pressure, IMU (accel/gyro), battery voltage/current.
+- **Sensors:** GPS receiver (position/altitude/PPS time), temperature (internal + external), barometric pressure, IMU (accel/gyro), battery voltage/current. **GPS altitude is primary.** The BME280 cannot measure pressure at balloon altitude; its pressure is usable only while it stays inside 300–1100 hPa.
   - *GPS note:* consumer GPS receivers commonly enforce COCOM-style limits (~1,000 knots / ~18 km) **[typical]**; the selected receiver must be a HAB-proven model/config that continues reporting above 18 km in balloon mode. This is a parts-list selection criterion, not an assumption.
 - **Power:** primary lithium cells sized for cold (lithium primary cells are the **[typical]** HAB choice because Li-ion capacity collapses at −40 °C and below), plus insulation and, if mass allows, a small chemical/electrical heater for the battery pack. Full power budget (watts per subsystem, hours of endurance with ≥ 50% margin **TARGET**) is a Phase 0 design deliverable.
 - **Comms (flight side):** LoRa 915 MHz transmitter (primary), Iridium SBD modem (guaranteed path), and an independent, self-contained backup GPS tracker (separate battery, separate antenna) whose only job is recovery.
 - **Imaging:** at least one outward camera (curvature/horizon shots — the sponsor-logo and YouTube money shots) and, mass permitting, one downward camera.
 - **Data storage:** onboard non-volatile log of *everything* transmitted plus the full-rate timestamp dataset — the ground link is the proof, the onboard log is the audit trail.
-- **Mass target:** total flight train payload packages each < 6 lb and total payload < 12 lb — see §6.1 (FAA Part 101). Design mass budget **TARGET: ≤ 4 lb (1.8 kg) [estimated]** for the gondola, leaving regulatory margin.
+- **Mass target:** total flight train payload packages each < 6 lb and total payload < 12 lb — see §6.1 (FAA Part 101). The earlier gondola target was ≤ 4 lb. The design gondola is now 2,118 g ≈ 4.67 lb [estimated], over the 4 lb weight-to-size trigger and under the 6 lb package limit. The weight-to-size ratio is unconfirmed. See `FLIGHT_BUDGET.md`.
 
 ### 4.2 Ground station
 
@@ -115,7 +115,7 @@ The link is "proved" only if the criteria below are met with logged data, not an
 ## 5. Phase plan with gates
 
 ### Phase 0 — Design + Funding (no spend)
-**Work:** this plan; priced parts list (separate document); sponsor package and payload-slot offer (separate documents); launch-site shortlist; partner outreach list for Phase 2 (drafted, not sent under this plan); full power/mass/link budgets; bitstream port started on the Nexys A7 (already owned — $0).
+**Work:** this plan; priced parts list (separate document); sponsor package and payload-slot offer (separate documents); launch-site shortlist; partner outreach list for Phase 2 (drafted, not sent under this plan); full power/mass/link budgets; bitstream port started on the Nexys A7 (already owned — $0). The flight board stays the iCEBreaker. The port note is `docs/ICEBREAKER_PORT.md`. Paper power and heating are in `docs/POWER_HEATING_BUDGET.md`. The current 200–400 km radio result is `docs/LINK_BUDGET.md`: SF12, 500 kHz, 17 dBm; 200 km works on paper; 400 km is not proven. `docs/RADIO_LINK_BUDGET.md` points at that study and does not keep the older +20 dBm / 125 kHz margin. None of those papers is a hardware measurement.
 **GATE G0 — Funding gate (hard):** ≥ $3,000 in *received or contractually committed* sponsor/payload-slot funds, **and** the parts list priced within the allocations in §7. **No purchase of any kind before G0 clears.** If funding stalls below $3,000, the options are (a) descope to a single flight within the raised amount, re-approved by the owner, or (b) stay at $0 and keep building the free parts (software, bitstream, ground dashboard). The owner decides; the plan does not silently spend.
 
 ### Phase 1 — Build, Test, Fly the Balloon Satellite
@@ -141,7 +141,7 @@ The link is "proved" only if the criteria below are met with logged data, not an
 
 Key operating rules for unmanned free balloons (verify current text of §§101.33–101.39 before flight):
 
-- **Payload weight limits:** no single payload package may exceed **6 lb**, and packages over 4 lb are subject to a weight-to-size (density) limit; total payload may not exceed **12 lb** **[measured — regulatory limits stated in 14 CFR 101.35(a)]**. This plan's design target (≤ 4 lb gondola, §4.1) sits inside those limits with margin.
+- **Payload weight limits:** no single payload package may exceed **6 lb**, and packages over 4 lb are subject to a weight-to-size (density) limit; total payload may not exceed **12 lb** **[measured — regulatory limits stated in 14 CFR 101.35(a)]**. The design gondola is 2,118 g ≈ 4.67 lb [estimated], under 6 lb and over the 4 lb trigger. The weight-to-size ratio is unconfirmed.
 - **No flight** over congested areas / open-air assemblies, within controlled airspace without required ATC authorisation/coordination, or in a manner creating a hazard to persons/property (§101.33 operating limitations).
 - **NOTAM / notice:** advance notice to the FAA (via the nearest Flight Service / ATC facility) is required with launch time, location, expected trajectory, altitude, and duration — file per §101.37 timelines (generally at least 24 hours before launch for balloons subject to the notice requirement) **[measured — 14 CFR 101.37]**. Confirm applicability and file regardless as best practice.
 - **Tracking & termination:** balloon must carry required position-reporting / be trackable per Part 101 and must have a reliable cut-down/termination capability; radar-reflective device requirements (§101.35) checked for our train configuration.
@@ -183,7 +183,7 @@ Selection criteria (Phase 0 shortlist scored against these):
 
 | # | Line | Allocation (USD) | Basis / notes |
 |---|------|-----------------:|---------------|
-| 1 | Balloon consumables — balloons + lifting gas, 2 flights' worth | 850.00 | [estimated] Helium is the single largest cost driver in HAB flight; two flights' consumables budgeted so a Flight 1 failure does not end the project. Hydrogen is cheaper but is **not** assumed — flammability handling changes the safety case; any switch needs a written safety review. |
+| 1 | Balloon consumables — balloons + lifting gas, 2 flights' worth | 850.00 | [estimated] allocation. The priced list now uses 1500 g balloons and one helium tank per flight; see PARTS_LIST.md. Hydrogen is cheaper but is **not** assumed — flammability handling changes the safety case; any switch needs a written safety review. |
 | 2 | Flight payload electronics — flight FPGA board, supervisor MCU, GPS, sensors, PCB, storage | 450.00 | [estimated] Allocation for the §4.1 electronics set. Nexys A7 ground twin already owned ($0). |
 | 3 | Iridium SBD modem + airtime credits | 350.00 | [estimated] RockBLOCK-class modem + activation + message credits sufficient for §3.2 targets across test + 2 flights. |
 | 4 | LoRa link — flight modules, ground receiver, antennas, feedline | 150.00 | [estimated] Both ends of the §3.1 primary link plus a spare flight module. |

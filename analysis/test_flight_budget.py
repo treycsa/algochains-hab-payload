@@ -40,6 +40,35 @@ class Budget(unittest.TestCase):
         self.assertLess(statistics.stdev(r[3] for r in rows), 0.8)
         self.assertGreater(statistics.mean(r[4] for r in rows), -1000)
 
+    def test_design_lifts_and_lands_only_if_latex_is_cut_away(self):
+        cases = list(f.design_cases())
+        self.assertEqual([c["name"] for c in cases],
+                         ["Design, empty bays", "Design, 450 g in bays", "Design, full bays"])
+        full = cases[-1]
+        self.assertEqual(full["balloon"], "Totex 1500")
+        self.assertEqual(full["chute"], 6)
+        self.assertAlmostEqual(full["train"], 0.095)
+        self.assertGreater(full["speed"], 0)
+        self.assertAlmostEqual(full["speed"], 5.0, places=4)
+        self.assertAlmostEqual(full["neck"], full["gross"] - 1.5, places=6)
+        free = full["gross"] - 1.5 - full["load"]
+        self.assertAlmostEqual(full["neck"], full["load"] + free, places=6)
+        self.assertGreater(free, 0)
+        self.assertLess(full["gas"], f.TANK_CU_FT)
+        self.assertLessEqual(full["sea"], f.LAND_LIMIT)
+        self.assertLessEqual(full["high"], f.LAND_LIMIT)
+        # Full 1.5 kg of latex left on the train still fails the 5 m/s landing limit.
+        self.assertGreater(full["remnant_high"], f.LAND_LIMIT)
+        self.assertLess(full["allowance"], f.REMNANT_KG)
+        self.assertGreater(full["allowance"], 0.5)
+
+    def test_five_foot_chute_still_lands_too_fast_on_a_high_site(self):
+        extra = sum(f.CORRECTIONS.values())
+        load = f.BLUEPRINT["full bays"] + extra + f.CHUTES[5][1] + f.DESIGN_TRAIN_KG
+        self.assertGreater(f.landing(5, load, f.GROUND), f.LAND_LIMIT)
+        self.assertAlmostEqual(f.BLUEPRINT["full bays"] + extra, 2.118, places=3)
+        self.assertAlmostEqual(f.AS_WRITTEN["full bays"] + 0.074 + extra, 2.118, places=3)
+
 
 if __name__ == "__main__":
     unittest.main()

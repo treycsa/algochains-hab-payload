@@ -28,7 +28,7 @@ PRESSURE = [5, 7, 10, 20, 30, 50, 70, 100, 150, 200, 250, 300, 350, 400, 450, 50
 PLACES = [3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 17, 18, 19, 20, 21, 23, 25, 27, 29, 31, 33, 35, 36]
 NORTH, WEST, ROWS, COLUMNS = 46.0, -130.0, 84, 140  # corner and size of the 0.25 degree grid kept
 GROUND = 1000.0  # m, launch and landing height
-CASES = {"normal": (32000.0, 5.0, 4.4), "high and slow": (33500.0, 5.0, 3.5)}  # burst m, climb m/s, landing m/s at 1,500 m
+CASES = {"normal": (32000.0, 5.0, 4.5), "high and slow": (33500.0, 5.0, 3.5)}  # burst m, climb m/s, landing m/s at 1,500 m. Normal landing matches the reviewed two-cut-down design [estimated].
 
 
 def fetch(url, first, last):

@@ -100,6 +100,12 @@ def landing(size, kg, ground=0.0):
     return math.sqrt(2 * kg * G / (air(ground) * drag_area(size)))
 
 
+def remnant_allowance(size, descent_kg, ground=1500.0, limit=5.0):
+    """Kilograms of extra mass the chute can carry and still land at `limit`."""
+    heaviest = (limit ** 2) * air(ground) * drag_area(size) / (2 * G)
+    return heaviest - descent_kg
+
+
 def past_flights():
     """Flights like ours: payload of 500 g or more, no float noted."""
     path = pathlib.Path(__file__).with_name("ukhas_flights.csv")
@@ -119,12 +125,26 @@ def residuals():
     return out
 
 
-TRAIN_KG = 0.060  # cutdown, cord and swivels
+# One cutdown, cord and swivels, as in the first budget. [estimated]
+TRAIN_KG = 0.060
+# 14 CFR 101.35 asks for two independent payload cut-downs. The second is the
+# same 35 g class as the blueprint's first cutdown. Mass of a chosen part: unknown.
+SECOND_CUTDOWN_KG = 0.035
+DESIGN_TRAIN_KG = TRAIN_KG + SECOND_CUTDOWN_KG
+# First comparison used the earlier blueprint table, which counted warmers at 45 g.
 AS_WRITTEN = {"full bays": 1.852, "empty bays": 0.952}
-# Items the blueprint table leaves out or counts low. See docs/FLIGHT_BUDGET.md section 2.
-CORRECTIONS = {"printed parts": 0.162, "two pairs of hand warmers": 0.074, "electronics bag and drying agent": 0.030}
+# Current blueprint table counts two pairs of warmers at 119 g. See DESIGN_BLUEPRINTS section 2.
+BLUEPRINT = {"full bays": 1.926, "empty bays": 1.026}
+# Items the current blueprint table still leaves out. See docs/FLIGHT_BUDGET.md section 2.
+CORRECTIONS = {"printed parts": 0.162, "electronics bag and drying agent": 0.030}
 GROUND = 1500.0  # m, landing site height used for the second landing speed
 CLIMB = 5.0  # m/s at launch
+LAND_LIMIT = 5.0  # m/s, mission-plan target
+TANK_CU_FT = 219.0
+DESIGN_BALLOON = "Totex 1500"
+DESIGN_CHUTE = 6
+# Torn latex that can stay on the train if the cutdown does not fire. [estimated]
+REMNANT_KG = 1.5
 
 
 def odds(burst, goal=30000.0):
@@ -133,11 +153,25 @@ def odds(burst, goal=30000.0):
     return 1 - statistics.NormalDist(burst, spread).cdf(goal)
 
 
+def _row(name, balloon, chute, gondola, gross, train):
+    load = gondola + CHUTES[chute][1] + train
+    balloon_kg = int(balloon.split()[1]) / 1000
+    speed, burst = climb(balloon, balloon_kg, load, gross)
+    remnant = load + REMNANT_KG
+    return {"name": name, "balloon": balloon, "chute": chute, "load": load, "gross": gross,
+            "neck": gross - balloon_kg, "speed": speed, "burst": burst, "odds": odds(burst) if burst else 0.0,
+            "gas": TANK_CU_FT * gross / lift_of_cylinder(TANK_CU_FT),
+            "sea": landing(chute, load), "high": landing(chute, load, GROUND),
+            "remnant_sea": landing(chute, remnant), "remnant_high": landing(chute, remnant, GROUND),
+            "allowance": remnant_allowance(chute, load), "train": train}
+
+
 def options():
     extra = sum(CORRECTIONS.values())
-    full, empty = AS_WRITTEN["full bays"], AS_WRITTEN["empty bays"]
-    rows = [("Plan as written, full bays, 98 cu ft", "Totex 1200", 3, full, lift_of_cylinder(98)),
-            ("Plan as written, empty bays, 98 cu ft", "Totex 1200", 3, empty, lift_of_cylinder(98))]
+    written_full, written_empty = AS_WRITTEN["full bays"], AS_WRITTEN["empty bays"]
+    full, empty = BLUEPRINT["full bays"], BLUEPRINT["empty bays"]
+    rows = [("Plan as written, full bays, 98 cu ft", "Totex 1200", 3, written_full, lift_of_cylinder(98), TRAIN_KG),
+            ("Plan as written, empty bays, 98 cu ft", "Totex 1200", 3, written_empty, lift_of_cylinder(98), TRAIN_KG)]
     for name, balloon, chute, gondola in [
             ("Corrected, empty bays", "Totex 1200", 6, empty + extra),
             ("Corrected, 450 g in bays", "Totex 1200", 6, empty + extra + 0.45),
@@ -148,22 +182,50 @@ def options():
             ("Corrected, full bays", "Totex 2000", 6, full + extra)]:
         load = gondola + CHUTES[chute][1] + TRAIN_KG
         balloon_kg = int(balloon.split()[1]) / 1000
-        rows.append((name, balloon, chute, gondola, lift_for(balloon, balloon_kg, load, CLIMB)))
-    for name, balloon, chute, gondola, gross in rows:
-        load = gondola + CHUTES[chute][1] + TRAIN_KG
-        balloon_kg = int(balloon.split()[1]) / 1000
-        speed, burst = climb(balloon, balloon_kg, load, gross)
-        yield {"name": name, "balloon": balloon, "chute": chute, "load": load, "gross": gross,
-               "neck": gross - balloon_kg, "speed": speed, "burst": burst, "odds": odds(burst) if burst else 0.0,
-               "gas": 219 * gross / lift_of_cylinder(219), "sea": landing(chute, load), "high": landing(chute, load, GROUND)}
+        rows.append((name, balloon, chute, gondola, lift_for(balloon, balloon_kg, load, CLIMB), TRAIN_KG))
+    for name, balloon, chute, gondola, gross, train in rows:
+        yield _row(name, balloon, chute, gondola, gross, train)
+
+
+def design_cases():
+    """Proposed paper design: 1500 g balloon, 6 ft chute, two cutdowns, 5 m/s climb."""
+    extra = sum(CORRECTIONS.values())
+    empty = BLUEPRINT["empty bays"] + extra
+    full = BLUEPRINT["full bays"] + extra
+    balloon_kg = 1.5
+    for name, gondola in [("Design, empty bays", empty),
+                          ("Design, 450 g in bays", empty + 0.45),
+                          ("Design, full bays", full)]:
+        load = gondola + CHUTES[DESIGN_CHUTE][1] + DESIGN_TRAIN_KG
+        gross = lift_for(DESIGN_BALLOON, balloon_kg, load, CLIMB)
+        yield _row(name, DESIGN_BALLOON, DESIGN_CHUTE, gondola, gross, DESIGN_TRAIN_KG)
+
+
+def _print_table(rows):
+    print("| Case | Balloon | Load kg | Helium cu ft | Neck lift kg | Climb m/s | Burst km | Chance of 30 km | Chute ft | Landing m/s, sea level / 1,500 m |")
+    print("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|")
+    for o in rows:
+        flies = (f"{o['speed']:.1f} | {o['burst'] / 1000:.1f} | {o['odds']:.0%}") if o["speed"] else "does not lift | - | 0%"
+        print(f"| {o['name']} | {o['balloon']} | {o['load']:.2f} | {o['gas']:.0f} | {o['neck']:.2f} | {flies} | {o['chute']} | {o['sea']:.1f} / {o['high']:.1f} |")
 
 
 def report():
-    print("| Case | Balloon | Load kg | Helium cu ft | Neck lift kg | Climb m/s | Burst km | Chance of 30 km | Chute ft | Landing m/s, sea level / 1,500 m |")
-    print("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|")
-    for o in options():
-        flies = (f"{o['speed']:.1f} | {o['burst'] / 1000:.1f} | {o['odds']:.0%}") if o["speed"] else "does not lift | - | 0%"
-        print(f"| {o['name']} | {o['balloon']} | {o['load']:.2f} | {o['gas']:.0f} | {o['neck']:.2f} | {flies} | {o['chute']} | {o['sea']:.1f} / {o['high']:.1f} |")
+    print("Comparison cases, one cutdown, train 60 g")
+    _print_table(options())
+    print()
+    print("Design cases, two cutdowns, train 95 g, 1500 g balloon, 6 ft chute")
+    _print_table(design_cases())
+    print()
+    print("| Design case | Neck lift kg | Free lift kg | Fill target cu ft | Tank left cu ft | Remnant landing m/s, sea / 1,500 m | Remnant allowance kg | Lift | Land cut | Land with 1.5 kg latex |")
+    print("|---|---:|---:|---:|---:|---:|---:|---|---|---|")
+    balloon_kg = 1.5
+    for o in design_cases():
+        free = o["gross"] - balloon_kg - o["load"]
+        lifts = "conditional" if o["speed"] else "FAIL"
+        lands = "paper if latex cut away" if o["high"] <= LAND_LIMIT else "FAIL"
+        remnant = "FAIL" if o["remnant_high"] > LAND_LIMIT else "paper"
+        print(f"| {o['name']} | {o['neck']:.2f} | {free:.2f} | {o['gas']:.0f} | {TANK_CU_FT - o['gas']:.0f} | "
+              f"{o['remnant_sea']:.1f} / {o['remnant_high']:.1f} | {o['allowance']:.2f} | {lifts} | {lands} | {remnant} |")
 
 
 def check():
