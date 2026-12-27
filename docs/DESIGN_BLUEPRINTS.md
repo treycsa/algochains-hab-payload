@@ -290,7 +290,7 @@ Currents **[estimated]** from component class/datasheet-typical behaviour unless
 | W1 | Battery sled → distro board | 20 AWG silicone, JST-XH 2-pin keyed | Main feed; switch + fuse in-line (§3.1) |
 | W2 | Distro → iCEBreaker | JST-GH 4-pin (3V3, GND, PPS-in, UART-TX) | PPS run kept < 100 mm, twisted with GND — the timestamp experiment's critical net |
 | W3 | GPS → iCEBreaker + OpenLog | Qwiic (I2C) + separate PPS wire to FPGA | PPS does **not** ride I2C; it is its own wire to a dedicated FPGA pin |
-| W4 | iCEBreaker → OpenLog | UART, JST-GH 3-pin | Packet stream mirrored to SD — onboard log = audit trail (MISSION_PLAN §4.1) |
+| W4 | iCEBreaker → OpenLog | UART, JST-GH 3-pin, from PMOD1A pin 2 | Packet stream mirrored to SD — onboard log = audit trail (MISSION_PLAN §4.1) |
 | W5 | OpenLog → LoRa module | SPI, short ribbon ≤ 80 mm | Supervisor formats/beacons; FPGA can also key the radio direct (W5b jumper option) |
 | W6 | Distro 5 V → RockBLOCK | JST-XH 2-pin + local 470 µF low-ESR cap at the modem | The cap eats the TX burst so the buck never sees it raw |
 | W7 | Distro 5 V → Bay A / Bay B | 2× JST-XH 2-pin + UART/I2C stub per bay, each via 600 mA polyfuse | Customer interface — keyed, labelled, photographed at integration |
