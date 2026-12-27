@@ -76,7 +76,7 @@ The table comes from `analysis/requirements.csv`, which also names the software 
 | RQ8 | 3.4 | After the flight, the card and ground logs are compared with every limit in section 3 | Flight | none | No program on main does this yet | The flight scorer that another session has should take its limits from this table |
 | RQ9 | 3.2 | Satellite messages keep coming with the radio ground station off for 15 minutes | T7, Flight | none | The window now lies in the fall below 25 km, which lasts about 48 minutes. The main link is then off while the landing place is being tracked | Do it in T7 too, so that a flight that has to skip it still has a result |
 | RQ10 | 3.3 | Clock compared with GPS time for at least 90% of the flight | T8, Flight | software | - | - |
-| RQ12 | 3.4 | Reach 30 km | Flight | paper | The model gives 77% with full bays, 84% with 450 g and 91% with empty ones, before the heavier cut-downs and the reflector. A full success is not certain even if everything works | Flight 1 carries at most 450 g in the bays |
+| RQ12 | 3.4 | Reach 30 km | Flight | paper | The model gives 76% with full bays, 84% with 450 g and 90% with empty ones, before the heavier cut-downs and the reflector. A full success is not certain even if everything works | Flight 1 carries at most 450 g in the bays |
 | RQ13 | 3.4 | Payload recovered with its log intact | T4, T5, T10, Flight | compiled | - | - |
 | RQ14 | 2.1 | Flight board and ground twin run the same logic and packet format | Check | software | The ground twin's design has never been built into a file for its board | Build it before T1 |
 | RQ15 | 2 | The Nexys board never flies | Check | paper | - | - |
@@ -94,7 +94,7 @@ The table comes from `analysis/requirements.csv`, which also names the software 
 | RQ29 | 6.1 | The cord parts below 50 lb of pull | T4 | none | The cord is not chosen. If it is stronger, the balloon rules in Part 101 may apply to the whole flight | - |
 | RQ30 | 6.1 | Notice to the FAA, airspace and land checks done | Check | paper | - | - |
 | RQ31 | 6.2 | Every transmitter is approved, also for use next to the others | Check | none | No long-range radio is cleared, so T1, T2, T6 and the outdoor test cannot use the antenna yet | Until then run T1 with a cable and attenuators in place of the antennas |
-| RQ32 | 6.5 | Lands at 5 m/s or less | T5 | paper | With full bays the expected landing on a 35 C day at 1 500 m is 5.05 m/s and misses the limit. With the 450 g limit of flight 1 it is 4.61 m/s | - |
+| RQ32 | 6.5 | Lands at 5 m/s or less | T5 | paper | With full bays the expected landing on a 35 C day at 1 500 m is 5.03 m/s and misses the limit. With the 450 g limit of flight 1 it is 4.60 m/s | - |
 | RQ33 | 6.5 | Lithium cells handled and carried safely | T10 | paper | - | - |
 | RQ34 | 8 | Works in the cold of the flight | T2 | paper | The heater has its own cells on paper but still no thermostat and no cut-off (P3 and P4 in the failure table). The alarm output of the MCP9601 may be tried as thermostat on the bench only | It has to hold -30 C in T2 to earn the job |
 | RQ37 | 11 | Every test and every claim is on video with its data | T10 | paper | - | - |

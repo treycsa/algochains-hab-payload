@@ -10,8 +10,8 @@
                                    // the likelier fault, and it is left on
 #define WIRES_SILENT_MS   60000u   // nothing on the shared Qwiic wires has answered, or no
                                    // report has come from the GPS receiver
-#define GPS_TRIES         10u      // resets in a row for the GPS receiver alone. Then the other
-                                   // parts are left in peace
+#define GPS_DOUBLINGS     3u       // each reset for the GPS receiver alone that brings no position
+                                   // doubles the wait for the next one, up to 8 minutes
 #define GPS_SETUP_EVERY_MS 5000u  // until the receiver confirms and reports
 #define STALE_MS          30000u   // older readings are left out of the beacon
 

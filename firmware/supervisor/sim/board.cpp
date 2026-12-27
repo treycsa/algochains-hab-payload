@@ -6,6 +6,8 @@
 //   Wire      endTransmission() gives 0 or 2, requestFrom() all or nothing. The driver looks 500,000 times whether a write is over
 //             before it gives up, and twice as often for a read. That takes 0.8 s and 1.8 s, counted in the compiled program at
 //             48 MHz with 13 cycles for each register read. Until the stuck transfer is over, each new one fails after 2 ms.
+//             Whether it is ever over once the wire is free again, only a real chip can show. With `jams` it is not, until
+//             setClock() has switched the chip's side of the wires off and on.
 //             The bytes of a stuck read come into the driver's buffer later. The next reads get them first, until some part
 //             refuses its address: only then does the driver empty the buffer.
 //             The driver does not check whether the data wire follows the board. If it is held low, every part should therefore
@@ -49,6 +51,7 @@ struct World {
     uint32_t clock;                     // what millis() shows when the program starts
     int32_t leave;                      // set in tick() to end the program
     int32_t wires, card;                // how they fail: GOOD and so on
+    int32_t jams;                       // 1: a stuck transfer never ends by itself
     uint32_t busy, pause, room, files;  // of the card: us of work after a write, us more after the next one, free clusters
     int32_t battery;                    // of 16384
     float board;                        // C
@@ -185,10 +188,14 @@ static int queued;
 static Ring buffer;                     // the driver's: 32 bytes, as much as the longest read, in words of 4
 static Ring received;                   // that of Wire
 static enum { NONE, WORKING, DELETED } driver;
-static bool blocked;
+static bool blocked, jammed;
 
 static bool transfer(uint8_t address, int sent, int wanted) {
     while (driver != WORKING) pass(1000);
+    if (jammed) {
+        pass(2000);
+        return false;
+    }
     int words = (wanted + 3) / 4 * 4;
     memset(w->data + sent, 0, words);
     bool answered = w->wires == DATA_HELD || (w->wires == GOOD && w->transfer(address, sent, wanted));
@@ -196,6 +203,7 @@ static bool transfer(uint8_t address, int sent, int wanted) {
         pass(blocked ? 2000 : wanted ? 1800000 : 800000);
         for (int i = 0; i < words && !blocked; i++) buffer.put(0xFF);            // this comes later. Its value is assumed
         blocked = true;
+        jammed = w->jams;
         return false;
     }
     blocked = false;
@@ -211,6 +219,7 @@ static bool transfer(uint8_t address, int sent, int wanted) {
 
 void TwoWire::begin() { if (connected && !driver) driver = WORKING; }
 void TwoWire::end() { driver = DELETED; }
+void TwoWire::setClock(uint32_t) { jammed = false; }
 void TwoWire::beginTransmission(uint8_t address) {
     to = address;
     queued = 0;
@@ -251,8 +260,7 @@ static uint8_t bme_byte(uint8_t reg) {
     return value;
 }
 static int bme_raw(uint8_t reg) {
-    static uint8_t kept[2][3];
-    uint8_t *b = kept[reg == 0xF7];
+    uint8_t b[3] = {0x80};              // Without an answer they stay what they were, which can be anything. This reads as the ground
     bme_read(reg, b, 3);
     return b[0] << 12 | b[1] << 4 | b[2] >> 4;
 }

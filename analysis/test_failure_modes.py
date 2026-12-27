@@ -30,12 +30,12 @@ class FailureModes(unittest.TestCase):
         self.assertIn(m.table(), m.DOC.read_text(encoding="utf-8"))
 
     def test_figures_quoted(self):
-        # sqrt(2 x 2.668 x 9.807 / (1.225 x 1.05 x 0.09)) = 21.3
-        self.assertAlmostEqual(m.no_parachute(2.668), 21.3, delta=0.1)
-        self.assertAlmostEqual(m.f.landing(6, m.load() + 1.5, 1500), 5.9, delta=0.05)
+        # sqrt(2 x 2.714 x 9.807 / (1.225 x 1.05 x 0.09)) = 21.4
+        self.assertAlmostEqual(m.no_parachute(2.714), 21.5, delta=0.1)
+        self.assertAlmostEqual(m.f.landing(6, m.load() + 1.5, 1500), 6.0, delta=0.05)
         speed, _, minutes = m.fill(1.0)
-        self.assertAlmostEqual(speed, 2.9, delta=0.05)
-        self.assertAlmostEqual(minutes, 185, delta=2)
+        self.assertAlmostEqual(speed, 3.0, delta=0.05)
+        self.assertAlmostEqual(minutes, 184, delta=2)
         self.assertAlmostEqual(m.fill(0)[2], 105, delta=1)
         start, below = m.cold_minutes("cold")
         self.assertAlmostEqual(start, 67, delta=1)

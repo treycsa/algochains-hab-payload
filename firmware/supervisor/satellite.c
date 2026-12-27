@@ -77,7 +77,8 @@ static int32_t altitude_cm(const uint8_t *b) {
 
 int satellite_poll(satellite_t *s, const uint8_t *beacon, uint32_t now, uint8_t out[SATELLITE_OUT]) {
     if (s->state == IDLE) {
-        if (!beacon || s->sent >= SATELLITE_MOST || now - s->wait_from < s->wait_ms) return 0;
+        uint32_t longer = beacon && !s->sent && !(beacon[3] & BEACON_FIX) ? SATELLITE_FIX_MS : 0;
+        if (!beacon || s->sent >= SATELLITE_MOST || now - s->wait_from < s->wait_ms + longer) return 0;
         return say(s, SETUP, "AT&K0\r", now, out);                      // no flow control: three wires
     }
     uint32_t limit = s->state == DATA ? DATA_MS : s->state == SESSION ? SESSION_MS : REPLY_MS;

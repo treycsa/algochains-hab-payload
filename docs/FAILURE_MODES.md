@@ -1,6 +1,6 @@
 # What could fail, and how we would catch it
 
-Paper study, 2026-12-27. No flight hardware has been bought, built or tested. Every figure is **[estimated]** and comes from `python analysis/failure_modes.py`, for the full 2.67 kg load with the heavier cut-downs and the reflector. Flight 1 is limited to 450 g in the bays, so its 2.22 kg train falls about 9% slower.
+Paper study, 2026-12-27. No flight hardware has been bought, built or tested. Every figure is **[estimated]** and comes from `python analysis/failure_modes.py`, for the full 2.71 kg load with the heavier cut-downs and the reflector. Flight 1 is limited to 450 g in the bays, so its 2.26 kg train falls about 9% slower.
 
 ## How to read it
 
@@ -56,9 +56,9 @@ The table comes from `analysis/failure_modes.csv`. That file also names the soft
 | C1 | **Second cut-down:** Its board restarts more often than every 15 s | It never cuts. Slower restarts only delay it: one every 59 s moves a 150-minute cut to about 196 minutes | No light on the ground; nothing in flight | Progress is saved every 15 s | software gap | T2 on flight cells at -78 C, with the restarts counted. Allow for a late cut when setting the time |
 | C2 | **Second cut-down:** The pin wire shorts as the board restarts, and stays shorted for 60 s | The timer clears. It cuts late if the short goes away, or never if it stays | Nothing in flight | A shorter short, or one with no restart, is ignored | software gap | Route the pin wire so that it cannot chafe or be crushed. Check it at T4 |
 | S1 | **Safety:** Parachute tangles or does not open | Falls at about 21 m/s at sea level instead of under 5 | Fast fall in GPS height | Hung open below the balloon; swivel; both cut-downs above it | paper | T5 with the full train, three drops. There is no second parachute: open ground under the whole descent is the only other guard |
-| S2 | **Safety:** Burst latex stays attached | Lands at 5.9 m/s, over the 5 m/s limit; can also tangle the parachute | Fall rate from GPS | A cut-down fires after burst | paper | Set at least one cut-down to fire after burst; put it on the go/no-go list |
+| S2 | **Safety:** Burst latex stays attached | Lands at 6.0 m/s, over the 5 m/s limit; can also tangle the parachute | Fall rate from GPS | A cut-down fires after burst | paper | Set at least one cut-down to fire after burst; put it on the go/no-go list |
 | S3 | **Safety:** Both cut-downs fail | As S2 after a burst. If the balloon floats, nothing ends the flight | No sudden change in climb at the cut time | Two units with separate cells, wires and triggers | paper | T2 cut at -78 C on flight cells, and T9. Never set both from one command |
-| S5 | **Safety:** Underfilled balloon, or a leak | 1 kg short on lift climbs at 2.9 m/s and takes 185 minutes to burst instead of 105, so it drifts far longer | Climb rate in the first 10 minutes | Fill scale; drift limit; timed cut | paper | Buy the fill scale. Set the cut time so that a slow climb still ends inside the drift limit |
+| S5 | **Safety:** Underfilled balloon, or a leak | 1 kg short on lift climbs at 3.0 m/s and takes 184 minutes to burst instead of 105, so it drifts far longer | Climb rate in the first 10 minutes | Fill scale; drift limit; timed cut | paper | Buy the fill scale. Set the cut time so that a slow climb still ends inside the drift limit |
 | S6 | **Safety:** Helium or line handling accident | Injury | Seen by the crew | Helper rule, ground anchor, wind limits | paper | T10 with a weight in place of the balloon's pull, three times |
 | S7 | **Safety:** Aircraft do not know that it is there | Collision hazard | Not visible to us | Notice to the FAA and weather limits. The reflector is only a supplement | paper | File the notice; confirm on the day |
 | C4 | **Second cut-down:** Cells or wire too cold to cut | No cut. Its cells are rated to -40 C and it has no heater | Nothing in flight | Six tries | paper | T9: one cut of each unit at -78 C. Add foam round it, or a heater |
@@ -80,8 +80,8 @@ The table comes from `analysis/failure_modes.csv`. That file also names the soft
 | P5 | **Power:** 5 V converter fails or resets | As P1, or only its half if two converters stay separate | Messages stop | Two converters planned | paper | Load test each at -30 C |
 | R5 | **Antennas:** Lands upside down or in brush | Satellite, GPS and SPOT antennas face the ground | Messages stop at landing | Last messages before landing | paper | T4: note which way up it comes to rest. Send messages more often below 5 km |
 | L1 | **Logger:** The logger stops for good | Card, beacons and satellite messages all stop | All messages stop at once | Watchdog restarts it after 8 s; new files at each start | compiled | Pull its power 20 times on the bench and count the files |
-| L2 | **Logger:** The shared Qwiic wires lock up | GPS, satellite modem, outside probe, pressure and motion are lost together. The logger keeps running, so its watchdog does not help | Every reading goes stale at once and satellite messages stop | After 60 s with no answer, the logger switches the Qwiic power off for 2 s and sets everything up again | software | Still a single point: a part that stays shorted keeps them all down. Short the wires on the bench and see them recover |
-| G1 | **GPS:** Loses balloon mode after a power dip, or hangs | Can stop reporting at altitude | Position goes stale | Setup is sent again until confirmed, and after silence. After 60 s without a report, the logger switches the Qwiic power off for 2 s, at most ten times in a row | software | T8 on the real receiver |
+| L2 | **Logger:** The shared Qwiic wires lock up | GPS, satellite modem, outside probe, pressure and motion are lost together. The logger keeps running, so its watchdog does not help | Every reading goes stale at once and satellite messages stop | After 60 s with no answer, the logger switches the Qwiic power off for 2 s, restarts its own side of the wires and sets everything up again | software | Still a single point: a part that stays shorted keeps them all down. Short the wires on the bench and see them recover |
+| G1 | **GPS:** Loses balloon mode after a power dip, or hangs | Can stop reporting at altitude | Position goes stale | Setup is sent again until confirmed, and after silence. After 60 s without a report, the logger switches the Qwiic power off for 2 s, then again after 2 and 4 min and every 8 min until there is a position | software | T8 on the real receiver |
 | G2 | **GPS:** No fix, or a bad one | No position. Satellite messages also slow to one per 5 minutes, because the height is unknown | Fix missing from the beacon | Bad fixes refused; old ones expire after 30 s | software | SPOT Trace is not rated above 6,500 m, so nothing backs this up at altitude |
 | R3 | **Satellite modem:** Modem dead | With no long-range radio, no contact until SPOT Trace reports near the ground | Inbox silent | The logger carries on | software | T2 inside the inner box: it is rated to -40 C |
 
@@ -115,7 +115,7 @@ The table comes from `analysis/failure_modes.csv`. That file also names the soft
 | S1 | Fall at 21 m/s after burst: the landing estimate must follow it |
 | S2 | Latex kept: fall rate 25% higher |
 | S3 | Neither cut fires: drift must be flagged past the limit |
-| S5 | Climb at 2.9 m/s: warn within 10 minutes |
+| S5 | Climb at 3.0 m/s: warn within 10 minutes |
 | P1 | Main power lost at 20 km: only the backup tracker is left |
 | P2 | Voltage sags to a restart, then recovers |
 | P3 | Board temperature falls below -40 C and drops out of the beacon |

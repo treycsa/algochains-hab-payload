@@ -56,17 +56,18 @@ What costs least and can stop the project comes first. A line needs all the line
 
 | Limit | Pass |
 |---|---|
-| Gondola | Under 6 lb (2,722 g). Expected 2,178 g with the heater's cells |
-| Whole train | Under 12 lb (5,443 g). Expected 2.28 kg with 450 g in the bays, 2.73 kg with full ones |
+| Gondola | Under 6 lb (2,722 g). Expected 2,164 g with full bays |
+| Whole train | Under 12 lb (5,443 g). Expected 2.26 kg with 450 g in the bays, 2.71 kg with full ones |
 | Bays together, flight 1 | At most 450 g, until T5 says otherwise |
-| Weight in ounces divided by the smallest face in square inches | At most 3. Expected 0.64 |
+| Weight in ounces divided by the smallest face in square inches | At most 3. Expected 0.66 |
 | Cord, each of three samples | Parts below 50 lb |
+| Hangs crooked, lifted by the bridle, for each way the bays may be loaded | At most 5°, ruled 2026-12-27. The paper figures are in DESIGN_BLUEPRINTS section 1.2 |
 
 The scale must read past 50 lb. If the cord does not part by then, it fails: stop pulling.
 
 ## B. Faults to look for on the real logger board (proposed)
 
-Another session reports the first five from a simulator that is still in review. **They are not confirmed on a board.** Run them once with the current program to see whether they are real, and again after the fix.
+The first five are mistakes that the simulated board found in the flight program. They were repaired on 2026-12-27. **None of it has been seen on a real board.** Run every line with the repaired program. For lines 1 to 5, the program before the repair (commit bbc9943) shows whether the mistake was real.
 
 | # | Do this | Pass |
 |---:|---|---|
@@ -79,7 +80,10 @@ Another session reports the first five from a simulator that is still in review.
 | 7 | Take the FPGA's data wire off | Ten resets at most, then the FPGA stays on |
 | 8 | Time the FPGA from power-on to its first packet | Well under 30 s |
 | 9 | Measure the voltage on pins that the 12 V side could reach, before connecting the logger | At most 3.3 V |
-| 10 | Measure the 3.3 V supply of the sensor wires during the 2 s that the logger switches it off, all parts connected | Below 0.3 V (proposed). The two data lines keep their pull-ups while the supply is off and may feed the parts, which then do not restart |
+| 10 | Measure the 3.3 V supply of the sensor wires during the 2 s that the logger switches it off, all parts connected | Below 0.3 V (proposed). The two data lines keep their pull-ups while the supply is off and may feed the parts, which then do not restart. The simulator cannot show this |
+| 11 | Hold the sensor clock wire to ground through 100 ohm, first for 3 s, then for 70 s | After 3 s: all readings are back at once. After 70 s: they are back once the logger has switched the wires off and on. No restart of the logger in either |
+| 12 | Time the GPS from power-on to its first report and to its first position, cold and warm, under open sky | First report in less than 60 s. If it takes longer, the logger cuts its power too early and the program has to wait longer. The time to a position is written down |
+| 13 | Record for an hour on the memory card that will fly, and note the longest gap in the motion records | Written down. A card that pauses for long costs motion records |
 
 ## T8. GPS and clock
 
@@ -88,6 +92,7 @@ Another session reports the first five from a simulator that is still in review.
 
 | Limit | Pass |
 |---|---|
+| GPS inside the closed boxes, lying over the cells as in flight, against the same hour in the open | Signal at most 3 dB weaker, ruled 2026-12-27. If it fails, the GPS gets another place. No satellite dropouts (proposed) |
 | Height limit in the maker's document, in balloon mode | Above 18 km. Note the page |
 | Clock records in one hour | None dropped |
 | After the power loss (proposed) | Balloon mode is confirmed again, and the pulse is back |
@@ -172,19 +177,19 @@ Check the cells for dents before touching anything else.
 
 ## T5. Parachute
 
-- **Need:** the train as it will fly, with 450 g in the bays (2.28 kg [estimated]; use the weight from W), a legal high place with nobody below, two marks 10 m apart near the ground, a phone on a tripod at 60 frames a second or more. No wind.
+- **Need:** the train as it will fly, with 450 g in the bays (2.26 kg [estimated]; use the weight from W), a legal high place with nobody below, two marks 10 m apart near the ground, a phone on a tripod at 60 frames a second or more. No wind.
 - **Do:** drop it three times from high enough that it falls steadily well before the first mark. Time it between the marks in the film.
 
 | Test place | Pass: fall at most | Expected | Full bays again at |
 |---:|---:|---:|---:|
-| Sea level | 4.42 m/s | 4.07 m/s | 3.63 m/s |
-| 500 m | 4.52 m/s | 4.17 m/s | 3.72 m/s |
-| 1,000 m | 4.64 m/s | 4.28 m/s | 3.81 m/s |
-| 1,500 m | 4.75 m/s | 4.38 m/s | 3.91 m/s |
+| Sea level | 4.42 m/s | 4.06 m/s | 3.63 m/s |
+| 500 m | 4.52 m/s | 4.16 m/s | 3.72 m/s |
+| 1,000 m | 4.64 m/s | 4.26 m/s | 3.81 m/s |
+| 1,500 m | 4.75 m/s | 4.37 m/s | 3.91 m/s |
 
 **Where the limit comes from.** The landing limit is 5 m/s at 1,500 m on a 35 °C day. Air at that height is thinner, and warm air is thinner still: 5 ÷ 1.052 = 4.75 m/s there in standard air (6 °C), and 4.75 × √(1.058 ÷ 1.225) = 4.42 m/s at sea level. An earlier proposal of 4.6 m/s at sea level left out the heat. The table assumes standard air at the test place.
 
-**Why 450 g.** With full bays (2.73 kg with the heater's own cells) the paper landing in that hot case is 5.05 m/s, which misses the limit, and the maker's ratings scatter by up to 7%. With 450 g it is 4.61 m/s, or 4.93 m/s if the parachute is 7% worse.
+**Why 450 g.** With full bays (2.71 kg) the paper landing in that hot case is 5.03 m/s, which misses the limit, and the maker's ratings scatter by up to 7%. With 450 g it is 4.60 m/s, or 4.92 m/s if the parachute is 7% worse.
 
 **The last column** decides about full bays. If all three drops are at or below it, the full train would land with at least 10% to spare, and the 450 g limit ends without a new decision. On paper the parachute does not get there, so plan with 450 g.
 
