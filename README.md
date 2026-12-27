@@ -11,7 +11,7 @@ Payload and ground station code for an FPGA balloon flight to about 100,000 ft. 
 
 | Folder | Contents |
 |---|---|
-| `docs/` | Mission plan, design blueprints, priced parts list, flight budget, power and heating paper study, radio paper study, cut-down and Part 101 paper study, link budget, wind drift study, failure modes table, requirements matched to tests, iCEBreaker port note |
+| `docs/` | Mission plan, design blueprints, priced parts list, flight budget, power and heating paper study, radio paper study, cut-down and Part 101 paper study, link budget, wind drift study, failure modes table, requirements matched to tests, bench test sheets, iCEBreaker port note |
 | `firmware/timestamp/` | Timestamp and packet core, with its simulation and its proof |
 | `firmware/boards/` | Top level and pins for each board. The flight board is the iCEBreaker |
 | `firmware/supervisor/` | Flight supervisor logic and radio beacon in C, for the logger board |
@@ -35,6 +35,7 @@ python dashboard.py --demo      # made-up data, marked as simulated
 - `ground/receiver.py --hz FREQUENCY NAME` listens for beacons on a Raspberry Pi with an Adafruit LoRa Radio Bonnet (RFM95W, 900 MHz). It adds the good ones to `NAME.bin`, which `dashboard.py --beacons NAME.bin` shows, and every packet heard to `NAME.csv`. It ends when its terminal closes, so over ssh start it with `nohup` and stop it with `kill -INT`. One of its tests needs a C compiler.
 - `ground/inbox.py --imei NUMBER --mail SERVER USER NAME` records the satellite messages that the modem's maker sends to a mailbox. With `--listen PORT` it takes the maker's web deliveries. It writes `NAME.bin` and `NAME.csv` like the receiver, so give it another NAME. Git ignores what both programs record, because it holds real positions.
 - `ground/countdown.py NAME --radio LOG --inbox LOG --site-height METRES --battery-min VOLTS` asks the launch-day list and polls go or no-go. Run it on the computer that writes the receive log. `--paper` prints the list for the helpers. `--check NAME.jsonl [SEAL]` checks a flight record.
+- `ground/bench.py B00000.BIN --heard NAME.bin` compares the logger's card with what the ground station heard, for the bench tests.
 - `firmware/boards/icebreaker/build.sh` builds the flight board's bitstream and proves that it has the same logic as the source. It needs yosys, nextpnr-ice40 and icestorm.
 - `python3 firmware/timestamp/formal/prove.py` proves what the timestamp core does. It needs yosys and takes about two minutes.
 - `firmware/timestamp/sim/run_sim.ps1` runs the simulations. It needs Windows and AMD Vivado.
@@ -76,5 +77,6 @@ python dashboard.py --demo      # made-up data, marked as simulated
 - The battery reading needs two resistors (100 kohm and 10 kohm) that are not on the parts list, and the chip temperature is only a rough stand-in for a board temperature probe. Neither has been checked on a board.
 - What could fail, how we would see it and what guards against it today: `docs/FAILURE_MODES.md`.
 - Which test shows that each mission requirement is met, and which requirements have none: `docs/REQUIREMENTS_TRACE.md`.
+- None of the tests T1 to T10 has been run. How to run each one, and what counts as a pass: `docs/BENCH_TESTS.md`.
 - The ground radio receiver has never run on a Raspberry Pi or with a real radio, and its signal strength readings have not been checked against a known signal.
 - The design still has open problems: BME280 pressure range, cut-downs chosen on paper only, a light radar reflector that exists only on paper, burst latex mass unknown, battery heating that does not close on paper, the 5 V supply, too few pins on the logger board, colder air than assumed, long drift in winter, and a 400 km radio link that is unproven. See section 8 of the design blueprints, `docs/POWER_HEATING_BUDGET.md`, `docs/LINK_BUDGET.md`, `docs/DRIFT_STUDY.md` and `docs/CUTDOWN_PART101_STUDY.md`. `docs/RADIO_LINK_BUDGET.md` points at the current link budget.

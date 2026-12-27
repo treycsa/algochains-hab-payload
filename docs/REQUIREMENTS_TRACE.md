@@ -8,57 +8,52 @@ This table takes every requirement in [MISSION_PLAN.md](MISSION_PLAN.md) and ask
 
 | | Requirements |
 |---|---:|
-| The planned test would show it | 18 |
+| The planned test would show it | 21 |
 | The test can pass and the requirement still fail | 9 |
 | No test in the plan | 6 |
-| At odds with the rest of the plan | 4 |
+| At odds with the rest of the plan | 1 |
 | **All** | **37** |
+
+The sheets for running the tests, with the proposed limits, are in [BENCH_TESTS.md](BENCH_TESTS.md).
+
+**Settled since the first version:** the 15 minutes with the radio station off clashed with the radio targets on the way up and above 25 km. The mission plan now puts them in the fall below 25 km. That fits: at most 90% of all packets can then arrive, against a limit of 80%. The cost is that the main link is off for a third of that fall, while the landing place is being tracked.
 
 ## Decide first
 
-**1. Two radio targets clash with the satellite target.** Section 3.2 asks for 15 minutes with the radio ground station off. Section 3.1 asks for 90% of packets on the way up and no gap over 5 minutes above 25 km.
-
-- The climb takes about 103 minutes. With 15 of them silent, even a perfect radio reaches only 85%.
-- On the way down it could still fit: at most 90% of the whole flight, against a limit of 80%. But then the main link is off while the landing place is being tracked.
-- **Proposal:** do the 15 minutes on the ground, in T7. It shows the same thing and costs nothing.
-
-**2. Most flights cannot meet the 100 km radio target.** The balloon usually does not go that far.
+**1. Most flights cannot meet the 100 km radio target.** The balloon usually does not go that far.
 
 - Of 600 simulated flights from May to September, 89 landed 100 km or more from the launch point (15%). In the other months it was 521 of 840 (62%). These are the flights in [DRIFT_STUDY.md](DRIFT_STUDY.md), all six areas together. The areas share the same weather, so they are fewer separate cases than they seem.
 - This counts the landing place. A balloon that flies out and comes back can be further away on the way, so the real share can be higher. It also assumes that the ground station is at the launch point.
 - As it stands, a perfect summer flight would probably miss "full success".
 - **Proposal:** accept the greatest distance flown, if the measured signal there has enough to spare for 100 km. From 60 km that is 4.4 dB more, by free-space loss.
 
-**3. Three tests need a number or a correction before anyone runs them.**
+**2. Three tests need a number or a correction before anyone runs them.**
 
-- **T5, parachute:** the air is thinner at a high landing place. A parachute that just passes at 5.0 m/s at sea level lands at 5.4 m/s at 1,500 m. Tested at sea level, the limit is 4.6 m/s.
+- **T5, parachute:** the air is thinner at a high landing place. A parachute that just passes at 5.0 m/s at sea level lands at 5.4 m/s at 1,500 m. The sheet has a limit for each height. On a 35 °C day the expected landing is 4.99 m/s, so the parachute has nothing left over with every bay full.
 - **T6, radio range:** it asks for "margin" at 10 km. To stand for 100 km that is at least 20 dB.
 - **T2, cold:** it runs 2 hours at the coldest point, but the power budget is for 6 hours. Count the watt-hours until the pack is empty. The limit is 22.1 Wh, from [POWER_HEATING_BUDGET.md](POWER_HEATING_BUDGET.md).
 
-**4. Six things that nobody tests.** Four are cheap to add: weigh everything against the legal limits, pull the cord until it parts, and put the camera and the backup tracker in the cold box during T2. The fifth is an hour outdoors with all radios on, which has to wait for an approved radio. The sixth, a command sent up to the balloon, can be left out of flight 1.
+**3. Six things that nobody tests.** Four are cheap to add: weigh everything against the legal limits, pull the cord until it parts, and put the camera and the backup tracker in the cold box during T2. The fifth is an hour outdoors with all radios on, which has to wait for an approved radio. The sixth, a command sent up to the balloon, can be left out of flight 1.
 
 ## A fault in how packets are counted
 
-`ground/stats.py` works out losses from the counters of the packets that arrived. Packets sent before the first one heard, or after the last one, are not counted. In a check with 100 beacons of which the last 50 were never heard, it reported 100% received. The dashboard is fine as a live view, but the final figure has to use the card's counter.
+`ground/stats.py` works out losses from the counters of the packets that arrived. Packets sent before the first one heard, or after the last one, are not counted. In a check with 100 beacons of which the last 50 were never heard, it reported 100% received. The dashboard is fine as a live view, but the final figure has to use the card's counter. `ground/bench.py` does that for the bench tests.
 
 ## How to read the table
 
 - **Shown by:** T1 to T10 are the tests in section 8 of the plan. "Flight" means that only the flight can show it. "Check" means that someone looks at it for a gate.
 - **Evidence today** uses the words of [FAILURE_MODES.md](FAILURE_MODES.md): none, software gap, paper, compiled, software. "Software" means that the computer part passed its tests. It has not run on a board.
-- **At odds with the rest of the plan** includes the 100 km target, which is at odds with how far the wind carries the balloon.
+- **At odds with the rest of the plan** is the 100 km target: the wind does not carry the balloon that far.
 
 The table comes from `analysis/requirements.csv`, which also names the software tests behind each entry. Edit the file, not the table. A test checks that every section, planned test and software test named there exists, and that every planned test is used.
 
 <!-- table: python analysis/requirements.py --write -->
 
-### At odds with the rest of the plan (4)
+### At odds with the rest of the plan (1)
 
 | # | Plan section | Requirement | Shown by | Evidence today | Gap | Proposed fix |
 |---|---|---|---|---|---|---|
-| RQ1 | 3.1 | At least 90% of radio packets received on the way up, and 80% over the whole flight | T1, Flight | none | RQ9 switches the ground radio off for 15 minutes. On the way up that caps this at 85%, even with a perfect radio. The dashboard gives one figure for the whole flight and does not count beacons sent after the last one heard. The flight program has no long-range radio yet | Move RQ9 to T7. Count from the card's beacon counter after the flight, climb and fall apart |
 | RQ2 | 3.1 | A packet decoded at 100 km or more | T6, Flight | paper | Only 89 of 600 simulated May to September flights landed 100 km or more from the launch point, so most flights cannot meet this however good the radio is. T6 asks for margin at 10 km without a number. No program works out the distance to the ground station | Accept the greatest distance flown, if the measured signal has enough to spare for 100 km. Give T6 a number: at least 20 dB to spare at 10 km |
-| RQ4 | 3.1 | No gap over 5 minutes in the radio packets above 25 km | Flight | none | RQ9 breaks this if its 15 minutes fall above 25 km. The dashboard's longest gap is for the whole flight, not for above 25 km | Move RQ9 to T7. Work out the gap above 25 km separately |
-| RQ9 | 3.2 | Satellite messages keep coming with the radio ground station off for 15 minutes | T7, Flight | none | On the way up it breaks RQ1, and above 25 km also RQ4. On the way down it silences the main link just when the landing place is being tracked | Do it in T7, on the ground, for 15 minutes or more. The two paths share nothing on the ground |
 
 ### No test in the plan (6)
 
@@ -81,18 +76,21 @@ The table comes from `analysis/requirements.csv`, which also names the software 
 | RQ20 | 4.1 | Batteries last the flight with at least 50% to spare | T2 | paper | T2 runs 2 hours at the coldest point, and the power budget is for 6 hours. The battery cold load test in the week plan has no number and no pass limit | Count watt-hours in T2, with the heater on, until the pack is empty. Pass at 22.1 Wh or more |
 | RQ21 | 4.1 | The card holds everything sent and every clock packet | T1, T2 | compiled | T1 passes on what the ground receives. Nobody has to open the card | Add to T1: every beacon received is on the card with the same bytes |
 | RQ25 | 4.2 | The live screen shows the link against its limits | T10 | software gap | The screen has the 80% and 5 minute limits, but not the 90% limit for the climb, the gap above 25 km alone, or the distance. T10 does not ask anyone to check its figures | Use the made-up flight in T10 and check the figures on the screen by hand |
-| RQ32 | 6.5 | Lands at 5 m/s or less | T5 | paper | The air is thinner at a high landing place. A parachute that just passes at 5.0 m/s at sea level lands at 5.4 m/s at 1 500 m | Correct for the height of the test place. At sea level the limit is 4.6 m/s, for a landing at 1 500 m |
+| RQ32 | 6.5 | Lands at 5 m/s or less | T5 | paper | The air is thinner at a high landing place. A parachute that just passes at 5.0 m/s at sea level lands at 5.4 m/s at 1 500 m. On a 35 C day the expected landing is 4.99 m/s, so nothing is left over | Correct for the height of the test place. The table is in BENCH_TESTS.md |
 | RQ35 | 8 | Works in thin air | T3 | none | T3 only asks that it works afterwards. Without a chamber it becomes a review on paper. Thin air carries less heat away, so a converter can overheat | Keep it running during T3 and read its beacons through the glass or from the card. Record the converter's temperature |
 | RQ36 | 8 | Survives the landing | T4 | none | The dummy falls 3 m, which is 7.7 m/s and enough. The real electronics fall from a "reduced height" that has no number | Drop the real set from at least 1.3 m. That is 5 m/s |
 
-### The planned test would show it (18)
+### The planned test would show it (21)
 
 | # | Plan section | Requirement | Shown by | Evidence today | Gap | Proposed fix |
 |---|---|---|---|---|---|---|
+| RQ1 | 3.1 | At least 90% of radio packets received on the way up, and 80% over the whole flight | T1, Flight | none | The flight program has no long-range radio yet. The dashboard gives one figure for the whole flight and does not count beacons sent after the last one heard. The 15 silent minutes of RQ9 leave at most 90% of the whole flight, so the rest has to reach 89% | Count from the card, climb and fall apart |
 | RQ3 | 3.1 | Every accepted packet passes its checksum | T1, Flight | software | - | - |
+| RQ4 | 3.1 | No gap over 5 minutes in the radio packets above 25 km | Flight | none | The dashboard's longest gap is for the whole flight, so the 15 silent minutes of RQ9 show up in it as a miss | Work out the gap above 25 km separately |
 | RQ6 | 3.2 | At least 10 satellite messages, one of them from above 25 km | T7, Flight | software | T7 sends from the ground only. The schedule gives about 36 tries in a normal flight, so 10 leaves room for failures | - |
 | RQ7 | 3.2 | Half of the satellite messages arrive within 5 minutes | T7, Flight | software | - | - |
 | RQ8 | 3.4 | After the flight, the card and ground logs are compared with every limit in section 3 | Flight | none | No program on main does this yet | The flight scorer that another session has should take its limits from this table |
+| RQ9 | 3.2 | Satellite messages keep coming with the radio ground station off for 15 minutes | T7, Flight | none | The window now lies in the fall below 25 km, which lasts about 48 minutes. The main link is then off while the landing place is being tracked | Do it in T7 too, so that a flight that has to skip it still has a result |
 | RQ10 | 3.3 | Clock compared with GPS time for at least 90% of the flight | T8, Flight | software | - | - |
 | RQ12 | 3.4 | Reach 30 km | Flight | paper | The model gives 77% with full bays and 91% with empty ones, so a full success is not certain even if everything works | Decide how much to carry with this in mind |
 | RQ13 | 3.4 | Payload recovered with its log intact | T4, T5, T10, Flight | compiled | - | - |

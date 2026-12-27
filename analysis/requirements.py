@@ -8,6 +8,7 @@ import math
 import pathlib
 import sys
 
+import failure_modes
 import flight_budget as f
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -68,6 +69,16 @@ def same_parachute(speed, tested_at, lands_at):
     return speed * math.sqrt(f.air(tested_at) / f.air(lands_at))
 
 
+def thinner(celsius, height=LAND_AT):
+    """How much faster things fall on a warm day than in the standard atmosphere, at the same pressure."""
+    return math.sqrt((celsius + 273.15) / (288.15 - 0.0065 * height))
+
+
+def expected(height):
+    """Fall of the full load under the 6 ft parachute in standard air (m/s)."""
+    return f.landing(6, failure_modes.load(), height)
+
+
 def drop_height(speed):
     return speed**2 / (2 * f.G)
 
@@ -84,6 +95,11 @@ def report():
     print(f"15 min of silence: at most {1 - WINDOW / climb_seconds(BURST):.0%} of the climb, {1 - WINDOW / flight_seconds():.0%} of the flight")
     print(f"Satellite tries: {satellite_tries():.0f}")
     print(f"5.0 m/s at sea level is {same_parachute(LIMIT, 0, LAND_AT):.2f} at 1,500 m; to land there at 5.0, fall at {same_parachute(LIMIT, LAND_AT, 0):.2f} at sea level")
+    for height in (0, 500, 1000, 1500):
+        limit = same_parachute(LIMIT, LAND_AT, height)
+        print(f"T5 at {height} m: limit {limit:.2f}, for a 35 C landing {limit / thinner(35):.2f}, expected {expected(height):.2f} m/s")
+    print(f"Expected landing at 1,500 m on a 35 C day: {expected(LAND_AT) * thinner(35):.2f} m/s")
+    print(f"Fall below 25 km: {fall_seconds(HIGH, SITE) / 60:.0f} min")
     print(f"Fall from 3 m: {math.sqrt(2 * f.G * 3):.1f} m/s. For 5 m/s: {drop_height(LIMIT):.2f} m")
     print(f"From 10 to 100 km: {spare_db(10, 100):.0f} dB. From 60 to 100 km: {spare_db(60, 100):.1f} dB")
 
