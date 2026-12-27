@@ -1,0 +1,9 @@
+# Pin numbers from the maker's table, https://upduino.readthedocs.io/en/latest/features/specs.html
+# The FPGA's pin number is the number in gpio_NN. The header position is another number.
+# gpio_20 is the oscillator's pin once the OSC jumper (R16) is closed.
+set_io CLK 20
+set_frequency CLK 12
+# Header position 36 (gpio_18), to the logger's RX
+set_io TX 18
+# Header position 37 (gpio_19). The pull-up keeps an unplugged input quiet (no rising edges).
+set_io -pullup yes PPS 19
