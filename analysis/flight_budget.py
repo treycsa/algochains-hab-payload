@@ -131,9 +131,12 @@ TRAIN_KG = 0.060
 # same 35 g class as the blueprint's first cutdown. Mass of a chosen part: unknown.
 SECOND_CUTDOWN_KG = 0.035
 DESIGN_TRAIN_KG = TRAIN_KG + SECOND_CUTDOWN_KG
+# First comparison used the earlier blueprint table, which counted warmers at 45 g.
 AS_WRITTEN = {"full bays": 1.852, "empty bays": 0.952}
-# Items the blueprint table leaves out or counts low. See docs/FLIGHT_BUDGET.md section 2.
-CORRECTIONS = {"printed parts": 0.162, "two pairs of hand warmers": 0.074, "electronics bag and drying agent": 0.030}
+# Current blueprint table counts two pairs of warmers at 119 g. See DESIGN_BLUEPRINTS section 2.
+BLUEPRINT = {"full bays": 1.926, "empty bays": 1.026}
+# Items the current blueprint table still leaves out. See docs/FLIGHT_BUDGET.md section 2.
+CORRECTIONS = {"printed parts": 0.162, "electronics bag and drying agent": 0.030}
 GROUND = 1500.0  # m, landing site height used for the second landing speed
 CLIMB = 5.0  # m/s at launch
 LAND_LIMIT = 5.0  # m/s, mission-plan target
@@ -165,9 +168,10 @@ def _row(name, balloon, chute, gondola, gross, train):
 
 def options():
     extra = sum(CORRECTIONS.values())
-    full, empty = AS_WRITTEN["full bays"], AS_WRITTEN["empty bays"]
-    rows = [("Plan as written, full bays, 98 cu ft", "Totex 1200", 3, full, lift_of_cylinder(98), TRAIN_KG),
-            ("Plan as written, empty bays, 98 cu ft", "Totex 1200", 3, empty, lift_of_cylinder(98), TRAIN_KG)]
+    written_full, written_empty = AS_WRITTEN["full bays"], AS_WRITTEN["empty bays"]
+    full, empty = BLUEPRINT["full bays"], BLUEPRINT["empty bays"]
+    rows = [("Plan as written, full bays, 98 cu ft", "Totex 1200", 3, written_full, lift_of_cylinder(98), TRAIN_KG),
+            ("Plan as written, empty bays, 98 cu ft", "Totex 1200", 3, written_empty, lift_of_cylinder(98), TRAIN_KG)]
     for name, balloon, chute, gondola in [
             ("Corrected, empty bays", "Totex 1200", 6, empty + extra),
             ("Corrected, 450 g in bays", "Totex 1200", 6, empty + extra + 0.45),
@@ -184,10 +188,10 @@ def options():
 
 
 def design_cases():
-    """Accepted paper design: 1500 g balloon, 6 ft chute, two cutdowns, 5 m/s climb."""
+    """Proposed paper design: 1500 g balloon, 6 ft chute, two cutdowns, 5 m/s climb."""
     extra = sum(CORRECTIONS.values())
-    empty = AS_WRITTEN["empty bays"] + extra
-    full = AS_WRITTEN["full bays"] + extra
+    empty = BLUEPRINT["empty bays"] + extra
+    full = BLUEPRINT["full bays"] + extra
     balloon_kg = 1.5
     for name, gondola in [("Design, empty bays", empty),
                           ("Design, 450 g in bays", empty + 0.45),
@@ -217,9 +221,9 @@ def report():
     balloon_kg = 1.5
     for o in design_cases():
         free = o["gross"] - balloon_kg - o["load"]
-        lifts = "pass" if o["speed"] else "FAIL"
-        lands = "pass" if o["high"] <= LAND_LIMIT else "FAIL"
-        remnant = "pass" if o["remnant_high"] <= LAND_LIMIT else "FAIL"
+        lifts = "conditional" if o["speed"] else "FAIL"
+        lands = "paper if latex cut away" if o["high"] <= LAND_LIMIT else "FAIL"
+        remnant = "FAIL" if o["remnant_high"] > LAND_LIMIT else "paper"
         print(f"| {o['name']} | {o['neck']:.2f} | {free:.2f} | {o['gas']:.0f} | {TANK_CU_FT - o['gas']:.0f} | "
               f"{o['remnant_sea']:.1f} / {o['remnant_high']:.1f} | {o['allowance']:.2f} | {lifts} | {lands} | {remnant} |")
 

@@ -40,7 +40,7 @@ On paper, typical room-temperature nameplate is several times the core energy. T
 
 ## 3. Heating
 
-Design cold case: −80 °C outside [typical of the two SondeHub flights already cited in the blueprints, used here as the design case]. Battery floor: −40 °C [typical L91 operating limit]. That is a 40 K difference.
+Design cold case: −80 °C outside [estimated design case]. The two SondeHub flights cited in the blueprints measured −77 and −76 °C [measured by others]. Battery floor: −40 °C [typical L91 operating limit]. That is a 40 K difference [estimated].
 
 | Quantity | Value | Label |
 |---|---:|---|

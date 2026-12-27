@@ -87,7 +87,7 @@ The link is "proved" only if the criteria below are met with logged data, not an
 
 ### 4.1 Flight segment (the "satellite")
 
-- **Structure:** lightweight insulated gondola (foam/composite), single-point or bridle suspension under the balloon train: balloon → parachute → gondola (standard HAB train order).
+- **Structure:** lightweight insulated gondola (foam/composite), single-point or bridle suspension under the balloon train: balloon → two independent cut-downs → parachute → gondola. One cut-down must also be able to fire after burst so torn latex does not stay on the landing train.
 - **Compute:** flight FPGA board (§2.1) + a small microcontroller/supervisor for housekeeping, watchdog, and log management. FPGA owns the timestamp core and packet formatting — that is the experiment.
 - **Sensors:** GPS receiver (position/altitude/PPS time), temperature (internal + external), barometric pressure, IMU (accel/gyro), battery voltage/current. **GPS altitude is primary.** The BME280 cannot measure pressure at balloon altitude; its pressure is usable only while it stays inside 300–1100 hPa.
   - *GPS note:* consumer GPS receivers commonly enforce COCOM-style limits (~1,000 knots / ~18 km) **[typical]**; the selected receiver must be a HAB-proven model/config that continues reporting above 18 km in balloon mode. This is a parts-list selection criterion, not an assumption.
@@ -95,7 +95,7 @@ The link is "proved" only if the criteria below are met with logged data, not an
 - **Comms (flight side):** LoRa 915 MHz transmitter (primary), Iridium SBD modem (guaranteed path), and an independent, self-contained backup GPS tracker (separate battery, separate antenna) whose only job is recovery.
 - **Imaging:** at least one outward camera (curvature/horizon shots — the sponsor-logo and YouTube money shots) and, mass permitting, one downward camera.
 - **Data storage:** onboard non-volatile log of *everything* transmitted plus the full-rate timestamp dataset — the ground link is the proof, the onboard log is the audit trail.
-- **Mass target:** total flight train payload packages each < 6 lb and total payload < 12 lb — see §6.1 (FAA Part 101). Design mass budget **TARGET: ≤ 4 lb (1.8 kg) [estimated]** for the gondola, leaving regulatory margin.
+- **Mass target:** total flight train payload packages each < 6 lb and total payload < 12 lb — see §6.1 (FAA Part 101). The earlier gondola target was ≤ 4 lb. The design gondola is now 2,118 g ≈ 4.67 lb [estimated], over the 4 lb weight-to-size trigger and under the 6 lb package limit. The weight-to-size ratio is unconfirmed. See `FLIGHT_BUDGET.md`.
 
 ### 4.2 Ground station
 
@@ -141,7 +141,7 @@ The link is "proved" only if the criteria below are met with logged data, not an
 
 Key operating rules for unmanned free balloons (verify current text of §§101.33–101.39 before flight):
 
-- **Payload weight limits:** no single payload package may exceed **6 lb**, and packages over 4 lb are subject to a weight-to-size (density) limit; total payload may not exceed **12 lb** **[measured — regulatory limits stated in 14 CFR 101.35(a)]**. This plan's design target (≤ 4 lb gondola, §4.1) sits inside those limits with margin.
+- **Payload weight limits:** no single payload package may exceed **6 lb**, and packages over 4 lb are subject to a weight-to-size (density) limit; total payload may not exceed **12 lb** **[measured — regulatory limits stated in 14 CFR 101.35(a)]**. The design gondola is 2,118 g ≈ 4.67 lb [estimated], under 6 lb and over the 4 lb trigger. The weight-to-size ratio is unconfirmed.
 - **No flight** over congested areas / open-air assemblies, within controlled airspace without required ATC authorisation/coordination, or in a manner creating a hazard to persons/property (§101.33 operating limitations).
 - **NOTAM / notice:** advance notice to the FAA (via the nearest Flight Service / ATC facility) is required with launch time, location, expected trajectory, altitude, and duration — file per §101.37 timelines (generally at least 24 hours before launch for balloons subject to the notice requirement) **[measured — 14 CFR 101.37]**. Confirm applicability and file regardless as best practice.
 - **Tracking & termination:** balloon must carry required position-reporting / be trackable per Part 101 and must have a reliable cut-down/termination capability; radar-reflective device requirements (§101.35) checked for our train configuration.

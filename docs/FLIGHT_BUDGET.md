@@ -5,12 +5,15 @@ Reproduce it with `python analysis/flight_budget.py`, and check the model with `
 
 Every mass, lift, climb, burst and landing number below is **[estimated]** unless another label is given. No part of this payload has been weighed. If a number is not known, the text says unknown.
 
+The 1500 g balloon, 6 ft parachute, and one-tank-per-flight rewrite is a proposal on this pull request. Owner acceptance is not recorded on the public pull request.
+
 ## 1. Result
 
 - **As written, the full payload does not lift off.** 98 cu ft of helium lifts 2.87 kg [estimated]. The balloon and full payload weigh 3.18 kg [estimated].
-- **As written, it also lands too fast.** The 3 ft parachute gives 7.5 m/s with full bays and 5.5 m/s with empty ones [estimated]. The limit is 5 m/s [target].
-- **Paper design now used by the parts list:** a 1500 g balloon, a 6 ft parachute, two independent cut-downs, and one 219 cu ft helium tank per flight. With full bays the payload climbs at 5 m/s, bursts near 32 km and lands at 4.2 to 4.5 m/s, **if the burst latex is cut away**.
-- **Cutdown after burst is required.** If 1.5 kg of torn latex stays on the train, the full design lands at 5.7 m/s on a site 1,500 m up, over the 5 m/s limit. The 6 ft chute can carry only 0.58 kg of leftover latex and still land at 5 m/s on that site. How much latex actually stays attached is unknown.
+- **As written, it also lands too fast.** The 3 ft parachute gives 7.5 m/s with full bays and 5.5 m/s with empty ones [estimated]. The limit is 5 m/s [estimated mission target].
+- **Proposed paper design:** a 1500 g balloon, a 6 ft parachute, two independent cut-downs, and one 219 cu ft helium tank per flight. With full bays the model climbs at 5.0 m/s [estimated] by construction of the fill, bursts near 31.9 km [estimated], and lands at 4.2 m/s at sea level and 4.5 m/s at 1,500 m [estimated], **only if the burst latex is cut away**. Those landing speeds are paper results on unweighed masses.
+- **Lift is not a closed pass.** The full-bay fill target is 180 cu ft [estimated]. Paper leftover from one 219 cu ft tank is 39 cu ft [estimated], about 22% of that fill. Fill loss is unknown. The climb figure holds only if fill loss stays inside that leftover and the fill actually reaches the target. If fill loss is larger than the leftover, the tank cannot supply the modelled fill.
+- **Cutdown after burst is required.** If 1.5 kg of torn latex stays on the train, the full design lands at 5.7 m/s on a site 1,500 m up [estimated], over the 5 m/s limit. The 6 ft chute can carry only 0.58 kg of leftover latex and still land at 5 m/s on that site [estimated]. How much latex actually stays attached is unknown.
 - **One 219 cu ft tank covers one flight, not two.** The full-bay fill target is 180 cu ft [estimated]. Fill loss is unknown.
 
 | Case | Balloon | Load kg | Helium cu ft | Neck lift kg | Climb m/s | Burst km | Chance of 30 km | Chute ft | Landing m/s, sea level / 1,500 m |
@@ -21,34 +24,36 @@ Every mass, lift, climb, burst and landing number below is **[estimated]** unles
 | Design, 450 g in bays | Totex 1500 | 1.93 | 161 | 3.21 | 5.0 | 32.6 | 84% | 6 | 3.8 / 4.0 |
 | Design, full bays | Totex 1500 | 2.38 | 180 | 3.76 | 5.0 | 31.9 | 77% | 6 | 4.2 / 4.5 |
 
-"Load" is everything below the balloon neck: gondola, parachute, two cut-downs, cord and swivels. Design rows use the corrected gondola masses in section 2 and 95 g of train. The chance of reaching 30 km uses the scatter of past flights (section 3). It leaves out errors in our own masses and filling.
+Every number in the table is [estimated]. "Load" is everything below the balloon neck: gondola, parachute, two cut-downs, cord and swivels. Design rows use the corrected gondola masses in section 2 and 95 g of train [estimated]. The chance of reaching 30 km uses the scatter of past flights (section 3) and is [estimated]. It leaves out errors in our own masses and filling.
 
 Neck lift is gross lift minus balloon mass. Free lift is neck lift minus load. For the full-bay design those three numbers are 5.26 kg gross, 3.76 kg neck lift and 1.38 kg free lift [estimated]. At filling, neck lift is the number to read on a scale. That scale reading is unknown until a fill.
 
 | Design case | Free lift kg | Tank left cu ft | Landing if cut m/s at 1,500 m | Landing with 1.5 kg latex m/s at 1,500 m | Latex the chute can still carry kg | Lift | Land if cut | Land with 1.5 kg latex |
 |---|---:|---:|---:|---:|---:|---|---|---|
-| Empty bays | 1.18 | 77 | 3.5 | 5.0 | 1.48 | pass | pass | FAIL |
-| 450 g in bays | 1.28 | 58 | 4.0 | 5.4 | 1.03 | pass | pass | FAIL |
-| Full bays | 1.38 | 39 | 4.5 | 5.7 | 0.58 | pass | pass | FAIL |
+| Empty bays | 1.18 | 77 | 3.5 | 5.0 | 1.48 | conditional | paper if latex cut away | FAIL |
+| 450 g in bays | 1.28 | 58 | 4.0 | 5.4 | 1.03 | conditional | paper if latex cut away | FAIL |
+| Full bays | 1.38 | 39 | 4.5 | 5.7 | 0.58 | conditional | paper if latex cut away | FAIL |
 
-The empty-bay remnant case is 5.01 m/s, which the table rounds to 5.0 and which still fails the 5 m/s limit.
+Every number in that table is [estimated]. Lift is conditional: fill loss is unknown, and the full-bay leftover is 39 cu ft [estimated]. Landing if cut is a paper result on unweighed masses, and only if the burst latex is cut away.
+
+The empty-bay remnant case is 5.01 m/s [estimated], which the table rounds to 5.0 and which still fails the 5 m/s limit.
 
 ## 2. Masses
 
-The first comparison used the gondola masses in DESIGN_BLUEPRINTS section 2 (1,852 g full, 952 g empty), the maker's parachute mass, and 60 g for one cutdown and cord. The design rows add 266 g that the blueprint table leaves out or counts low, and a second cutdown:
+The first comparison used the earlier blueprint table (1,852 g full, 952 g empty), which counted warmers at 45 g, the maker's parachute mass, and 60 g for one cutdown and cord. The current blueprint table counts two pairs of warmers at 119 g, so it is 1,926 g full and 1,026 g empty. The design rows then add the items that table still leaves out, and a second cutdown:
 
 | Item | Mass | Basis |
 |---|---:|---|
 | Printed parts added | 162 g | [estimated] The print list in section 6.2 adds up to 276 g of flight parts. The mass table counts 85 g |
-| Two pairs of hand warmers added | 74 g | [measured by others] 29.7 g each in the student report cited in DESIGN_BLUEPRINTS section 8 item 8 |
+| Two pairs of hand warmers | 119 g in the blueprint table | [measured by others] 29.7 g each in the student report cited in DESIGN_BLUEPRINTS section 8 item 8. The earlier table counted 45 g, so the correction is 74 g |
 | Electronics bag and drying agent | 30 g | [estimated] |
 | 6 ft parachute | 170 g | [typical] maker, 6.0 oz |
 | First cutdown, cord and swivels | 60 g | [estimated] |
 | Second independent cutdown | 35 g | [estimated] same class as the first. A chosen part has not been picked, so its mass is unknown |
 
-The design full gondola is 2,118 g (4.67 lb) [estimated]. That is under the 6 lb package limit. The design load under the neck is 2,383 g [estimated].
+The design full gondola is 2,118 g (4.67 lb) [estimated]. That is over the 4 lb weight-to-size trigger and under the 6 lb package limit. The design load under the neck is 2,383 g [estimated].
 
-**Weight-to-size check, 14 CFR 101.1(a)(4)(i).** The rule applies to packages over 4 lb. It divides weight in ounces by the area of the smallest face in square inches, and the limit is 3. Ours is 74.7 oz / 116.25 sq in = **0.64** [estimated], so it passes on paper. This assumes the 300 x 250 mm face is the smallest surface and leaves out the boom plate. Someone must confirm this against the current rule, and that the cord to the balloon parts below the rule's 50 lb force.
+**Weight-to-size check, 14 CFR 101.1(a)(4)(i).** The rule applies to packages over 4 lb. It divides weight in ounces by the area of the smallest face in square inches, and the limit is 3. Ours is 74.7 oz / 116.25 sq in = **0.64** [estimated]. That figure is unconfirmed. This assumes the 300 x 250 mm face is the smallest surface and leaves out the boom plate. Someone must confirm this against the current rule, and that the cord to the balloon parts below the rule's 50 lb force. This is not a closed pass.
 
 ## 3. Does the model match real flights?
 
@@ -74,28 +79,29 @@ The shop page for the 1500 g balloon gives a burst range of 105,000–115,000 ft
 - **Neck lift:** gross lift minus the 1.50 kg balloon. The fill crew still has to measure it. [estimated until that weighing]
 - **Altitude in flight:** GPS. The BME280 is specified only down to 300 hPa, about 9 km, so it cannot measure pressure at balloon altitude. See DESIGN_BLUEPRINTS section 8 item 5.
 
-## 5. Parts now on the shopping list
+## 5. Parts proposed for the shopping list
 
-Tyler accepted this paper change on 2026-12-26. Purchases remain zero until the funding gate.
+This rewrite is a proposal. Owner acceptance is not recorded on the public pull request. Purchases remain zero until the funding gate.
 
 | Change | Why | Cost against the 2026-12-25 parts list |
 |---|---|---|
-| 1200 g balloon to 1500 g | 77% chance of 30 km with full bays, against 60% on a 1200 g balloon | +$5 each ($115 sale price at Scientific Sales, read 2026-12-26, against $110) |
-| 3 ft parachute to 6 ft | The 5 ft chute lands the full design at 5.3 m/s on a site 1,500 m up, over the limit | +$20 ($65.50 against $45.50) |
+| 1200 g balloon to 1500 g | 77% chance of 30 km with full bays [estimated], against 60% on a 1200 g balloon [estimated] | +$5 each ($115 sale price at Scientific Sales, read 2026-12-26, against $110) |
+| 3 ft parachute to 6 ft | The 5 ft chute lands the full design at 5.3 m/s on a site 1,500 m up [estimated], over the limit | +$20 ($65.50 against $45.50). 6 ft stock is unknown |
 | One 219 cu ft tank per flight | See section 1 | +$297 for the second flight, using the same published rental example |
 | Second independent cutdown | 14 CFR 101.35 asks for two payload cut-downs that operate independently. The burst also has to drop the latex | Price unknown. No part has been chosen |
 
 The three priced lines are +$327 before tax and shipping, or about $360 with the parts list's 10% allowance. The revised priced total is in `PARTS_LIST.md`. Cutdown hardware is not in that total.
 
-A 2000 g balloon still reaches about 90% with full bays, but uses 199 cu ft of the 219 and needs a wider filler. It is not the design.
+A 2000 g balloon still reaches about 90% with full bays [estimated], but uses 199 cu ft of the 219 and needs a wider filler. It is not the design.
 
 ## 6. Still open
 
 - Weigh every part. The masses are the weakest input.
-- **Cut the burst balloon away.** After burst, at least one cutdown must fire. Remnant mass after a real burst is unknown. With full bays, more than 0.58 kg of latex left on the train fails the 5 m/s landing check at 1,500 m.
+- **Cut the burst balloon away.** After burst, at least one cutdown must fire. Remnant mass after a real burst is unknown. With full bays, more than 0.58 kg of latex left on the train [estimated] fails the 5 m/s landing check at 1,500 m.
 - Choose two independent cut-downs. Their mass, price and cold behaviour are unknown.
 - Measure the landing speed in test T5 and the neck lift with a scale at filling.
 - Ask the balloon maker for its lift and burst data. The shop pages give only ranges.
-- Fill loss from a 219 cu ft tank is unknown. The paper leftover is 39 cu ft on the full-bay design.
+- Fill loss from a 219 cu ft tank is unknown. The paper leftover is 39 cu ft on the full-bay design [estimated]. Lift stays conditional on fill loss staying inside that leftover.
 - GPS altitude error at 30 km is unknown until the receiver is tested. It is still the primary altitude.
 - Power, heating and the 200–400 km radio link are paper studies in `POWER_HEATING_BUDGET.md` and `RADIO_LINK_BUDGET.md`. None of those numbers is a hardware measurement.
+- The 6 ft chute stock is unknown. Scientific Sales showed both backordered and in-stock banners on the same page.

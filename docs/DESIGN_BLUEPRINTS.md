@@ -1,14 +1,13 @@
 # Rockoon FPGA Satellite — Engineering Design + Blueprint Package
 
 **Project:** Balloon-launched (rockoon-concept) miniature FPGA satellite — Phase 1 HAB flight to 30–35 km, Phase 2 partner-led rockoon test
-**Companion documents (source of truth — this package uses ONLY their parts, prices, and limits):** MISSION_PLAN.md · PARTS_LIST.md ($2,491.38 priced total, purchases ZERO) · FLIGHT_BUDGET.md · POWER_HEATING_BUDGET.md · RADIO_LINK_BUDGET.md
+**Companion documents (source of truth — this package uses ONLY their parts, prices, and limits):** MISSION_PLAN.md · PARTS_LIST.md ($2,491.38 priced total, purchases ZERO) · FLIGHT_BUDGET.md · POWER_HEATING_BUDGET.md · RADIO_LINK_BUDGET.md · LINK_BUDGET.md · DRIFT_STUDY.md
 **As-of:** Dec 26, 2026 (design v1 — paper design; **zero spend until Gate G0 funding clears**, per MISSION_PLAN §5)
 **Status:** DESIGN ONLY — nothing bought, nothing built, no outreach sent under this document.
 
-> **Labelling convention (used on every dimension and mass in this package):**
-> **[from-parts-list]** = the item, spec, or published characteristic is taken directly from PARTS_LIST.md / MISSION_PLAN.md · **[estimated]** = engineering estimate made for this design, basis stated · **[target]** = a design target we set and will verify in the MISSION_PLAN §8 test plan.
+> **Labelling convention:** every published number is **[measured]**, **[typical]**, or **[estimated]**. If it was not checked, the text says unknown. **[from-parts-list]** and **[target]** may still appear as source notes; they are not a substitute for those three labels. A design target is also marked TARGET or [estimated].
 >
-> **Regulatory frame (from MISSION_PLAN §6.1, 14 CFR Part 101 Subpart D):** no single payload package > **6 lb (2,722 g)**; packages over **4 lb (1,814 g)** trigger the weight-to-size (density) limit; total payload < **12 lb (5,443 g)**. This design holds the gondola package **under the 4 lb density trigger as well as the 6 lb hard limit** — see §2.
+> **Regulatory frame (from MISSION_PLAN §6.1, 14 CFR Part 101 Subpart D):** no single payload package > **6 lb (2,722 g)** [typical of the cited rule text; confirm current eCFR before flight]; packages over **4 lb (1,814 g)** trigger the weight-to-size (density) limit; total payload < **12 lb (5,443 g)**. The design gondola is **2,118 g ≈ 4.67 lb [estimated]**, over the 4 lb trigger and under the 6 lb hard limit — see §2. The weight-to-size ratio is unconfirmed.
 
 ---
 
@@ -106,16 +105,16 @@ North (N) = Iridium/GPS sky face side. South (S) = GoPro window face. All positi
 
 Total train length below the balloon neck: **≈ 4.8 m** [estimated — sum of the segments above, with 6 ft shroud lines]. Train order is balloon → cut-downs → parachute → gondola. The cut-downs sit *above* the parachute so a termination, including the cut after burst, drops the balloon or its latex away and the payload descends under the canopy.
 
-### 1.4 Insulation & −60 °C thermal design
+### 1.4 Insulation and −80 °C thermal design
 
-Environment: payload exterior sees ≈ −50 to −60 °C [from-parts-list basis — MISSION_PLAN §3.3: standard atmosphere at 30 km ≈ −46 °C, HAB exteriors commonly −50 to −60 °C]. Design rules:
+Design cold case: payload exterior −80 °C [estimated design case]. Two SondeHub flights already cited in section 8 item 11 measured −77 and −76 °C [measured by others]. Standard-atmosphere temperature near 30 km is about −46 °C [typical]. The heating paper study is `POWER_HEATING_BUDGET.md`. That study does not close. Design rules:
 
 1. **The foam shell is the insulation.** 20 mm EPS/XPS walls [estimated thermal basis: this class of foam-box HAB gondola routinely holds internal temps 30–40 °C above ambient with modest internal heating — to be *proven*, not assumed, by test T2].
-2. **Batteries are the cold-critical item, so they get the heat.** Two HotHands warmers [from-parts-list — Consumables §6, 10-pair pack, up to 10 h] are taped directly to the battery sled on the lower deck. Energizer L91 lithium AA cells are rated −40 °F to 140 °F [from-parts-list published rating] and are the HAB-standard cold cell — the warmers protect *capacity*, the cell chemistry protects *function*.
+2. **Batteries are the cold-critical item, so they get the heat.** Two pairs of HotHands warmers [estimated flight set; parts-list pack is 10 pairs, up to 10 h] sit by the battery sled, kept apart from the boards. Energizer L91 cells are rated −40 °C to 60 °C [typical, L91 datasheet]. Warmer heat output is unknown. Test T2 has to show whether the sled stays inside that rating.
 3. **Electronics self-heat serves only the deck that generates it.** iCEBreaker + regulators + OpenLog dissipate ≈ 0.5 W average (§3) inside a sealed foam box — a real contribution to the avionics deck's own temperature. It does **not** protect the batteries: the battery deck sits *below* the avionics deck, heat rises away from it, and at ~1 kPa stratospheric pressure there is almost no air to convect with anyway. That is why the warmers (rule 2), not waste heat, carry the battery thermal load, and why each deck is treated as thermally near-independent (foam pads are insulators, so conduction between decks is minimal). Test T2 therefore measures both decks separately.
 4. **GoPro is inside the core.** Its internal battery is the most cold-fragile cell on board (consumer Li-ion); inside the insulated box, lens through the window, is its only survivable position. A warmer pocket is reserved beside the camera mount [estimated].
 5. **No component is mounted on an external wall** except antennas and the camera lens — everything else lives in the core.
-6. **Pass criterion (already set):** T2 cold test — continuous telemetry + timestamp logging for ≥ 2 h at the coldest achievable point toward −60 °C, battery voltage in spec, zero resets [target — MISSION_PLAN §8 T2]. This blueprint is not trusted until T2 passes.
+6. **Pass criterion (already set):** T2 cold test runs at −78 °C [estimated, dry ice], the design cold case. Continuous telemetry and timestamp logging, battery voltage in spec, zero resets. This blueprint is not trusted until T2 is measured. Interior temperature in flight is unknown until then.
 
 ### 1.5 Venting
 
@@ -147,9 +146,9 @@ All masses **[estimated]** unless marked — hobby-component masses vary by brea
 | 12 | Apple AirTag (last-100-m recovery aid) | 11 | [estimated — published AirTag mass class] |
 | 13 | Batteries: 8× AA L91 in sled (4S2P, §3) + holder | 135 | [estimated — L91 ≈ 15 g/cell × 8 = 120 g + 15 g sled] |
 | 14 | Regulators, fuse/watchdog board, wiring, connectors | 60 | [estimated — §3 wiring list] |
-| 15 | HotHands warmers ×2 pairs (flight set) | 45 | [estimated] |
+| 15 | HotHands warmers ×2 pairs (flight set) | 119 | [measured by others] 29.7 g each in the student report in section 8 item 8; four warmers |
 | 16 | Rigging on gondola: bridle legs, swivel, carabiners | 60 | [estimated — parts-list basket items] |
-| | **Core subtotal** | **952** | |
+| | **Core subtotal** | **1,026** | uncorrected rows still [estimated]; warmers 119 g [measured by others]. Design gondola adds the remaining flight-budget corrections; see §2.3 |
 
 ### 2.2 Payload bays (the 900 g)
 
@@ -169,13 +168,13 @@ Placement follows the internal slot spec (2 × 250 g + 4 × 100 g = **900 g**):
 
 | Package / total | Mass | Limit | Verdict |
 |---|---:|---|---|
-| **Gondola package, uncorrected table** (core 952 g + slots 900 g) | **1,852 g ≈ 4.08 lb** | ≤ 6 lb (2,722 g) hard limit [from-parts-list basis — MISSION_PLAN §6.1] | Under, but the table is light |
-| **Gondola package, design** (corrected 2,118 g) | **2,118 g ≈ 4.67 lb** [estimated] | ≤ 6 lb | Under. See FLIGHT_BUDGET.md section 2 |
-| Gondola vs 4 lb density trigger | 2,118 g vs 1,814 g trigger | Packages **over** 4 lb face the weight/size ratio test | Ratio 0.64 against a limit of 3 [estimated] |
-| Parachute + two cut-downs + train rigging | 265 g [estimated: 6 ft chute 170 g typical + two cut-downs 70 g estimated + cord/swivels 25 g] | ≤ 6 lb per package | Under, masses unweighed |
-| **Total flight-train payload** | **≈ 2,383 g ≈ 5.25 lb** [estimated] | < 12 lb (5,443 g) total [MISSION_PLAN §6.1] | Under |
+| **Gondola package, this table** (core 1,026 g + slots 900 g) | **1,926 g ≈ 4.25 lb** [estimated] | ≤ 6 lb (2,722 g) hard limit | Under 6 lb, over 4 lb |
+| **Gondola package, design** (adds printed parts and the electronics bag) | **2,118 g ≈ 4.67 lb** [estimated] | ≤ 6 lb | Under 6 lb, over 4 lb. See FLIGHT_BUDGET.md section 2 |
+| Gondola vs 4 lb density trigger | 2,118 g vs 1,814 g trigger | Packages **over** 4 lb face the weight-to-size ratio test | Over the trigger. Ratio 0.64 against a limit of 3 is [estimated] and unconfirmed |
+| Parachute + two cut-downs + train rigging | 265 g [estimated: 6 ft chute 170 g typical + two cut-downs 70 g estimated + cord/swivels 25 g] | ≤ 6 lb per package | Masses unweighed. Cut-down mass of a chosen part is unknown |
+| **Total flight-train payload** | **≈ 2,383 g ≈ 5.25 lb** [estimated] | < 12 lb (5,443 g) total | Unweighed |
 
-> **Density-trigger note (a real design finding, not a footnote):** at full slot load the gondola lands 38 g *over* the 4 lb line above which Part 101 applies its weight-to-surface-area ratio. Two honest outs, both pre-decided: **(a)** the gondola's smallest face is 300 × 250 mm = 750 cm² — a large, low-density foam box is precisely the profile the ratio test exists to pass (soft, low sectional density), and the Flight Director confirms the ratio calculation at Gate G1; or **(b)** trim 50 g — the shell estimate carries the most uncertainty, and dropping to 6 flight cells (§3 shows the energy margin allows it) saves ≈ 30 g. The design does **not** silently assume (a): Gate G1 requires the density check written down either way. If bays fly partially empty (the base case is 4 of 6 loaded), the gondola is under 4 lb outright.
+> **Density-trigger note:** the design gondola is over 4 lb, so the weight-to-size check applies. The paper ratio uses 74.7 oz and a 300 × 250 mm face and comes to 0.64 against a limit of 3 [estimated]. That is not a closed pass. The rule citation, the smallest face, the boom plate, and the 50 lb cord still need confirmation. Empty or partly filled bays can put the gondola under 4 lb; those masses are also unweighed.
 
 **Mass verdict: design train ≈ 2.38 kg against a 5.44 kg regulatory ceiling. The gondola is over the 4 lb density trigger and under the 6 lb package limit. The binding flight constraints are lift, landing with latex cut away, and neck lift, all still unweighed. See FLIGHT_BUDGET.md.**
 
@@ -188,7 +187,7 @@ Placement follows the internal slot spec (2 × 250 g + 4 × 100 g = **900 g**):
 ```
   BATTERY SLED — 8x Energizer L91 AA, 4S2P          [from-parts-list cells]
   6.0 V nominal (4x 1.5 V series) x 2 parallel strings
-  ~6,000 mAh / ~36 Wh nameplate [estimated — L91 ~3,000 mAh/cell class]
+  about 3.5 Ah per cell at 21 °C [typical, L91GL1222]; 8 cells give 42.0 Wh nameplate [typical]. Cold delivered capacity unknown
         |
         +-- [FUSE 2 A] -- [REVERSE-POLARITY DIODE] -- MAIN SWITCH (pre-arm, taped)
         |
@@ -228,15 +227,16 @@ Currents **[estimated]** from component class/datasheet-typical behaviour unless
 
 | Quantity | Value | Label |
 |---|---:|---|
-| Nameplate energy (8× L91, 4S2P) | ≈ 36 Wh | [estimated] |
-| Usable after cold derate + regulator losses (assume 55% delivered) | ≈ 20 Wh | [estimated — deliberately harsh; L91 is the cold-rated cell and the sled is warmer-protected, §1.4] |
-| Core mission energy (0.51 W × 6 h) | ≈ 3.1 Wh | [estimated from §3.2] |
-| Customer-bay allowance (capped by rule below) | ≤ 3 Wh reserved | [target] |
-| **Margin** | **≈ 20 Wh usable vs ≈ 6.1 Wh worst-case draw — > 3× margin, ≥ 50% margin requirement [MISSION_PLAN §4.1 TARGET] exceeded** | ✅ **PASS** |
+| Nameplate energy (8× L91, 4S2P) | 42.0 Wh | [typical] 8 × 3.5 Ah × 1.5 V at 21 °C |
+| Usable after a 55% derate | 23.1 Wh | [estimated] POWER_HEATING_BUDGET.md |
+| Core mission energy (0.52 W × 6 h) | 3.12 Wh | [estimated] |
+| Customer-bay allowance | ≤ 3 Wh reserved | [estimated] |
+| Cold delivered capacity of this pack | unknown | not measured |
+| **Margin** | Room-temperature nameplate is several times the core energy. Cold capacity is unknown. The 5 V rail is still open | **not a pass** |
 
 **Experiment-bay power rule:** each bay is specified "5 V, ≤ 500 mA." Two bays at cap *continuously* would draw 5 W and eat the reserve — so the integration check includes a **duty/energy agreement**: each bay gets a 1.5 Wh flight energy budget, enforced by its polyfuse + the supervisor's per-bay energy counter, with graceful cutoff logged, never silent. This is the honest version of the 500 mA headline: 500 mA *peak*, 1.5 Wh *total*.
 
-**Peak-current check:** worst-case coincident peak ≈ 0.75 A at the bus vs 2 A fuse and L91 strings that deliver multi-amp pulses cold — ✅. The Iridium burst is the design driver; the 5 V buck is specified at 1.5 A (3× headroom) because a brown-out during an SBD transmit is the classic way HAB Iridium installs fail.
+**Peak-current check:** worst-case coincident peak ≈ 0.75 A at the bus [estimated] against a 2 A fuse. Cold pulse capability of this sled is unknown until a cold load test. The Iridium burst is the design driver. The 5 V buck remains open; see section 8 item 9.
 
 ### 3.4 Wiring list (flight harness)
 
