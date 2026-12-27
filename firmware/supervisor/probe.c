@@ -21,8 +21,9 @@ int probe_poll(probe_t *p, float *celsius) {
         return 0;
     }
     if (!p->read(STATUS, &status, 1) || status & FAULT || !(status & FRESH)) return 0;
-    // Cleared before the reading, so that a number is never sent twice as new.
-    if (!p->write(STATUS, 0) || !p->read(HOT, t, 2)) return 0;
+    // Cleared before the reading, so that a number is never sent twice as new. A chip
+    // that stops in the middle of its answer gives 0xFFFF: does it still answer?
+    if (!p->write(STATUS, 0) || !p->read(HOT, t, 2) || !p->read(ID, id, 2) || id[0] != 0x41) return 0;
     float c = (float)(int16_t)((uint16_t)t[0] << 8 | t[1]) * 0.0625f;
     if (c < PROBE_COLDEST || c > PROBE_WARMEST) return 0;
     *celsius = c;

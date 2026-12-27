@@ -1,0 +1,249 @@
+# Bench test sheets
+
+Written 2026-12-27. **None of these tests has been run, and nothing for them has been bought.** The tests are T1 to T10 of [MISSION_PLAN.md](MISSION_PLAN.md) section 8, plus the ones that [REQUIREMENTS_TRACE.md](REQUIREMENTS_TRACE.md) found missing. W is part of T4 in the plan, and A is part of T6.
+
+**Limits marked "proposed" are not in the mission plan.** They wait for a decision. Everything else comes from the plan, as ruled on 2026-12-27. Calculated figures are [estimated].
+
+## Rules for every test
+
+1. Write the limit down before the test starts. Do not change it afterwards.
+2. Use the flight program and the flight FPGA file. Note the commit and the file's SHA-256, which `python check.py` prints.
+3. Film the result, also when it fails.
+4. A failed test is a result. Find the cause, fix it and start that test again from the beginning.
+5. After any change to a board, wire or program, repeat one hour of T1. After a new FPGA file, repeat all of T1.
+6. Start with an empty memory card, and copy its files before the next test.
+7. Record: date, place, who, commit, part numbers, start and end time, result against each limit, and anything odd.
+
+`python ground/bench.py B00000.BIN --heard NAME.bin` compares the card with what the ground station heard. It counts a beacon as lost if it is on the card and was not heard, also at the start and the end. The dashboard does not.
+
+## Meters
+
+**The project owns no multimeter and no power meter that we can count on** (2026-12-27). Three checks need one: B rows 9 and 10, and T2.
+
+- **The two INA228 candidates can serve all three.** Each measures voltage as well as current and energy. Until they are here, those checks do not count as passed, and nobody guesses the result.
+- **An INA228 has no display.** A second small board has to read it and write the values down. That is never the flight logger, because it is part of what is tested. The reading program is not written, and the reading board is not chosen.
+- **What needs no meter can go first:** W, and the other B rows with the logger on USB power. T1 uses the whole payload, so it waits for row 9. A run to empty with a clock shows how long a pack lasts, and it does not show the energy. It cannot pass T2.
+
+## Stop at once
+
+| When | Do |
+|---|---|
+| Smoke, a hot smell, a swollen or leaking cell | Move away. Cells go outdoors into a metal container, once it is safe. Never use them again |
+| Dizziness, headache or fast breathing near dry ice | Everybody out into fresh air. Do not go back for the equipment |
+| The balloon train or a hot wire does something unexpected | Pin in, power off, then look |
+
+**Dry ice:** 1 kg becomes about 0.55 m³ of gas that pushes out the air you breathe and collects low down. Work outdoors or with doors and windows open, never in a cellar or a closed car. Use insulated gloves and eye protection. **Never close the box airtight: it can burst.**
+
+## Order
+
+What costs least and can stop the project comes first. A line needs all the lines named with it.
+
+| Step | Test | Needs |
+|---:|---|---|
+| 1 | W, weighing and cord | Parts only |
+| 2 | B, board faults | Logger board |
+| 3 | T8, GPS and clock | GPS and FPGA |
+| 4 | T9, cut-downs at room temperature | Cut-downs |
+| 5 | T1, 24 hours on the bench | B, T8 |
+| 6 | T2, cold, with cut-downs, camera and tracker in the box | T1, T9 |
+| 7 | T3, thin air | T1 |
+| 8 | T4, drop | T1, W |
+| 9 | T5, parachute | W |
+| 10 | T7, satellite messages | T1, a paid airtime plan |
+| 11 | T6 and A, outdoors with all radios | T1, **an approved radio** |
+| 12 | T10, dress rehearsal | All of them |
+
+**Until a radio is approved, nothing sends from an antenna.** T1 to T4 can then run with a cable and attenuators between the radio and the receiver.
+
+---
+
+## W. Weighing and cord (first part of T4)
+
+- **Need:** a kitchen scale, a luggage scale, a tape measure, three samples of the cord with the knots that will fly.
+- **Do:** weigh the closed gondola, then the whole train. Measure its smallest face. Pull each cord sample slowly until it parts, with nobody in line with it.
+
+| Limit | Pass |
+|---|---|
+| Gondola | Under 6 lb (2,722 g). Expected 2,164 g with full bays |
+| Whole train | Under 12 lb (5,443 g). Expected 2.26 kg with 450 g in the bays, 2.71 kg with full ones |
+| Bays together, flight 1 | At most 450 g, until T5 says otherwise |
+| Weight in ounces divided by the smallest face in square inches | At most 3. Expected 0.66 |
+| Cord, each of three samples | Parts below 50 lb |
+| Hangs crooked, lifted by the bridle, for each way the bays may be loaded | At most 5°, ruled 2026-12-27. The paper figures are in DESIGN_BLUEPRINTS section 1.2 |
+
+The scale must read past 50 lb. If the cord does not part by then, it fails: stop pulling.
+
+## B. Faults to look for on the real logger board (proposed)
+
+The first five are mistakes that the simulated board found in the flight program. They were repaired on 2026-12-27. **None of it has been seen on a real board.** Run every line with the repaired program. For lines 1 to 5, the program before the repair (commit bbc9943) shows whether the mistake was real.
+
+| # | Do this | Pass |
+|---:|---|---|
+| 1 | Let the logger switch the sensor wires off and on: unplug all sensors for 70 s, then plug them in | It keeps running, and all readings are back within 2 minutes |
+| 2 | Take the power from the pressure sensor alone for 5 s and give it back | No old or wrong pressure is marked as fresh |
+| 3 | Hold the sensor data wire to ground through 100 ohm for 2 minutes | The logger notices after 60 s and switches the wires off and on |
+| 4 | With the satellite program and no airtime plan: restart the serial adapter alone | The logger sets it up again and talks to the modem |
+| 5 | Start with 500 old sets of files on the card | It runs within 30 s (proposed) |
+| 6 | Pull the card out for 2 minutes and put it back | Beacons go on, the card flag goes off and comes back |
+| 7 | Take the FPGA's data wire off | Ten resets at most, then the FPGA stays on |
+| 8 | Time the FPGA from power-on to its first packet | Well under 30 s |
+| 9 | Measure the voltage on pins that the 12 V side could reach, before connecting the logger. Without a meter, the logger is not connected to the 12 V side | At most 3.3 V |
+| 10 | Measure the 3.3 V supply of the sensor wires during the 2 s that the logger switches it off, all parts connected | Below 0.3 V (proposed). The two data lines keep their pull-ups while the supply is off and may feed the parts, which then do not restart. The simulator cannot show this |
+| 11 | Hold the sensor clock wire to ground through 100 ohm, first for 3 s, then for 70 s | After 3 s: all readings are back at once. After 70 s: they are back once the logger has switched the wires off and on. No restart of the logger in either |
+| 12 | Time the GPS from power-on to its first report and to its first position, cold and warm, under open sky | First report in less than 60 s. If it takes longer, the logger cuts its power too early and the program has to wait longer. The time to a position is written down |
+| 13 | Record for an hour on the memory card that will fly, and note the longest gap in the motion records | Written down. A card that pauses for long costs motion records |
+
+## T8. GPS and clock
+
+- **Need:** GPS with a view of the sky, FPGA, logger, 1 hour or more.
+- **Do:** check the maker's document for balloon mode and its height limit. Run for an hour. Then take the GPS power for 2 minutes and give it back.
+
+| Limit | Pass |
+|---|---|
+| GPS inside the closed boxes, lying over the cells as in flight, against the same hour in the open | Signal at most 3 dB weaker, ruled 2026-12-27. If it fails, the GPS gets another place. No satellite dropouts (proposed) |
+| Height limit in the maker's document, in balloon mode | Above 18 km. Note the page |
+| Clock records in one hour | None dropped |
+| After the power loss (proposed) | Balloon mode is confirmed again, and the pulse is back |
+
+## T9. Cut-downs
+
+- **Need:** both units, flight cells, flight cord, a weight equal to the load below it. Keep hands and faces away from the wire.
+- **Do:** test each unit with the other one switched off.
+
+| Limit | Pass |
+|---|---|
+| Each unit | 3 cuts out of 3 |
+| Of those three | At least one with a slack cord, as after a burst, and at least one in T2 at −78 °C, on cells at that temperature |
+| Timer, home-made unit (proposed) | Cuts within 5% of the time set |
+
+## T1. 24 hours on the bench
+
+- **Need:** full payload, ground station, and a bench supply so that the flight cells stay fresh.
+- **Do:** start the receiver first, then the payload. Leave them for 24 hours. Then run `bench.py`.
+- **Watch the bill:** with the satellite program and airtime on, 24 hours sends about 130 paid messages. Leave the modem out and test it in T7.
+
+| Limit | Pass |
+|---|---|
+| Beacons heard | At least 99%. That is at most 86 lost of 8,640 |
+| Damaged beacons accepted | None |
+| Restarts | None: `bench.py` shows 1 start |
+| Heard, but not on the card (proposed) | None |
+
+## T2. Cold
+
+- **Need:** foam box with dry ice, the closed payload, thermometers rated for −80 °C on the cells, on the FPGA's crystal and in the outer box. A watt-hour meter in the battery wire: the logger measures no current. **No meter, no result.** The main string (about 9 to 15 V) and the heater's string (about 3 to 7 V) each get a meter, in the same run. The candidates are two INA228 boards (`PARTS_LIST.md`). Nothing is ordered before funding.
+- **Cells:** 8 for the main string and 4 for the heater, all new and of the flight type. The stuck-heater run takes 4 more. That is 16, two packs.
+- **First, the ground hold:** hand warmers active in the closed inner box at room temperature, for the whole wait before launch (1 hour in the plan). Measure the hottest cell and the hottest air in the box, with the electronics running. Stop at 60 °C. Afterwards look for water on the boards: warmers give it off, and it has shorted electronics on another flight.
+- **Do:** cool in steps to −78 °C. Stay there for at least 2 hours. Then go on until both strings are empty, with the heater working from its own flight cells, wired as in flight.
+- **Same box:** both cut-downs (T9), the camera and the backup tracker.
+- **Hand warmers and heater:** one run with each, because this test decides which one leads.
+
+| Limit | Pass |
+|---|---|
+| Time at the coldest point | At least 2 hours, beacons and clock records without a break |
+| Restarts | None |
+| Coldest cell | Never below −30 °C. If the design cannot hold that, the design changes, not the number |
+| Hottest cell | Never above 60 °C, the maker's limit, also in the ground hold |
+| Energy until empty, main string of 8 cells at −30 °C | At least 10.8 Wh, measured. Below 7.2 Wh it cannot fly |
+| Energy until empty, heater string of 4 cells at −30 °C | At least 11.3 Wh, measured. Below 7.5 Wh it cannot fly |
+| Hottest air in the closed inner box, ground hold | Written down. It has no limit yet |
+| Lowest pack voltage while a radio sends (proposed) | At least 5.9 V, on the meter. The logger misses short dips |
+| Camera | Films for at least 2.6 hours plus the wait before launch |
+| Backup tracker | Reports its place outdoors afterwards, once upright and once on its side |
+
+**Heater control on trial:** the alarm output of the outside-probe board may switch the heater here, if its idle state has been measured first and a separate cut-off is fitted. The board senses its own temperature, so it has to sit against the pack while its wire still measures the outside air. It gets the job only if the cells stay at −30 °C or above.
+
+**Heater stuck on, a run of its own:** bridge the heater's switches so that nothing can turn it off. Start warm, with the box closed. The thermal cut-off must open before the hottest cell reaches 60 °C, and someone must see it open. That is the first of the two limits. The second is the heater's own cells: bridge the cut-off too and repeat in the cold. The heater must stop once its four cells are empty, and the main string must keep the logger and the modem running after that. Watch both happen. Stay with it, and stop at 60 °C on any cell or 70 °C on a pad.
+
+Also write down the difference between the logger's own temperature and the crystal's. The clock result needs it.
+
+## T3. Thin air
+
+- **Need:** a vacuum chamber that is made for this, at a makerspace or college. Never use a glass jar that is not rated for vacuum: it can burst inwards.
+- **Do:** pump down to about 1 kPa with the payload running. Stay 30 minutes (proposed). Let the air back in slowly.
+
+| Limit | Pass |
+|---|---|
+| Parts | None failed or damaged |
+| Afterwards | GPS and radio still work |
+| During it (proposed) | Beacons on the card without a break |
+| Voltage converter (proposed) | Below its maker's temperature limit. Thin air cools less |
+
+No chamber: write down that the test was not done. A paper review is not a pass, and the gate needs a written waiver.
+
+## T4. Drop
+
+- **Do:** drop the gondola with dummy weights from 3 m onto hard ground, three times: flat, on an edge, on a corner. That hits at 7.7 m/s. Then drop the real electronics once.
+
+| Limit | Pass |
+|---|---|
+| Structure and batteries | Intact, nothing has moved |
+| Height for the real electronics (proposed) | At least 1.3 m, which hits at 5 m/s |
+| Afterwards | One hour of T1 passes, and the cut-down's pin wire is whole |
+
+Check the cells for dents before touching anything else.
+
+## T5. Parachute
+
+- **Need:** the train as it will fly, with 450 g in the bays (2.26 kg [estimated]; use the weight from W), a legal high place with nobody below, two marks 10 m apart near the ground, a phone on a tripod at 60 frames a second or more. No wind.
+- **Do:** drop it three times from high enough that it falls steadily well before the first mark. Time it between the marks in the film.
+
+| Test place | Pass: fall at most | Expected | Full bays again at |
+|---:|---:|---:|---:|
+| Sea level | 4.42 m/s | 4.06 m/s | 3.63 m/s |
+| 500 m | 4.52 m/s | 4.16 m/s | 3.72 m/s |
+| 1,000 m | 4.64 m/s | 4.26 m/s | 3.81 m/s |
+| 1,500 m | 4.75 m/s | 4.37 m/s | 3.91 m/s |
+
+**Where the limit comes from.** The landing limit is 5 m/s at 1,500 m on a 35 °C day. Air at that height is thinner, and warm air is thinner still: 5 ÷ 1.052 = 4.75 m/s there in standard air (6 °C), and 4.75 × √(1.058 ÷ 1.225) = 4.42 m/s at sea level. An earlier proposal of 4.6 m/s at sea level left out the heat. The table assumes standard air at the test place.
+
+**Why 450 g.** With full bays (2.71 kg) the paper landing in that hot case is 5.03 m/s, which misses the limit, and the maker's ratings scatter by up to 7%. With 450 g it is 4.60 m/s, or 4.92 m/s if the parachute is 7% worse.
+
+**The last column** decides about full bays. If all three drops are at or below it, the full train would land with at least 10% to spare, and the 450 g limit ends without a new decision. On paper the parachute does not get there, so plan with 450 g.
+
+Pass: 3 out of 3 at or below the limit, steady, no tangled lines. Each film frame is worth about 1% of the speed, so a result within 2% of the limit does not count as a pass.
+
+## T7. Satellite messages
+
+- **Need:** an airtime plan, a view of the sky, `ground/inbox.py` running.
+- **Do:** send for at least one hour, about 12 messages. Switch the radio ground station off for 15 minutes in the middle.
+
+| Limit | Pass |
+|---|---|
+| Messages | Every one that the modem reports as sent is in the inbox |
+| Delay | Half of them within 5 minutes |
+| With the radio station off (proposed, in addition to the flight) | Messages keep coming |
+
+## T6. Radio range
+
+- **Needs an approved radio first.**
+- **Do:** payload on a high place, ground station 1, 3 and 10 km away with a clear view. Record signal strength and SNR at each. Then add attenuators in the receiver's cable until packets are lost: that measures what was left over.
+
+| Limit | Pass |
+|---|---|
+| At 10 km | Packets are decoded |
+| Left over at 10 km | At least 20 dB, which is the step from 10 to 100 km. Expected about 37 dB without the ground's effect |
+
+## A. All radios on, outdoors (second part of T6)
+
+- **Needs approval for transmitters side by side.**
+- **Do:** close the payload as for flight. Everything on for one hour under open sky: GPS, radio, satellite modem, backup tracker, camera.
+
+| Limit | Pass |
+|---|---|
+| GPS position | In every beacon after the first fix |
+| Restarts | None |
+| Beacons heard | At least 99% |
+| Satellite modem and tracker | Both report |
+
+## T10. Dress rehearsal
+
+- **Do:** the whole launch day with the real crew and `ground/countdown.py`, without releasing a balloon. Then drive to a made-up landing place.
+
+| Limit | Pass |
+|---|---|
+| Checklist | No open red items |
+| Fill and release steps | Three times by the helpers who will do it, with a weight in place of the balloon's pull |
+| Contact at home | Reached |
+| Every link | Checked |
+| Figures on the screen (proposed) | Packets received and longest gap agree with a count by hand |

@@ -77,7 +77,8 @@ static int32_t altitude_cm(const uint8_t *b) {
 
 int satellite_poll(satellite_t *s, const uint8_t *beacon, uint32_t now, uint8_t out[SATELLITE_OUT]) {
     if (s->state == IDLE) {
-        if (!beacon || s->sent >= SATELLITE_MOST || now - s->wait_from < s->wait_ms) return 0;
+        uint32_t longer = beacon && !s->sent && !(beacon[3] & BEACON_FIX) ? SATELLITE_FIX_MS : 0;
+        if (!beacon || s->sent >= SATELLITE_MOST || now - s->wait_from < s->wait_ms + longer) return 0;
         return say(s, SETUP, "AT&K0\r", now, out);                      // no flow control: three wires
     }
     uint32_t limit = s->state == DATA ? DATA_MS : s->state == SESSION ? SESSION_MS : REPLY_MS;
@@ -93,13 +94,14 @@ int satellite_poll(satellite_t *s, const uint8_t *beacon, uint32_t now, uint8_t 
         for (int i = 0; i < BEACON_SIZE; i++) sum = (uint16_t)(sum + (out[i] = beacon[i]));
         out[BEACON_SIZE] = (uint8_t)(sum >> 8);
         out[BEACON_SIZE + 1] = (uint8_t)sum;
+        s->placed = beacon[3] & BEACON_FIX;
         return BEACON_SIZE + 2;
     }
     case DATA: return say(s, SESSION, "AT+SBDIX\r", now, out);
     default:
         s->sent++;
         s->failures = 0;
-        rest(s, s->sent >= SATELLITE_SLOW_AFTER ? SATELLITE_SLOW_MS
+        rest(s, s->sent == 1 && !s->placed ? SATELLITE_AGAIN_MS : s->sent >= SATELLITE_SLOW_AFTER ? SATELLITE_SLOW_MS
              : beacon && altitude_cm(beacon) >= SATELLITE_HIGH_CM ? SATELLITE_HIGH_MS : SATELLITE_EVERY_MS, now);
         return 0;
     }

@@ -12,7 +12,7 @@ Public pages were read on 2026-12-26 PT. Prices and stock can move. Recheck befo
 
 This is a reading of the published rule text, not a legal opinion. Mission plan section 6.1 already says the same: verify the current text before flight.
 
-14 CFR 101.1(a)(4) applies Part 101 to an unmanned free balloon that carries a payload package over 4 lb and over 3 oz per square inch on any surface, or a package over 6 lb, or two or more packages totaling over 12 lb, or a suspension that needs more than 50 lb impact force to separate. The design gondola is 2,118 g, about 4.67 lb [estimated]. The weight-to-size figure 0.64 [estimated] is unconfirmed. Whether Part 101 applies to this flight is therefore unconfirmed. This study still treats 14 CFR 101.35 as the equipment list to close, because the gondola is over the 4 lb trigger.
+14 CFR 101.1(a)(4) applies Part 101 to an unmanned free balloon that carries a payload package over 4 lb and over 3 oz per square inch on any surface, or a package over 6 lb, or two or more packages totaling over 12 lb, or a suspension that needs more than 50 lb impact force to separate. The design gondola is 2,164 g, about 4.77 lb [estimated]. The weight-to-size figure 0.66 [estimated] is unconfirmed. Whether Part 101 applies to this flight is therefore unconfirmed. This study still treats 14 CFR 101.35 as the equipment list to close, because the gondola is over the 4 lb trigger.
 
 14 CFR 101.35(a), read from the eCFR on 2026-12-26, says no person may operate an unmanned free balloon unless:
 
@@ -33,8 +33,8 @@ The design cold case on the paper design from pull request 2, now on main, is �
 | First cut-down, cord and swivels | 60 g | [estimated] |
 | Second independent cut-down | 35 g | [estimated]. A chosen part has not been picked, so its mass is unknown |
 | Train used in the design rows | 95 g | [estimated] sum of those two lines |
-| Design load under the neck | 2.383 kg | [estimated]. No radar reflector is in this load |
-| Design gondola | 2,118 g | [estimated] |
+| Design load under the neck | 2.429 kg | [estimated]. No radar reflector is in this load |
+| Design gondola | 2,164 g | [estimated] |
 
 The 35 g line is bookkeeping. It is not the mass of a published cut-down. Several published units below are heavier than 35 g.
 
@@ -70,7 +70,7 @@ The user guide says two HAB Bounders can provide redundant termination: a shared
 
 The published operating floor of −80 °C matches the design cold case only as a published typical figure. Heater runtime at −80 °C on this flight is unknown. The design flight is about 6 h [estimated] in the power study. The published cold-heater time starts at 6 h. Whether that covers this flight is unconfirmed.
 
-Design load 2.383 kg [estimated] is under the published 5.5 kg suspended-payload limit. That comparison is not a mechanical test. A radar reflector is not yet in the 2.383 kg load.
+Design load 2.429 kg [estimated] is under the published 5.5 kg suspended-payload limit. That comparison is not a mechanical test. A radar reflector is not yet in the 2.429 kg load.
 
 ### 3.2 HAB Cutter
 
@@ -180,7 +180,7 @@ No pair of methods is chosen.
 | Candidate | What the public page says | Why it is not closed |
 |---|---|---|
 | Latex burst | Scientific Sales HAB-1500 page: burst 105,000–115,000 ft with a 4 lb payload. Material: natural latex. https://scientificsales.com/products/1500g-weather-balloon-natural-latex-8245 | [typical] retailer range, and our full load is heavier than 4 lb. The rule text does not name burst. Burst is not an action the operator activates. A slow leak or a floater can miss the planned burst. Whether burst counts as one method is unconfirmed |
-| HAB Venter, bottom-mount | Maker says a terminate command fires primary and backup burn-wires, then opens the valve. User guide revision 5: operating temperature −60 °C to 60 °C. Bottom-mount mass without v-clamp, batteries, or insert: 190 g [typical]. Four L92 batteries: 30 g [typical]. V-clamp: 20 g [typical]. 3 cm insert: 45 g [typical]. After termination about 240 g [typical] stays on the parachute apex. https://loonatec.com/product/hab-venter/ and https://loonatec.com/blog/wp-content/uploads/2026/07/HAB-Venter-User-Guide-v5.pdf | Price unknown. Shop listing says “Read more”. Published cold floor −60 °C does not cover the −80 °C design case. The maker describes primary and backup on one housing. Whether that pair is two independent methods under the rule is unconfirmed. BLE and LoRa are present. This study does not authorize transmitting. After release, about 240 g [typical] would stay on the train. That mass is not in the 2.383 kg load |
+| HAB Venter, bottom-mount | Maker says a terminate command fires primary and backup burn-wires, then opens the valve. User guide revision 5: operating temperature −60 °C to 60 °C. Bottom-mount mass without v-clamp, batteries, or insert: 190 g [typical]. Four L92 batteries: 30 g [typical]. V-clamp: 20 g [typical]. 3 cm insert: 45 g [typical]. After termination about 240 g [typical] stays on the parachute apex. https://loonatec.com/product/hab-venter/ and https://loonatec.com/blog/wp-content/uploads/2026/07/HAB-Venter-User-Guide-v5.pdf | Price unknown. Shop listing says “Read more”. Published cold floor −60 °C does not cover the −80 °C design case. The maker describes primary and backup on one housing. Whether that pair is two independent methods under the rule is unconfirmed. BLE and LoRa are present. This study does not authorize transmitting. After release, about 240 g [typical] would stay on the train. That mass is not in the 2.429 kg load |
 | HAB Venter, top-mount | Maker says a dual-neck top mount can vent all lift gas, and that this mount cannot release the balloon. A separate cutter is required for release | Dual-neck balloon price and stock unknown. Top-mount mass without batteries: 130 g [typical] user guide. Not chosen |
 | Payload cut-down alone | Separates the payload. The Bounder guide says the freed balloon then climbs until burst | This ends the payload’s attachment. It does not, by itself, show that the envelope flight has ended. It does not replace the second envelope method |
 
@@ -194,7 +194,7 @@ The HAB-1500 page read on 2026-12-26 states natural latex and states no radar-re
 
 Hobby pages describe a reflector hung on the flight line. The rule text says the balloon envelope is equipped. Whether a line-hung reflector meets that sentence is unconfirmed.
 
-No reflector is bought or built. Section 5.1 holds the design adopted as the plan. The 2.383 kg design load does not include one.
+No reflector is bought or built. Section 5.1 holds the design adopted as the plan. The 2.429 kg design load does not include one.
 
 | Candidate | Mass | Price | Stock | Radar claim |
 |---|---|---|---|---|
@@ -202,16 +202,16 @@ No reflector is bought or built. Section 5.1 holds the design adopted as the pla
 | Printables 254 mm printed frame | printed parts about 153 g [typical] slicer estimate. Ready to fly roughly 180–230 g [typical] | the listing is a free file, not a finished part. Filament and foil price unknown | not a finished-part stock | Publisher says the figures are theoretical, not measured, and not certified. The published table starts at 2.8 GHz. Return at 200 MHz is unknown. Listing: https://www.printables.com/model/1930892-octahedral-radar-reflector-for-hab-flight-lines-25 |
 | Plastimo octahedral reflector, 3 m², part 27015 | 450 g [typical] | $24.90 on Nootica | Nootica page said “In stock” | Marine part. Page states a 3 m² reflection surface. It does not state an echo from 200 MHz to 2700 MHz on a balloon. Cold, wind, and hang on this train are unmeasured. https://www.nootica.com/radar-reflector-plastimo-octahedron-type.html |
 
-A 450 g [typical] reflector would raise the design load from 2.383 kg to 2.833 kg [estimated arithmetic]. A 180–230 g [typical] reflector would raise it to about 2.563–2.613 kg [estimated arithmetic].
+A 450 g [typical] reflector would raise the design load from 2.429 kg to 2.879 kg [estimated arithmetic]. A 180–230 g [typical] reflector would raise it to about 2.609–2.659 kg [estimated arithmetic].
 
 With full bays, `analysis/flight_budget.py` gives these results. All are [estimated].
 
 | Train | Load | Helium | Burst | Chance of 30 km | Landing at 1,500 m |
 |---|---:|---:|---:|---:|---:|
-| As budgeted, no reflector | 2.38 kg | 180 cu ft | 31.9 km | 77% | 4.5 m/s |
-| 115 g more for heavier cut-downs | 2.50 kg | 184 cu ft | 31.7 km | 75% | 4.6 m/s |
-| The same, with a 200 g reflector | 2.70 kg | 193 cu ft | 31.4 km | 71% | 4.8 m/s |
-| The same, with the 450 g reflector | 2.95 kg | 203 cu ft | 31.1 km | 66% | 5.0 m/s |
+| As budgeted, no reflector | 2.43 kg | 182 cu ft | 31.8 km | 76% | 4.5 m/s |
+| 115 g more for heavier cut-downs | 2.54 kg | 186 cu ft | 31.6 km | 74% | 4.6 m/s |
+| The same, with a 200 g reflector | 2.74 kg | 195 cu ft | 31.3 km | 70% | 4.8 m/s |
+| The same, with the 450 g reflector | 2.99 kg | 205 cu ft | 31.0 km | 65% | 5.02 m/s |
 
 The 115 g allows 85 g for the Bounder and a guess of 100 g for the home-made unit, against 35 g each in the budget. **The 450 g reflector uses up the whole landing margin** (the limit is 5 m/s), so it is rejected. The parts list keeps $25.00 as an allowance for one of about 200 g or less.
 
@@ -231,21 +231,21 @@ The reflector is a supplement. It is never what makes the flight safe: that is t
 
 | 101.1(a)(4) test | This flight, full bays |
 |---|---|
-| One package over 4 lb and over 3 oz per square inch | 4.67 lb, but 0.64 oz per square inch [estimated], so not met |
-| One package over 6 lb | 4.67 lb; 5.04 lb if the reflector counts as part of it [estimated], so not met |
-| Two or more packages over 12 lb together | 5.04 lb [estimated], so not met |
+| One package over 4 lb and over 3 oz per square inch | 4.77 lb, but 0.66 oz per square inch [estimated], so not met |
+| One package over 6 lb | 4.77 lb; 5.15 lb if the reflector counts as part of it [estimated], so not met |
+| Two or more packages over 12 lb together | 5.15 lb [estimated], so not met |
 | A cord that needs more than 50 lb of force to separate | Not chosen yet. It must part below 50 lb |
 
-So the reflector is **not legally required, provided** the weighed gondola stays inside these limits, the 0.64 figure is confirmed, and the cord parts below 50 lb. This is a reading of the rule, not a legal opinion. The proposal is to carry one anyway as good practice. If it is ever required, the "envelope is equipped" wording and the echo at 200 MHz below would both still be open.
+So the reflector is **not legally required, provided** the weighed gondola stays inside these limits, the 0.66 figure is confirmed, and the cord parts below 50 lb. This is a reading of the rule, not a legal opinion. The proposal is to carry one anyway as good practice. If it is ever required, the "envelope is equipped" wording and the echo at 200 MHz below would both still be open.
 
 **Design.** Three 18 in squares of dollar-store foam board, paper peeled off, kitchen foil glued flat on both faces, slotted together at right angles. That makes eight corners with 9 in edges. It hangs below the parachute. `analysis/reflector.py` gives these figures, all [estimated]:
 
 | Square side | Mass | Landing at 1,500 m | Echo at 2.7 GHz, best direction / median | Echo at 1.3 GHz, best / median |
 |---:|---:|---:|---:|---:|
-| 12 in | 89 g | 4.67 m/s | 1.7 / 0.08 m² | 0.4 / 0.02 m² |
-| 16 in | 139 g | 4.72 m/s | 5.2 / 0.25 m² | 1.2 / 0.06 m² |
-| **18 in** | **170 g** | **4.74 m/s** | **8.4 / 0.40 m²** | **1.9 / 0.09 m²** |
-| 20 in | 204 g | 4.77 m/s | 12.7 / 0.61 m² | 2.9 / 0.14 m² |
+| 12 in | 89 g | 4.71 m/s | 1.7 / 0.08 m² | 0.4 / 0.02 m² |
+| 16 in | 139 g | 4.76 m/s | 5.2 / 0.25 m² | 1.2 / 0.06 m² |
+| **18 in** | **170 g** | **4.78 m/s** | **8.4 / 0.40 m²** | **1.9 / 0.09 m²** |
+| 20 in | 204 g | 4.81 m/s | 12.7 / 0.61 m² | 2.9 / 0.14 m² |
 
 Landing includes the 115 g for heavier cut-downs. Mass uses a peeled foam strip weighed by a hobby site (3.65 g for 5 x 50 cm) and 0.00062 in foil [typical], plus a 25 g guess for glue, tape and cord. The materials are ordinary household ones; no price was checked, so the $25.00 allowance stays.
 

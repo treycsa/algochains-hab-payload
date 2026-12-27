@@ -18,9 +18,11 @@
 #define SATELLITE_SLOW_AFTER 100u       // then one per 30 minutes, to help recovery
 #define SATELLITE_SLOW_MS    1800000u
 #define SATELLITE_MOST       150u
+#define SATELLITE_FIX_MS     30000u     // the first message of a start waits so much longer for a position
+#define SATELLITE_AGAIN_MS   60000u     // after it, if it had none
 
 typedef struct {
-    uint8_t state, ready, len, failures;
+    uint8_t state, ready, len, failures, placed;
     char line[64];
     uint32_t since, wait_from, wait_ms, random;
     uint32_t sent, failed;          // messages delivered, attempts failed

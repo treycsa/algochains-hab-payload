@@ -3,7 +3,7 @@
 `timescale 1ns/1ps
 module tb_timestamp_core;
     localparam CPB = 4, TIMEOUT = 2000;
-    reg clk = 0, rst = 1, pps = 0;
+    reg clk = 0, rst = 1, pps = 1;
     wire tx;
     integer log, cycle = 0, i;
     timestamp_core #(.CLKS_PER_BIT(CPB), .TIMEOUT_TICKS(TIMEOUT)) dut (
@@ -39,6 +39,8 @@ module tb_timestamp_core;
         log = $fopen("sim.log", "w");
         repeat (5) @(negedge clk);
         rst = 0;
+        repeat (30) @(negedge clk);
+        pps = 0;                                      // high since before the start: no pulse
         pulse(100);                                   // first PPS: no interval
         pulse(1000); pulse(1001); pulse(999); pulse(1003); // drifting clock
         pulse(300);  pulse(300);  pulse(1000);        // too fast: drops, then flag

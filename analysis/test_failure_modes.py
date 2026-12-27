@@ -1,0 +1,49 @@
+import re
+import unittest
+
+import failure_modes as m
+
+
+class FailureModes(unittest.TestCase):
+    def test_rows_are_complete(self):
+        rows = m.rows()
+        self.assertEqual(len({r["id"] for r in rows}), len(rows))
+        for r in rows:
+            self.assertIn(r["severity"], "1234")
+            self.assertIn(r["state"], m.STATES)
+            self.assertTrue(r["seen_by"] and r["guard"], r["id"])
+            if int(r["severity"]) >= 3:
+                self.assertTrue(r["next"], r["id"])
+
+    def test_every_test_named_exists(self):
+        root = m.HERE.parent
+        found = set()
+        for path in [*root.glob("firmware/**/test_*.py"), *root.glob("ground/test_*.py")]:
+            found |= set(re.findall(r"def (test_\w+)", path.read_text(encoding="utf-8")))
+        for r in m.rows():
+            names = set(filter(None, r["tests"].split(";")))
+            self.assertLessEqual(names, found, r["id"])
+            if r["state"].startswith("software"):
+                self.assertTrue(names, r["id"])
+
+    def test_document_matches_the_table(self):
+        self.assertIn(m.table(), m.DOC.read_text(encoding="utf-8"))
+
+    def test_figures_quoted(self):
+        # sqrt(2 x 2.714 x 9.807 / (1.225 x 1.05 x 0.09)) = 21.4
+        self.assertAlmostEqual(m.no_parachute(2.714), 21.5, delta=0.1)
+        self.assertAlmostEqual(m.f.landing(6, m.load() + 1.5, 1500), 6.0, delta=0.05)
+        speed, _, minutes = m.fill(1.0)
+        self.assertAlmostEqual(speed, 3.0, delta=0.05)
+        self.assertAlmostEqual(minutes, 184, delta=2)
+        self.assertAlmostEqual(m.fill(0)[2], 105, delta=1)
+        start, below = m.cold_minutes("cold")
+        self.assertAlmostEqual(start, 67, delta=1)
+        self.assertAlmostEqual(below, 101, delta=1)
+        # 23.1 / (6 + 0.52 / 0.85) = 3.49 h
+        self.assertAlmostEqual(m.heater_stuck_hours(), 3.49, delta=0.01)
+        self.assertGreater(m.warmers(12)[0], 60)
+
+
+if __name__ == "__main__":
+    unittest.main()

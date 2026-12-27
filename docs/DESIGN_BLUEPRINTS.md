@@ -7,7 +7,7 @@
 
 > **Labelling convention:** every published number is **[measured]**, **[typical]**, or **[estimated]**. If it was not checked, the text says unknown. **[from-parts-list]** and **[target]** may still appear as source notes; they are not a substitute for those three labels. A design target is also marked TARGET or [estimated].
 >
-> **Regulatory frame (from MISSION_PLAN §6.1, 14 CFR Part 101 Subpart D):** no single payload package > **6 lb (2,722 g)** [typical of the cited rule text; confirm current eCFR before flight]; packages over **4 lb (1,814 g)** trigger the weight-to-size (density) limit; total payload < **12 lb (5,443 g)**. The design gondola is **2,118 g ≈ 4.67 lb [estimated]**, over the 4 lb trigger and under the 6 lb hard limit — see §2. The weight-to-size ratio is unconfirmed.
+> **Regulatory frame (from MISSION_PLAN §6.1, 14 CFR Part 101 Subpart D):** no single payload package > **6 lb (2,722 g)** [typical of the cited rule text; confirm current eCFR before flight]; packages over **4 lb (1,814 g)** trigger the weight-to-size (density) limit; total payload < **12 lb (5,443 g)**. The design gondola is **2,164 g ≈ 4.77 lb [estimated]**, over the 4 lb trigger and under the 6 lb hard limit — see §2. The weight-to-size ratio is unconfirmed.
 
 ---
 
@@ -20,55 +20,94 @@
 | External dimensions (W × D × H) | 300 × 300 × 250 mm | [target] |
 | Wall material | EPS/XPS foam board, 20 mm thick, taped seams (gondola basket lot) | [from-parts-list — Consumables §6, $75 estimate lot] |
 | Internal clear volume | 260 × 260 × 210 mm | [estimated — external minus 2 × 20 mm walls] |
-| Structure concept | Foam-core box, two horizontal internal decks (lower power deck, upper avionics deck), printed mounts/decks (§6) | [estimated — design choice] |
+| Structure concept | Foam box with a second foam box inside it for cells and electronics (section 1.2), printed mounts (§6) | [estimated — design choice] |
 | Suspension | 4-point bridle to a single top swivel, converging 150 mm above the lid | [estimated — standard HAB practice] |
 | Descent-rate design point | ≤ 5 m/s at landing under the Rocketman 6 ft chute, and only if the burst latex is cut away | [target — MISSION_PLAN §6.5; paper landing 4.2 m/s sea level / 4.5 m/s at 1,500 m with full bays, FLIGHT_BUDGET.md] |
 
-**Why a box, why foam:** foam is simultaneously structure, insulation (§1.4), and crash absorption (test T4 drop). It is also the cheapest printable-adjacent structure in the parts list — the printed parts (§6) are mounts and decks *inside* the foam shell, which is exactly the split the in-kind filament asks were written against.
+**Why a box, why foam:** foam is simultaneously structure, insulation (§1.4), and crash absorption (test T4 drop). It is also the cheapest printable-adjacent structure in the parts list — the printed parts (§6) are mounts *inside* the foam shell, which is exactly the split the in-kind filament asks were written against.
 
-### 1.2 Internal deck layout (top view, upper avionics deck)
+### 1.2 Layout of both boxes
 
-North (N) = Iridium/GPS sky face side. South (S) = GoPro window face. All positions are deck coordinates from the deck's south-west corner, deck size 260 × 260 mm [estimated from §1.1].
+**Revised 2026-12-27 for the inner box.** On paper only, every place and weight is [estimated]. `python analysis/box_layout.py` prints these tables and checks that nothing overlaps, nothing sticks out, and the box hangs straight. The earlier layout with two printed decks is in this file's history.
+
+Seen from above. North is up.
 
 ```
-        N  (sky-antenna edge — GPS + Iridium patches mount through the lid above this deck)
-  +------------------------------------------------------------------+
-  | [GPS MAX-M10S]        [ROCKBLOCK 9603]        [SPOT TRACE]       |
-  |  patch ANT up          patch ANT up            own batt, ANT up  |
-  |  (30,215)              (150,215)               (225,215)         |
-  |                                                                  |
-  | [LoRa module]         [iCEBreaker FPGA]       [OPENLOG ARTEMIS]  |
-  |  (30,130)              (115,120)  << CORE >>   supervisor/logger |
-  |   | SMA down           (150,130)               (215,130)         |
-  |   v to base antenna                                              |
-  | [BME280]  [ICM-20948]                                            |
-  |  (30,60)   (75,60)    [EXP BAY A]  [EXP BAY B]   <- east wall    |
-  |                        100x100x50   100x100x50     cassette rack |
-  +------------------------------------------------------------------+
-        S  (GoPro window in south wall, centred at deck height +40 mm)
-
-  LOWER DECK (power deck, 90 mm below avionics deck):
-  +------------------------------------------------------------------+
-  | [BATTERY SLED 8x AA L91, 8S]        [HOT HANDS x2, taped to      |
-  |  (20,80)  centre-low = low CG        battery sled sides]         |
-  | [5V BUCK] [3V3 REG] [WATCHDOG/FUSE] [KEEPSAKE POCKETS K3 K4]     |
-  +------------------------------------------------------------------+
+  OUTER BOX, upper half (z 100 to 210)        INNER BOX, upper layer (z 44 to 70)
+  +------------260 mm------------+            +-----------180 mm-----------+
+  |        [BACKUP TRACKER]      |            |[MODEM]  [ FLIGHT  ]   [GPS]|
+  |  +------------------------+  |            |         [ BOARD   ]        |
+  |  |  INNER BOX             |  |            |[RADIO]             [LOGGER]|
+  |  |  220 x 170 x 110 mm    |  |            |     [SMALL BOARDS, WIRING] |
+  |  |  outside, foam 20 mm   |  |            +----------------------------+
+  |  +------------------------+  |
+  |          [CAMERA]            |            INNER BOX, below (z 0 to 44)
+  +------------------------------+            +----------------------------+
+                                              |     hand warmer, on edge   |
+  OUTER BOX, lower half (z 0 to 100)          |  +--------+ +--------+     |
+  +------------------------------+            |  | CELLS  | | CELLS  |     |
+  | [K3]                    [K4] |            |  | 1 to 4 | | 5 to 8 |     |
+  |   +--------+    +--------+   |            |  +--------+ +--------+     |
+  |   | BAY A  |    | BAY B  |   |            |  heater cells on top,      |
+  |   +--------+    +--------+   |            |  2 warmers underneath      |
+  | [FINDER TAG]                 |            |     hand warmer, on edge   |
+  +------------------------------+            +----------------------------+
 ```
 
-| Position | Item | Mounting / notes | Label |
-|---|---|---|---|
-| Upper deck, NW | GPS — SparkFun MAX-M10S breakout | Patch antenna faces **up** through a foam lid window (§4); shortest possible cable run to FPGA PPS input | [from-parts-list item; position estimated] |
-| Upper deck, N-centre | RockBLOCK 9603 (Iridium) | Integrated patch antenna faces **up** through a second lid window, ≥ 100 mm from GPS patch (§4 separation rule) | [from-parts-list item; position estimated] |
-| Upper deck, NE | SPOT Trace | Fully independent: own batteries, own antenna up. No wire connects it to the payload bus — that independence is the point (PARTS_LIST §5 recovery logic) | [from-parts-list item; position estimated] |
-| Upper deck, centre | **iCEBreaker FPGA (iCE40UP5K)** — the flight computer / timestamp core | On printed standoff deck (§6), shock-isolated on foam pads; the heart of the layout — everything else is placed around its PPS and UART runs | [from-parts-list item; position estimated] |
-| Upper deck, W | LoRa module | SMA bulkhead feeds the downward whip in the base (§4); kept at the deck edge opposite the GPS to maximise RF separation | [from-parts-list item; position estimated] |
-| Upper deck, E | OpenLog Artemis (supervisor / logger) | SD card slot accessible through a taped service flap in the east wall — the log is retrieved without disassembling the payload (MISSION_PLAN §11: first-touch opening is filmed, log read on camera) | [from-parts-list item; position estimated] |
-| Upper deck, SW | BME280 + ICM-20948 (Qwiic chain) | BME280 sits beside a vent slot (§1.5) so it samples outside air, not box air | [from-parts-list items; position estimated] |
-| East wall, internal | **Experiment Bays A + B** (customer slots) | Printed cassette rack, each bay exactly 100 × 100 × 50 mm, 5 V / UART-I2C service stub per bay | [from-parts-list slot spec] |
-| Lower deck | Battery sled (8× AA Energizer Ultimate Lithium L91), regulators, fuse/watchdog board | Lowest, central mass = low centre of gravity = stable hang under the bridle; HotHands warmers taped directly to the sled (§1.4) | [from-parts-list items; layout estimated] |
-| Lower deck corners | Keepsake pockets K3 / K4 | Foam pockets, ≤ 100 g each (§2) | [from-parts-list slot spec] |
-| South wall | GoPro HERO window | 60 × 60 mm cut-out [estimated], camera lens flush, retained by printed window frame (§6); camera body inside the insulated core, not outside in the slipstream | [from-parts-list item; dimension estimated] |
-| Base | Downward camera port (blanked) | 50 mm circular port [estimated], foam blank fitted for Flight 1; unblanked if the headroom second GoPro (PARTS_LIST reconciliation priority #2, $219.99) is funded | [target] |
+**In the inner box.** Millimetres from its inside south-west floor corner: east, north, up. Inside it is 180 × 130 × 70 mm, the size in the heat model.
+
+| Part | Corner | Size | Weight g |
+|---|---|---|---:|
+| Hand warmer 1 | 1, 37, 0 | 89 × 55 × 7 | 29.7 |
+| Hand warmer 2 | 90, 37, 0 | 89 × 55 × 7 | 29.7 |
+| Hand warmer 3 | 1, 0, 0 | 89 × 7 × 55 | 29.7 |
+| Hand warmer 4 | 90, 123, 0 | 89 × 7 × 55 | 29.7 |
+| Main cells 1 to 4 | 27, 36, 7 | 63 × 57 × 16 | 73.4 |
+| Main cells 5 to 8 | 90, 36, 7 | 63 × 57 × 16 | 73.4 |
+| Heater cells | 58, 36, 23 | 63 × 57 × 16 | 73.4 |
+| Flight board | 55, 56, 44 | 70 × 65 × 15 | 30 |
+| Satellite modem | 0, 74, 44 | 45 × 45 × 16 | 40 |
+| GPS | 140, 79, 44 | 40 × 40 × 10 | 12 |
+| Logger | 149, 44, 44 | 31 × 31 × 10 | 20 |
+| Radio | 0, 40, 44 | 30 × 30 × 10 | 15 |
+| Small boards and wiring | 35, 8, 44 | 110 × 46 × 20 | 90 |
+
+"Small boards" are the converters, both heater switches, the serial adapter, the probe board, the box sensor and the motion sensor. The two heater pads are thin and lie against the cells.
+
+**In the outer box.** Millimetres from its inside south-west floor corner. The inner box stands at 20, 35, 100, on two foam strips beside the bays, with its lid against the outer lid.
+
+| Part | Corner | Size | Weight g |
+|---|---|---|---:|
+| Camera | 102, 0, 135 | 57 × 30 × 48 | 100 |
+| Backup tracker | 96, 207, 188 | 69 × 52 × 22 | 90 |
+| Bay A | 25, 80, 0 | 100 × 100 × 50 | load |
+| Bay B | 135, 80, 0 | 100 × 100 × 50 | load |
+| Finder tag | 5, 5, 0 | 32 × 32 × 8 | 11 |
+
+Sizes from makers or sellers: [modem](https://docs.groundcontrol.com/iot/rockblock/specification/dimensions), [logger](https://github.com/sparkfun/OpenLog_Artemis) (30.5 mm square in its board file), [backup tracker](https://www.globalstar.com/getmedia/9fc49d30-721a-462c-849b-67ac4e9f7691/spot-trace_sales-sheet.pdf), [camera](https://cliftoncameras.co.uk/uploads/downloads/Product%20Specifications/GoPro/GoPro%20Hero%20Full%20Spec.pdf), and a [holder for four cells](https://www.adafruit.com/products/3859) as an example. No maker's size was found for the iCEBreaker, so its 70 × 65 mm is a guess. The UPduino v3.1 fallback should fit easily: the v3.01 board file is 62 × 22 mm. The other sizes are guesses too.
+
+**Balance.** The bridle's legs are taken to meet 150 mm above the lid (section 1.1). Longer legs make the tilt smaller. The limit is 5°, ruled 2026-12-27. A layout that cannot meet it needs a new ruling.
+
+| Load | Box | Centre of mass off the middle | Hangs crooked by |
+|---|---:|---:|---:|
+| All empty | 1,258 g | 9 mm | 2.0° |
+| Flight 1, 225 g in each bay | 1,708 g | 6 mm | 1.3° |
+| Flight 1, 250 g in one bay | 1,508 g | 13 mm | 2.8° |
+| Flight 1, 250 g in bay B and both outside panels | 1,708 g | 21 mm | 4.7° |
+| All full, 900 g | 2,158 g | 7 mm | 1.4° |
+
+- **Put 225 g in each bay on flight 1**, or keep the bay on the side away from K2 the heavier one. A full bay B together with both outside panels only just stays under the limit.
+- **The weight split is 1,026 g of parts from the mass table plus 238 g that the table leaves out** ([FLIGHT_BUDGET.md](FLIGHT_BUDGET.md) section 2).
+
+**What this changes**
+
+- **The large printed decks and the battery sled are gone**, ruled 2026-12-27. The inner box carries the cells and boards. A small printed plate of about 180 × 116 mm holds the upper layer. That saves about 105 g of printing, and the inner box's foam adds 59 g.
+- **Both antennas look up through 40 mm of dry foam.** Foam lets these radio waves through, so no window is cut into the inner box. The modem and GPS are 138 mm apart, against the 100 mm rule in section 4.1.
+- **The GPS breaks the 50 mm rule of section 4.1.** The cells lie beneath it, 21 mm away at the nearest point. They do not block the sky. The closed-box check in T8 decides. If it fails, the GPS moves.
+- **The bays stay outside the inner box** and may get as cold as −70 °C. They stand side by side and open from the bottom or the side, so the rack on the east wall is gone.
+- **The logger's memory card is behind two layers of foam.** Opening the box takes longer, so film it that way.
+- **The box sensor no longer sits at the vent.** It reads the pressure of the inner box, which needs a small baffled hole of its own.
+- The camera stays outside the inner box against its window, and is rated only to −10 °C (section 8 item 16).
 
 ### 1.3 Flight train (side view)
 
@@ -152,16 +191,18 @@ All masses **[estimated]** unless marked — hobby-component masses vary by brea
 
 ### 2.2 Payload bays (the 900 g)
 
+**Flight 1 carries at most 450 g in all bays together** (interim, until T5; MISSION_PLAN section 4.1). The 900 g below is the full design.
+
 Placement follows the internal slot spec (2 × 250 g + 4 × 100 g = **900 g**):
 
 | Slot | Type / spec | Mass cap | Placement (fixed) |
 |---|---|---:|---|
-| EXP-A | Experiment — 100 × 100 × 50 mm bay, 5 V ≤ 500 mA + UART/I2C feed | 250 g | East-wall cassette rack, upper position (§1.2) |
-| EXP-B | Experiment — identical bay | 250 g | East-wall cassette rack, lower position |
+| EXP-A | Experiment — 100 × 100 × 50 mm bay, 5 V ≤ 500 mA + UART/I2C feed | 250 g | Outer box, under the inner box, west side (§1.2) |
+| EXP-B | Experiment — identical bay | 250 g | Outer box, under the inner box, east side (§1.2) |
 | K1 | Keepsake — exterior flat panel ≤ 4 × 6 in | 100 g | **South exterior face** (GoPro face — in the altitude money-shot frame, §5) |
 | K2 | Keepsake — exterior flat panel ≤ 4 × 6 in | 100 g | **East exterior face** (launch/recovery camera face) |
-| K3 | Keepsake — internal keepsake ≤ 100 g | 100 g | Lower-deck foam pocket K3 (§1.2) |
-| K4 | Keepsake — internal keepsake ≤ 100 g | 100 g | Lower-deck foam pocket K4 (§1.2) |
+| K3 | Keepsake — internal keepsake ≤ 100 g | 100 g | Foam pocket on the floor, north-west corner (§1.2) |
+| K4 | Keepsake — internal keepsake ≤ 100 g | 100 g | Foam pocket on the floor, north-east corner (§1.2) |
 | | **Slots subtotal (at cap)** | **900 g** | |
 
 ### 2.3 Roll-up vs Part 101
@@ -169,14 +210,14 @@ Placement follows the internal slot spec (2 × 250 g + 4 × 100 g = **900 g**):
 | Package / total | Mass | Limit | Verdict |
 |---|---:|---|---|
 | **Gondola package, this table** (core 1,026 g + slots 900 g) | **1,926 g ≈ 4.25 lb** [estimated] | ≤ 6 lb (2,722 g) hard limit | Under 6 lb, over 4 lb |
-| **Gondola package, design** (adds printed parts and the electronics bag) | **2,118 g ≈ 4.67 lb** [estimated] | ≤ 6 lb | Under 6 lb, over 4 lb. See FLIGHT_BUDGET.md section 2 |
-| Gondola vs 4 lb density trigger | 2,118 g vs 1,814 g trigger | Packages **over** 4 lb face the weight-to-size ratio test | Over the trigger. Ratio 0.64 against a limit of 3 is [estimated] and unconfirmed |
+| **Gondola package, design** (adds printed parts, the electronics bag, the inner box and the heater's string) | **2,164 g ≈ 4.77 lb** [estimated] | ≤ 6 lb | Under 6 lb, over 4 lb. See FLIGHT_BUDGET.md section 2 |
+| Gondola vs 4 lb density trigger | 2,164 g vs 1,814 g trigger | Packages **over** 4 lb face the weight-to-size ratio test | Over the trigger. Ratio 0.66 against a limit of 3 is [estimated] and unconfirmed |
 | Parachute + two cut-downs + train rigging | 265 g [estimated: 6 ft chute 170 g typical + two cut-downs 70 g estimated + cord/swivels 25 g] | ≤ 6 lb per package | Masses unweighed. Cut-down mass of a chosen part is unknown |
-| **Total flight-train payload** | **≈ 2,383 g ≈ 5.25 lb** [estimated] | < 12 lb (5,443 g) total | Unweighed |
+| **Total flight-train payload** | **≈ 2,429 g ≈ 5.36 lb** [estimated] | < 12 lb (5,443 g) total | Unweighed |
 
-> **Density-trigger note:** the design gondola is over 4 lb, so the weight-to-size check applies. The paper ratio uses 74.7 oz and a 300 × 250 mm face and comes to 0.64 against a limit of 3 [estimated]. That is not a closed pass. The rule citation, the smallest face, the boom plate, and the 50 lb cord still need confirmation. Empty or partly filled bays can put the gondola under 4 lb; those masses are also unweighed.
+> **Density-trigger note:** the design gondola is over 4 lb, so the weight-to-size check applies. The paper ratio uses 76.3 oz and a 300 × 250 mm face and comes to 0.66 against a limit of 3 [estimated]. That is not a closed pass. The rule citation, the smallest face, the boom plate, and the 50 lb cord still need confirmation. Empty or partly filled bays can put the gondola under 4 lb; those masses are also unweighed.
 
-**Mass verdict: design train ≈ 2.38 kg against a 5.44 kg regulatory ceiling. The gondola is over the 4 lb density trigger and under the 6 lb package limit. The binding flight constraints are lift, landing with latex cut away, and neck lift, all still unweighed. See FLIGHT_BUDGET.md.**
+**Mass verdict: design train ≈ 2.43 kg against a 5.44 kg regulatory ceiling. The gondola is over the 4 lb density trigger and under the 6 lb package limit. The binding flight constraints are lift, landing with latex cut away, and neck lift, all still unweighed. See FLIGHT_BUDGET.md.**
 
 ---
 
@@ -191,19 +232,23 @@ Placement follows the internal slot spec (2 × 250 g + 4 × 100 g = **900 g**):
         |
         +-- [FUSE 2 A] -- [REVERSE-POLARITY DIODE] -- MAIN SWITCH (pre-arm, taped)
         |
-        +================ 12 V BUS (lower deck distro board) ================
+        +================ 12 V BUS (board in the inner box) =================
         |                          |                            |
    [BUCK 5.0 V / 1.5 A]      [BUCK 3.3 V / 1 A]          [DIRECT 12 V tap]
         |                          |                            |
-   RockBLOCK 9603            iCEBreaker FPGA              Heater, about 6 W, -30 C
-   (TX bursts to ~450 mA     OpenLog Artemis              (fitted for test T2, which
-    [estimated])             GPS MAX-M10S                  decides if warmers or
-                             BME280 / ICM-20948            this heater come first,
-                             LoRa module                   section 8 item 15)
+   RockBLOCK 9603            iCEBreaker FPGA              Nothing. The heater has
+   (TX bursts to ~450 mA     OpenLog Artemis              four cells of its own,
+    [estimated])             GPS MAX-M10S                 with no wire to this bus
+                             BME280 / ICM-20948           (below)
+                             LoRa module
                              Experiment Bay A/B 5 V feed
                              comes off the 5 V rail via
                              its own 600 mA polyfuse per bay
 ```
+
+**Heater string (ruled 2026-12-27):** 4x L91 in series, about 5 to 6 V → thermal cut-off (no part found yet, OPEN) → two pads side by side, each with its own switch, about 8 W together, set to −30 °C. No wire to the main bus, so a heater that sticks on cannot empty it. The listed pad would draw about 16 W on 12 V and pass 110 °C: it must never go on the main bus. See POWER_HEATING_BUDGET.md section 11.
+
+**In the inner box (ruled 2026-12-27):** the converters, both heater switches, the serial adapter, the BME280 and the ICM-20948, with the batteries and flight electronics. They are rated to −40 °C at best and the deck may reach −70 °C. Section 1.2 has the layout and the balance.
 
 **Independent power islands (deliberate — no wire to the main bus):** SPOT Trace (own cells — recovery if the bus dies), AirTag (own coin cell), GoPro HERO (own internal battery — charged pre-flight, §1.4 rule 4). Three systems must each be capable of "phoning home" or being found with the other two dead.
 
@@ -242,16 +287,18 @@ Currents **[estimated]** from component class/datasheet-typical behaviour unless
 
 | Run | From → To | Wire / connector | Notes |
 |---|---|---|---|
-| W1 | Battery sled → distro board | 20 AWG silicone, JST-XH 2-pin keyed | Main feed; switch + fuse in-line (§3.1) |
+| W1 | Main cells → distro board | 20 AWG silicone, JST-XH 2-pin keyed | Main feed; switch + fuse in-line (§3.1) |
 | W2 | Distro → iCEBreaker | JST-GH 4-pin (3V3, GND, PPS-in, UART-TX) | PPS run kept < 100 mm, twisted with GND — the timestamp experiment's critical net |
 | W3 | GPS → iCEBreaker + OpenLog | Qwiic (I2C) + separate PPS wire to FPGA | PPS does **not** ride I2C; it is its own wire to a dedicated FPGA pin |
-| W4 | iCEBreaker → OpenLog | UART, JST-GH 3-pin | Packet stream mirrored to SD — onboard log = audit trail (MISSION_PLAN §4.1) |
+| W4 | iCEBreaker → OpenLog | UART, JST-GH 3-pin, from PMOD1A pin 2 | Packet stream mirrored to SD — onboard log = audit trail (MISSION_PLAN §4.1) |
 | W5 | OpenLog → LoRa module | SPI, short ribbon ≤ 80 mm | Supervisor formats/beacons; FPGA can also key the radio direct (W5b jumper option) |
 | W6 | Distro 5 V → RockBLOCK | JST-XH 2-pin + local 470 µF low-ESR cap at the modem | The cap eats the TX burst so the buck never sees it raw |
 | W7 | Distro 5 V → Bay A / Bay B | 2× JST-XH 2-pin + UART/I2C stub per bay, each via 600 mA polyfuse | Customer interface — keyed, labelled, photographed at integration |
 | W8 | BME280 + ICM-20948 → OpenLog | Qwiic daisy-chain | One bus, two addresses, no harness bulk |
 | W9 | LoRa module → base SMA bulkhead | RG316 pigtail, 200 mm [estimated] | Only RF coax in the box; routed away from W2/W3 |
 | W10 | Distro → service flap | USB-C breakout (OpenLog) + FPGA USB | Ground programming/debug access without opening the box |
+| W11 | Heater cells → switches → pads | 20 AWG silicone, keyed differently from W1 | The heater's own string, with its own switch. Shares no plus wire with W1. The cut-off works a second switch for each pad ([POWER_HEATING_BUDGET.md](POWER_HEATING_BUDGET.md) section 11) |
+| W12 | Outside probe → its board in the inner box | Type K wire, through both walls | Seal both holes against draught. Never lengthen it with copper wire |
 
 **Connector doctrine:** everything keyed, everything locking (JST-GH/XH), **no Dupont/breadboard jumpers fly** — vibration + cold + a 30 km fall is not a breadboard environment. All connectors get a tape witness mark after final mate; the dress rehearsal (T10) includes a pull-check.
 
@@ -282,10 +329,10 @@ From MISSION_PLAN §2.1/O6: the Nexys A7-100T **never flies**; it is the ground 
 
 | Antenna | Placement | Orientation / rule | Why |
 |---|---|---|---|
-| **GPS patch** (MAX-M10S) | Top deck, through lid window | Faces **zenith**, unobstructed hemisphere; ≥ 50 mm from any battery/metal mass | GPS needs the sky; the lid foam is RF-transparent, the window film keeps weather out |
-| **Iridium patch** (RockBLOCK integrated) | Top deck, second lid window | Faces **zenith**, **≥ 100 mm from GPS patch** [target separation] | Iridium satellites are overhead; two patches too close detune each other and couple TX noise into the GPS front end |
+| **GPS patch** (MAX-M10S) | Top layer of the inner box, through both lids | Faces **zenith**, unobstructed hemisphere; ≥ 50 mm from any battery/metal mass | GPS needs the sky; the lid foam is RF-transparent, the window film keeps weather out |
+| **Iridium patch** (RockBLOCK integrated) | Top layer of the inner box, through both lids | Faces **zenith**, **≥ 100 mm from GPS patch** [target separation] | Iridium satellites are overhead; two patches too close detune each other and couple TX noise into the GPS front end |
 | **LoRa 915 MHz whip** | Base bulkhead (W9) | Points **down** (earth-facing), vertical when the gondola hangs plumb; ≥ 150 mm from GPS patch, on the opposite face of the box from both sky patches | The ground station is *below* the payload for the whole flight — the antenna points at the customer. Down-whip also keeps 915 MHz TX energy out of the GPS L-band front end |
-| SPOT Trace antenna | Internal, top deck (§1.2) | Faces up, per its own design | Fully independent system — flown as-is, unmodified (its certification is part of its reliability) |
+| SPOT Trace antenna | Outer box, against the lid (§1.2) | Faces up, per its own design | Fully independent system — flown as-is, unmodified (its certification is part of its reliability) |
 
 **Swing/rotation note [estimated basis — MISSION_PLAN R4]:** a balloon gondola rotates and pendulums; no antenna placement survives every attitude. The design answer is diversity, already in the parts list: LoRa points down (best in the nominal hang), Iridium points up (satellites everywhere, store-and-forward tolerant), SPOT is a third network entirely. A null in one link at one attitude is a data point, not a mission failure — and the onboard log (W4) holds everything for post-flight reconciliation.
 
@@ -348,9 +395,9 @@ Gondola external faces: 300 × 250 mm per side = **750 cm² per face** [estimate
 | Model | Purpose | Key dims driven by |
 |---|---|---|
 | Gondola shell (parametric) | Cut template + assembly reference; wall/vent/window features located | §1.1, §1.5 |
-| Avionics deck plate | Standoff pattern for iCEBreaker / OpenLog / GPS / RockBLOCK / LoRa | §1.2 coordinates |
-| Power deck + battery sled | 8× AA sled, all in series, with warmer pockets and retention for T4 drop survival | §3.1 |
-| Experiment bay cassette ×2 + rack | 100 × 100 × 50 mm cassette, service-stub cutouts | Internal slot spec |
+| Board plate for the inner box | Standoff pattern for iCEBreaker / OpenLog / GPS / RockBLOCK / LoRa, held above the cells | §1.2 coordinates |
+| Cell holders | Bought, three for four cells each. Straps for T4 drop survival | §3.1 |
+| Experiment bay cassette ×2 + rails | 100 × 100 × 50 mm cassette, service-stub cutouts | Internal slot spec |
 | GoPro window frame + boom plate (S1) | Window seal/retention; sponsor plate with cell grid (§5) engraved as placement guides | §1.2, §5 |
 | RockBLOCK/GPS lid window frames | Patch-antenna sky windows with film retention | §4.1 |
 | Antenna bulkhead plate (base) | SMA pass-through + whip strain relief | §4.1 |
@@ -363,9 +410,7 @@ Filament: **ASA or PETG** — ASA preferred for UV/cold on external parts (boom 
 
 | Part | Qty | Filament est. | Print time est. |
 |---|---:|---:|---:|
-| Avionics deck plate | 1 | 45 g | 3.0 h |
-| Power deck plate | 1 | 40 g | 2.5 h |
-| Battery sled | 1 | 35 g | 2.5 h |
+| Board plate for the inner box | 1 | 15 g | 1.0 h |
 | Experiment cassettes | 2 | 30 g ea | 2.0 h ea |
 | Bay rack rails | 1 set | 20 g | 1.5 h |
 | GoPro window frame | 1 | 12 g | 1.0 h |
@@ -373,10 +418,10 @@ Filament: **ASA or PETG** — ASA preferred for UV/cold on external parts (boom 
 | Lid antenna window frames | 2 | 8 g ea | 0.5 h ea |
 | Base bulkhead plate | 1 | 10 g | 0.75 h |
 | Mast clamp + Yagi handle (ground) | 1 set | 30 g | 2.0 h |
-| **Flight-set total** | | **≈ 250 g** | **≈ 19 h** |
+| **Total** | | **≈ 201 g, of which 171 g flies** | **≈ 14 h** |
 | Spares/reprints allowance (×1.5 on small parts) | | ≈ 80 g | ≈ 6 h |
 
-[All filament/time figures estimated — consumer FDM rates.] §2 counts 85 g of printed mass *on the gondola* (decks, sled, cassettes, frames) — the rest of the print tally is the boom assembly counted in shell/rigging allowances and ground-station parts that never fly. Reconcile at W2 weigh-in; the mass table, not this list, governs.
+[All filament/time figures estimated — consumer FDM rates.] The mass table in §2 counts 85 g of it, and FLIGHT_BUDGET.md section 2 adds the rest of the parts that fly. Every part is weighed at W2.
 
 ### 6.3 Foam cut list
 
@@ -384,13 +429,14 @@ Filament: **ASA or PETG** — ASA preferred for UV/cold on external parts (boom 
 
 | Panel | Size (mm) | Qty | Notes |
 |---|---|---:|---|
-| South wall (GoPro window cut) | 300 × 250 | 1 | Window 60 × 60 centred 40 mm above avionics deck line |
+| South wall (GoPro window cut) | 300 × 250 | 1 | Window 60 × 60 centred 159 mm above the inside floor |
 | North wall (plain) | 300 × 250 | 1 | |
 | East wall (vent labyrinth + service flap cut) | 260 × 250 | 1 | Vent per §1.5 |
 | West wall (plain) | 260 × 250 | 1 | |
 | Base (antenna bulkhead + downward port cut) | 300 × 300 | 1 | Port blanked Flight 1 (§1.2) |
 | Lid (2 antenna windows cut) | 300 × 300 | 1 | Windows per §4.1 positions |
-| Internal insulation baffles / keepsake pocket dividers | offcuts | — | Cut from sheet waste |
+| Inner box (§1.2): two 220 × 170, two 220 × 70, two 130 × 70 | about 0.12 m² | 1 set | Cut from the rest of the sheet |
+| Internal insulation baffles / keepsake pocket dividers / strips under the inner box | offcuts | — | Cut from sheet waste |
 
 ### 6.4 Build sequence (estimated hours — crew, post-G0 procurement)
 
@@ -399,7 +445,7 @@ Filament: **ASA or PETG** — ASA preferred for UV/cold on external parts (boom 
 | B1 | CAD models + print run (§6.1/§6.2) | 8 (design) + 25 print (mostly unattended) |
 | B2 | Foam cut + shell assembly + window/vent fitting | 3 |
 | B3 | Harness build (W1–W10) + distro board | 4 |
-| B4 | Deck population + slot rack + battery sled | 3 |
+| B4 | Inner box with cells and boards + bay rails | 3 |
 | B5 | Antenna fitting + RF checks (continuity, SWR sanity on LoRa) | 2 |
 | B6 | Full integration + weigh-in → mass table re-issued [measured] | 2 |
 | B7 | T1 bench soak (24 h, unattended) + T8 PPS verification | 2 hands-on |
@@ -435,13 +481,13 @@ Photoreal style block applies to all five: *shot on a full-frame camera, natural
 
 ## 8. Open design items for Gate G1 (nothing here is hidden)
 
-1. **Density-ratio confirmation** — calculated at 0.64 oz per sq in against a limit of 3 ([FLIGHT_BUDGET.md](FLIGHT_BUDGET.md) section 2). The Flight Director still has to confirm it and sign.
+1. **Density-ratio confirmation** — calculated at 0.66 oz per sq in against a limit of 3 ([FLIGHT_BUDGET.md](FLIGHT_BUDGET.md) section 2). The Flight Director still has to confirm it and sign.
 2. **T5 parachute verification** — the chute must first be resized (item 6); descent rate is *measured* at T5, not interpolated (§1.1).
 3. **Experiment-bay energy agreement** wording (§3.3) must match the published bay terms before the first bay is flown.
 4. **All [estimated] masses and currents** are replaced with [measured] values at B6/B7 and this package is re-issued as v2 before flight.
 5. **Pressure sensor range** — Bosch specifies the BME280 for 300–1100 hPa and −40 to 85 °C. 300 hPa is only about 9 km up, so it cannot give valid pressure at 30–35 km, and outside air can be colder than its limit. Altitude must come from GPS. Choose a low-pressure sensor and a colder-rated outside temperature probe before ordering, or drop those two measurements above 9 km. Until then, pressure above 9 km is derived from GPS altitude and labelled derived.
-6. **Parachute, paper-resized** — the 3 ft chute landed too fast. The parts list now carries the 6 ft chute. Paper landing with full bays is 4.5 m/s at 1,500 m **if the latex is cut away**. If 1.5 kg of latex stays attached, landing is 5.7 m/s at 1,500 m, over the limit. T5 still has to measure the real descent rate. **Decided 2026-12-27:** use the 6 ft parachute. The cutdown must also release the burst balloon, or the landing is still too fast (5.7 m/s). That goes on the flight checklist.
-7. **Helium and balloon, paper-resized** — the 1200 g balloon and 98 cu ft fill did not lift the full payload. The parts list now carries a 1500 g balloon and one 219 cu ft tank per flight. Full-bay paper fill is 180 cu ft and neck lift 3.76 kg. Fill loss and the scale reading at filling are unknown. Cutdown hardware is not chosen. Two independent cut-downs are required, and at least one must fire after burst. **Decided 2026-12-27:** a 1500 g balloon and one 219 cu ft tank per flight. The earlier note of about 178 cu ft was the one-cutdown paper fill; the reviewed paper fill with two cut-downs is 180 cu ft. The second tank waits until the first flight has worked. Nothing is bought before funding arrives.
+6. **Parachute, paper-resized** — the 3 ft chute landed too fast. The parts list now carries the 6 ft chute. Paper landing with full bays is 4.5 m/s at 1,500 m **if the latex is cut away**. If 1.5 kg of latex stays attached, landing is 5.8 m/s at 1,500 m, over the limit. T5 still has to measure the real descent rate. **Decided 2026-12-27:** use the 6 ft parachute. The cutdown must also release the burst balloon, or the landing is still too fast (5.8 m/s). That goes on the flight checklist.
+7. **Helium and balloon, paper-resized** — the 1200 g balloon and 98 cu ft fill did not lift the full payload. The parts list now carries a 1500 g balloon and one 219 cu ft tank per flight. Full-bay paper fill is 182 cu ft and neck lift 3.84 kg. Fill loss and the scale reading at filling are unknown. Cutdown hardware is not chosen. Two independent cut-downs are required, and at least one must fire after burst. **Decided 2026-12-27:** a 1500 g balloon and one 219 cu ft tank per flight. The earlier note of about 178 cu ft was the one-cutdown paper fill; the reviewed paper fill with two cut-downs is 180 cu ft. The second tank waits until the first flight has worked. Nothing is bought before funding arrives.
 8. **Hand warmers fade at altitude, but they have worked on a real flight** — they need oxygen, and at 30 km there is only about 1% of the sea-level amount. In a [2023 student test](https://www.colorado.edu/center/spacegrant/sites/default/files/attached-files/B3_RRCC_BringingTheHeatTo100%2C000Feet.pdf), a warmer cooled 16 °C in 30 minutes in a vacuum chamber. On their flight to about 26 km, two warmers and foam walls still kept the inside at −19 °C or above while it was −40 °C outside, and the electronics kept running. Their warmers also gave off water that shorted the electronics on the ground, so ours must be kept apart from the boards, with the boards in a bag with a drying agent. Test T2 still has to prove our own box. **Decided 2026-12-27:** hand warmers come first and electric heating is the backup, to be settled by the power and heating budget. The −80 °C case applies to exposed parts and to the design of the box. Parts inside must stay within their own ratings.
 9. **The 5 V supply is tight** — a step-down converter needs an input above 5 V. By the [cell's datasheet](https://batteryguy.com/media/files/technical-docs/tech-spec-sheets/l91-spec.pdf), one cell holds 1.4 to 1.5 V for most of its life at 50 mA, close to our average load, and about 1.2 to 1.35 V at 1 A. Four in series then give 5.6 to 6.0 V on average and less in a transmit burst, before the protection diode takes its share. The datasheet has no discharge data below 0 °C. Use a converter that can also step up, or more cells in series. **Decided 2026-12-27:** wire the same 8 cells in one string ([POWER_HEATING_BUDGET.md](POWER_HEATING_BUDGET.md) section 7), with a step-down converter that accepts about 15 V. One failed cell or contact then stops the whole pack, so test the string before flight, and watch the battery voltage that the logger reports. A cold load test of the full string must replace the 55% capacity guess before flight.
 10. **The logger board runs out of pins** — the OpenLog Artemis brings out one serial port plus pins 11 and 32. The FPGA packets use the serial port's receive pin, and the FPGA power switch uses pin 32. That leaves pins 11 and 12 for the LoRa radio, and nothing for the Iridium modem, which needs a serial port of its own. The harness in §3.4 has no data wire for the modem at all. **Decided 2026-12-27:** keep the logger board and add an I2C-to-serial adapter (SC16IS750 type). The harness table still needs the modem's data wires. **Still open:** the logger program now reads the battery voltage on pin 11, through a 100 kohm and 10 kohm divider. That leaves only pin 12 for a radio, so the radio needs another way in, or the battery reading has to move.
@@ -449,7 +495,7 @@ Photoreal style block applies to all five: *shot on a full-frame camera, natural
 12. **Winter winds can carry it out of reach** — the same two balloons came down 221 and 411 km from where their records start. The second one fell very slowly, which made it worse. Both are far beyond the 100 km radio target in the mission plan. **Decided 2026-12-27:** Gate G1 calls the flight off if the predicted drift (90th percentile of the forecast) is over 200 km from May to September or over 400 km in any month, or if there is no recovery plan for the predicted landing area. The radio link at that range is worked out in [LINK_BUDGET.md](LINK_BUDGET.md): good on paper at 200 km, unproven at 400 km, and lost once the payload is below about 9 km at 400 km. [RADIO_LINK_BUDGET.md](RADIO_LINK_BUDGET.md) points at that study and does not keep the older +20 dBm / 125 kHz margin. No packet has been transmitted. The wind simulation is in [DRIFT_STUDY.md](DRIFT_STUDY.md).
 13. **The radio cannot use +20 dBm at this beacon rate** — the radio chip allows that power for only 1% of the time, so the limit is +17 dBm. Section 3.2 now lists the current paper setting from [LINK_BUDGET.md](LINK_BUDGET.md): SF12, 500 kHz, 17 dBm. 400 km is not proven. The link budget also proposes a sliding antenna mast, because a fixed 3 m mast can sit in a dead spot at 400 km.
 14. **Heating does not close on paper** — holding the batteries at −40 °C against −80 °C outside is a 33.6 W conduction estimate through 20 mm of foam. Warmer output is unknown. See [POWER_HEATING_BUDGET.md](POWER_HEATING_BUDGET.md). T2 is the check.
-15. **Heating may close with an inner box** — a minute-by-minute model puts the batteries at −58 to −73 °C as drawn. An inner foam box with a 6 W electric heater holds −30 °C for 4 to 8 Wh, on paper and unvalidated. See [POWER_HEATING_BUDGET.md](POWER_HEATING_BUDGET.md) sections 5 to 10. **Decided 2026-12-27:** build the inner box. Fit both the hand warmers and the heater for test T2 at −78 °C. The result decides which one is the main heating.
+15. **Heating may close with an inner box** — a minute-by-minute model puts the batteries at −58 to −73 °C as drawn. An inner foam box with an electric heater holds −30 °C for 4 to 8 Wh, on paper and unvalidated. See [POWER_HEATING_BUDGET.md](POWER_HEATING_BUDGET.md) sections 5 to 10. **Decided 2026-12-27:** build the inner box. Fit both the hand warmers and the heater for test T2 at −78 °C. The result decides which one is the main heating. The listed heater pad does not fit the 12 V bus, so the heater gets four cells and two pads of its own (section 3.1). Its thermal cut-off is still OPEN.
 16. **SPOT Trace and the camera are outside their ratings** — SPOT Trace is specified only up to 6,500 m, so it is a landing tracker and not a third link at altitude. The GoPro is rated to −10 °C.
 
 *End of design v1, with the 2026-12-26 paper flight revision. Companion documents: MISSION_PLAN.md · PARTS_LIST.md (priced parts, $2,979.27, purchases ZERO).*
