@@ -209,8 +209,9 @@ These are read from the charts in Energizer's [handbook](https://data.energizer.
 | Main, 8 cells: electronics 3.7 Wh and bays 3.5 Wh | 7.2 Wh | 10.8 Wh | 42.0 Wh | 23.1 Wh |
 | Heater, 4 cells | 7.5 Wh | 11.3 Wh | 21.0 Wh | 11.5 Wh |
 
-- Below its need, a string cannot fly. The ruling names the need as the mark. The mission plan also asks for 50% to spare, and until it is settled whether that holds for each string, T2 is judged against the higher figure.
-- **The heater string barely has that margin on paper.**
+- **The figure with 50% margin is the pass mark for each string**, ruled 2026-12-27. Paper figures of batteries are upper limits, and the margin is there for that. If T2 measures less, the design changes, not the mark. Below its need, a string cannot fly at all.
+- The heater string barely reaches its mark on paper, so expect to have to improve the foam or the heater's control.
+- Both strings are measured in the same run, each with a meter of its own, because the heater also warms the box around the main string.
 - The main string must stay above 5.9 V, 0.74 V a cell (section 7), during a transmit burst.
 
 ### Parts that change

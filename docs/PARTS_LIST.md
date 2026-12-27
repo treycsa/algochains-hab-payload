@@ -111,7 +111,7 @@
 **Status: priced lines UNDER budget by $20.73. Purchases: ZERO.** Lines marked OPEN are priced as candidates and are not chosen yet. These are not in the total yet, and together they do not fit in the $20.73:
 
 - a fill scale that reads to 50 g or better: candidate $10.99, OPEN
-- a power meter for T2: Adafruit INA228 (PID 5832), candidate $14.95, OPEN. With the scale that is $25.94, which is $5.21 over the line. Recorded, not ordered
+- two power meters for T2, one for each string: Adafruit INA228 (PID 5832), $14.95 each, $29.90 together, OPEN
 - the heater's own cells, ruled 2026-12-27: one more 8-pack ($17.49), a second pad ($7.95) and a second switch ($3.95), together $29.39, OPEN. The holder for four cells has no price yet
 - the cells that T2 empties: up to two more 8-packs, $34.98, OPEN. The payload packs above cover only the flights
 - a converter for the experiment bays, $6.95, OPEN. Each bay keeps its 500 mA (`PART_LIMITS.md`)
@@ -120,7 +120,7 @@
 - two resistors, a programming cable, wire and connectors
 - a low-pressure sensor, if pressure is wanted above 9 km
 
-**Priced candidates together: $97.26.** That is **$76.53 over the $3,000**, before their shipping and tax and before everything in the list that has no price. Nothing is ordered. Before any order, the overage has to be found inside the list or come from a sponsor. The outside-air probe and the safety lines may not be cut for it.
+**Priced candidates together: $112.21.** That is **$91.48 over the $3,000**, before their shipping and tax and before everything in the list that has no price. Nothing is ordered. Before any order, the overage has to be found inside the list or come from a sponsor. The outside-air probe and the safety lines may not be cut for it.
 
 **Assumption:** both cut-downs come back from Flight 1. If the Bounder is lost, Flight 2 needs another $315 plus the buffer. That breaks the $3,000 limit, so Flight 2 would wait for more sponsor money.
 
