@@ -326,7 +326,7 @@ class Flight:
         self.grabs, self.held_again, self.stops = None, False, None
         self.raw, self.beacons, self.restarts = [], [], []
         self.fpga_cuts, self.wire_cuts = {}, {}                              # when the program cut their power: for how long
-        self.card, self.unsaved, self.place, self.clock, self.saved = {}, {}, {}, {}, []
+        self.card, self.unsaved, self.place, self.clock, self.saved, self.most = {}, {}, {}, {}, [], math.inf
 
     t = property(lambda self: self.world.now / 1e6)
     messages = property(lambda self: [(ms / 1000, data) for ms, data in self.adapter.modem.received])
@@ -430,7 +430,8 @@ class Flight:
         self.beacons.append((self.t, b))
 
     def find(self, name):
-        return self.place.get(name.decode(), -1)
+        """Its place in the folder, or -1. A full folder refuses a new name as if it were taken."""
+        return self.place.get(name.decode(), -1 if len(self.card) < self.most else 0)
 
     def save(self, name, data, size, synced):
         name = name.decode()
@@ -552,6 +553,7 @@ FAULTS = {
     "card-never": ("", lambda f: f.at(0, f.world, card=CARD_OUT)),
     "card-refuses": ("", lambda f: f.at(MID, f.world, card=CARD_REFUSES)),
     "card-full": ("", lambda f: f.at(0, f.world, room=0)),
+    "folder-full": ("", lambda f: setattr(f, "most", 3)),
     "card-slow": ("", lambda f: f.at(0, f.world, busy=250_000)),
     "card-pauses": ("", lambda f: f.at(MID, f.world, pause=400_000)),
     "5000-old-files": ("", old_files(*range(5000))),

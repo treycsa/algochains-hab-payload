@@ -163,6 +163,11 @@ class TestFlight(unittest.TestCase):
         late = dict.fromkeys(("beacon", "position", *SENSORS), (9.9, 16))
         self.fly("card-full", card=ALL, pulses=ALL, motion=ALL, **late)
 
+    def test_folder_full(self):
+        """An old kind of format (FAT16) ends the main folder at 512 names. With three left, the program's number is the first thing that
+        fails. The beacon says from the start that the card takes no data, so nobody lets it fly like that."""
+        self.fly("folder-full", card=ALL, pulses=ALL, motion=ALL, **LATE)
+
     def test_card_slow(self):
         """Busy for 250 ms after each write, the longest that the SD standard allows an SDHC card. SdFat has one sector in memory for
         all three files, so a packet between motion records costs two writes a second. Half of the motion records are missed in that
@@ -178,7 +183,7 @@ class TestFlight(unittest.TestCase):
         """5000 sets of files from earlier starts, more than there will ever be. The search for a free name takes longer than the watchdog
         waits, so it is fed on the way."""
         f = self.fly("5000-old-files", pulses=(0, 35), motion=(0, 35))
-        self.assertLess(f.world.longest, 3_000_000)                              # microseconds. It waits for 8 seconds
+        self.assertLess(f.world.longest, 2_000_000)                     # microseconds, for one look at 20,000 names. It waits for 8 s
 
     def test_card_with_gaps_in_its_numbers(self):
         """Somebody has deleted some of the old sets. A new one never takes the name of an old one, which would end its flight here."""
