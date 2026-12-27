@@ -27,7 +27,7 @@ GoPro, SPOT Trace and AirTag run on their own cells. Their flight endurance is u
 
 | Quantity | Value | Label |
 |---|---:|---|
-| Cells | 8 × Energizer L91, 4S2P | parts list |
+| Cells | 8 × Energizer L91, all in series | decided 2026-12-27, section 7 |
 | Typical capacity | about 3.5 Ah per cell at 21 °C | [typical] Energizer L91 datasheet L91GL1222 |
 | Nominal voltage | 1.5 V | [typical] |
 | Nameplate | 42.0 Wh | [typical] 8 × 3.5 Ah × 1.5 V |
@@ -36,7 +36,7 @@ GoPro, SPOT Trace and AirTag run on their own cells. Their flight endurance is u
 | Cold delivered capacity of this pack | unknown | datasheet charts are not a measurement of our sled |
 | Core + bay energy | 6.12 Wh | [estimated] |
 
-On paper, typical room-temperature nameplate is several times the core energy. That is not a pass. Capacity of these cells in this box, at the flight temperature, is unknown. The 5 V rail is still tight: a buck converter needs an input above 5 V, and four L91 cells in series can sit near that once the diode and a transmit burst are counted. See DESIGN_BLUEPRINTS section 8 item 9. A converter that can also step up has not been chosen. Its price is unknown.
+On paper, typical room-temperature nameplate is several times the core energy. That is not a pass. Capacity of these cells in this box, at the flight temperature, is unknown. The 5 V rail was tight with four cells in series, so all eight now go in one string (section 7). The step-down converter must accept about 15 V. It has not been chosen, and its price is unknown.
 
 ## 3. Heating
 
@@ -106,7 +106,7 @@ That is 57% more than needed, against a target of 50%. It is thin, and it rests 
 
 | Wiring of the same 8 cells | Volts each cell must hold for a 5 V output |
 |---|---:|
-| 4 in series, 2 strings (as drawn) | 1.48 V |
+| 4 in series, 2 strings (the earlier design) | 1.48 V |
 | 8 in series, 1 string | 0.74 V |
 
 This allows 0.4 V for the diode and 0.5 V for a step-down converter [estimated]. A cell holds about 1.4 to 1.5 V at a light load and 1.2 to 1.35 V at 1 A (DESIGN_BLUEPRINTS section 8 item 9), so four in series fall short and eight have room to spare. The load on each cell stays about the same.
@@ -133,7 +133,16 @@ This allows 0.4 V for the diode and 0.5 V for a step-down converter [estimated].
 - **Warmers fading in step with oxygen is an assumption.** Real ones may do better or worse.
 - Air leaking through the vent is left out, and so is heat stored in the foam.
 
-## 10. Proposal, for approval before any order
+## 10. Proposals and rulings
+
+Ruled on 2026-12-27. Nothing may be ordered yet.
+
+| Proposal below | Ruling |
+|---|---|
+| 1. Inner foam box | **Yes** |
+| 2. Electric heating first | **Test pending.** T2 carries the inner box, the hand warmers and the 6 W heater set to −30 °C. If the warmers let the cells fall below their limit, electric heating becomes the main one. If they hold, they stay first and the heater is the backup. The heater's energy stays in the budget either way |
+| 3. Eight cells in series | **Yes**, on condition that a cold load test of the full string replaces the 55% capacity guess before flight |
+| 4. Logging thermometers in T2 | Not ruled on |
 
 1. Put the batteries and flight electronics in an inner foam box. The foam list leaves about 0.26 m² of its one sheet, against roughly 0.16 m² for the box. Check that it fits beside the experiment bays, and that GPS and Iridium still see the sky.
 2. Make electric heating the first choice, set to −30 °C, with a cut-off so it can never drain the flight electronics. The 2026-12-27 decision had warmers first and left this budget to settle it.

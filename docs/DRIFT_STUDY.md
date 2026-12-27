@@ -1,35 +1,34 @@
 # How far the wind would carry this flight
 
-As of Dec 26, 2026. This is a simulation with past winds. Nothing here has flown.
+As of Dec 26, 2026. This is a simulation with past winds. Our payload has not flown.
 
-The question is whether the no-launch limit in Gate G1 should stay at 400 km forecast drift or drop to 200 km.
-**The earlier 4.4 m/s distance run supports 200 km for a flight between May and September.** That support is not a 4.5 m/s result. The limit itself is not changed here.
+The question was whether the no-launch limit in Gate G1 should stay at 400 km forecast drift or drop to 200 km.
+**Decided 2026-12-27:** 200 km from May to September, no extra limit from October to April, and 400 km as the absolute limit all year.
 
-The distances in the bullets and in the table below are the earlier run at 4.4 m/s landing at 1,500 m. The script now uses 4.5 m/s, which matches the reviewed two-cut-down paper landing. The launch list is not in this public repository, and the wind cache is not here, so those distances were not recomputed at 4.5 m/s. Do not read them as a 4.5 m/s result.
-
-- Earlier 4.4 m/s run: none of the 1,440 flights in the normal case went past 400 km, in any month. The longest went 315 km. A 400 km limit would have stopped none of them.
-- Earlier 4.4 m/s run: from May to September, 3 of 600 went past 200 km. In the other months, 83 of 840 did.
-- Earlier 4.4 m/s run: from the best area, A, no May to September flight went past 200 km in the normal case. The longest went 182 km.
+- None of the 1,440 flights in the normal case went past 400 km, in any month. The longest went 313 km. A 400 km limit would have stopped none of them.
+- From May to September, 3 of 600 went past 200 km. In the other months, 77 of 840 did.
+- From the best area, A, no May to September flight went past 200 km in the normal case. The longest went 180 km.
+- Tested on 107 real flights, the simulation did not come out short. On average it put the landing slightly too far away.
 
 ## Results
 
 "Normal" is the reviewed two-cut-down design: burst at 32 km and land at 4.5 m/s at 1,500 m [estimated], about 2.6 hours in all. "High and slow" bursts at 33.5 km and lands at 3.5 m/s, about 2.9 hours.
-Distances are straight lines from launch to landing, in km. **The published table below is the earlier run at 4.4 m/s, which matched the one-cut-down full-bay row. It is not a 4.5 m/s result.** The launch list is not in this public repository, and the wind cache is not here, so the distances were not recomputed at 4.5 m/s. A faster landing shortens the fall by about 1 minute.
+Distances are straight lines from launch to landing, in km. The table was recomputed at 4.5 m/s; the first run at 4.4 m/s gave drifts up to 3 km longer.
 
 | Area | Months | Flights | Normal: median | Normal: 90th percentile | Normal: longest | Normal: over 200 km | High and slow: 90th percentile | High and slow: longest | High and slow: over 200 km |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| A | May to Sept | 100 | 60 | 105 | 182 | 0 | 115 | 201 | 1 |
-| B | May to Sept | 100 | 56 | 129 | 213 | 1 | 141 | 235 | 1 |
-| C | May to Sept | 100 | 61 | 118 | 183 | 0 | 131 | 203 | 1 |
-| D | May to Sept | 100 | 66 | 121 | 192 | 0 | 136 | 213 | 1 |
-| E | May to Sept | 100 | 65 | 125 | 220 | 1 | 139 | 243 | 1 |
-| F | May to Sept | 100 | 64 | 106 | 217 | 1 | 118 | 240 | 1 |
-| A | Other | 140 | 124 | 197 | 302 | 14 | 218 | 336 | 24 |
-| B | Other | 140 | 110 | 183 | 303 | 10 | 207 | 336 | 20 |
-| C | Other | 140 | 123 | 201 | 296 | 18 | 227 | 335 | 25 |
-| D | Other | 140 | 123 | 199 | 310 | 14 | 224 | 351 | 23 |
-| E | Other | 140 | 117 | 194 | 315 | 12 | 215 | 358 | 21 |
-| F | Other | 140 | 111 | 201 | 306 | 15 | 224 | 348 | 20 |
+| A | May to Sept | 100 | 59 | 104 | 180 | 0 | 115 | 201 | 1 |
+| B | May to Sept | 100 | 56 | 128 | 211 | 1 | 141 | 235 | 1 |
+| C | May to Sept | 100 | 61 | 117 | 181 | 0 | 131 | 203 | 1 |
+| D | May to Sept | 100 | 66 | 120 | 191 | 0 | 136 | 213 | 1 |
+| E | May to Sept | 100 | 65 | 124 | 218 | 1 | 139 | 243 | 1 |
+| F | May to Sept | 100 | 63 | 105 | 215 | 1 | 118 | 240 | 1 |
+| A | Other | 140 | 123 | 195 | 299 | 14 | 218 | 336 | 24 |
+| B | Other | 140 | 109 | 182 | 300 | 9 | 207 | 336 | 20 |
+| C | Other | 140 | 122 | 200 | 293 | 14 | 227 | 335 | 25 |
+| D | Other | 140 | 122 | 197 | 308 | 14 | 224 | 351 | 23 |
+| E | Other | 140 | 116 | 192 | 313 | 12 | 215 | 358 | 21 |
+| F | Other | 140 | 110 | 199 | 304 | 14 | 224 | 348 | 20 |
 
 The six areas are not named, because this repository is public. The project owner and the flight planners hold the list.
 
@@ -49,9 +48,36 @@ On launch day it has to come from the forecast itself, for example from the spre
 
 Reproduce it with `python analysis/drift_study.py sites.csv`, and test it with `python -m unittest test_drift_study` in `analysis/`. The tests check the path against a steady wind worked out by hand.
 
+## Checked against real flights
+
+[Edge of Space Sciences](https://github.com/edgeofspace/historicaldata), a Colorado balloon group, publishes the tracks of its flights. 107 of them, on 71 days from 2019 to 2026, were simulated with the winds of their own hour and place. The real drifts were 12 to 208 km.
+
+"Miss" is the distance between the simulated and the real landing. "Too far" is how much longer the simulated drift was than the real one on average, with its 95% range.
+
+| Simulated with | Flights | Median miss | 90th percentile miss | Largest miss | Too far by |
+|---|---:|---:|---:|---:|---:|
+| The balloon's real height all the way (tests the winds) | 107 | 4.6 km | 10.6 km | 21.2 km | 1.9 km (1.0 to 2.9) |
+| Its own burst height, climb rate and fall time | 107 | 7.2 km | 14.9 km | 22.9 km | 5.0 km (3.8 to 6.2) |
+| The same planned numbers for every flight | 107 | 13.6 km | 29.3 km | 50.1 km | 6.1 km (3.0 to 9.6) |
+| Same planned numbers, May to September only | 32 | 8.5 km | 20.4 km | 26.3 km | -0.2 km (-3.4 to 3.5) |
+| Same planned numbers, real drift over 100 km | 38 | 17.4 km | 33.5 km | 50.1 km | 5.5 km (-1.6 to 13.3) |
+
+So the simulation does not come out short on these flights, including the longer ones. The last three rows show what not knowing the burst height, climb and fall in advance costs: it roughly triples the miss.
+
+What this does not show:
+
+- The planned numbers are the middle values of these same flights (burst 28.7 km, climb 6.0 m/s, landing 4.9 m/s), so a real plan would do a little worse. Ours is higher and slower: 32 km, 5 m/s and 4.5 m/s.
+- Weather balloons go up near Denver every day and feed the wind record. Winds may be less well known where stations are further apart.
+- These winds are the record, not a forecast.
+
+Eight more flights in the source were left out: two outside the wind grid, two with gaps over 10 minutes, three without a recorded launch or landing, and one that never reached 15 km.
+`analysis/drift_check.csv` holds the result for each flight. Rebuild it with `python analysis/drift_check.py FLIGHTS`, where FLIGHTS is `output/csv` in a clone of the source.
+
 ## Limits
 
-- **Not compared with real flights.** One real balloon in [DESIGN_BLUEPRINTS.md](DESIGN_BLUEPRINTS.md) section 8 item 12 came down 411 km away after a very slow fall. That was over northern Germany in December. A failed parachute release or a balloon that floats is not modelled here.
+- **Open: how uncertain is one day's forecast?** Every number here uses winds worked out after the day. A forecast made before launch is less exact, and this study does not say by how much.
+- **Partly open: comparison with real flights.** The check above covers Colorado, drifts up to 208 km and bursts mostly below ours. It has not been done for our launch area, or for the 411 km flight in [DESIGN_BLUEPRINTS.md](DESIGN_BLUEPRINTS.md) section 8 item 12, which was over northern Germany in December and fell very slowly.
+- A failed parachute release or a balloon that floats is not modelled here.
 - Winds stay fixed during each flight.
 - Heights come from the standard atmosphere, not from the day's real pressure.
 - The nearby days in one season are not fully independent, so rare strong winds may be missing.

@@ -53,7 +53,7 @@ From `analysis/`, `python -m unittest test_flight_budget test_power_budget test_
 - **Flight budget:** the climb and burst model was compared with 23 past flights by other groups. The paper design is a 1500 g balloon, a 6 ft parachute and one helium tank per flight. See `docs/FLIGHT_BUDGET.md`.
 - **Altitude:** GPS is the primary altitude. The BME280 cannot measure pressure at balloon altitude.
 - **Radio link budget:** calculated out to 400 km. The loss over distance was compared with a 2019 flight by another team. The chance of each beacon arriving is not confirmed by any flight. See `docs/LINK_BUDGET.md`.
-- **Wind drift:** 1,440 simulated flights in past winds, not compared with real ones. See `docs/DRIFT_STUDY.md`.
+- **Wind drift:** 1,440 simulated flights in past winds. Simulated the same way, 107 real Colorado flights landed a median of 4.6 km from the real spot when their real heights were used, and 13.6 km when only planned numbers were used. See `docs/DRIFT_STUDY.md`.
 
 ## Not done
 

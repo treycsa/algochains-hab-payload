@@ -103,11 +103,18 @@ def height(hpa):
 HEIGHTS = np.array([height(p) for p in PRESSURE])
 
 
-def profile(burst, up, land, step=250.0):
+def slices(low, high, step=250.0):
+    """Middle height and thickness of every layer from low to high."""
+    count = max(1, math.ceil((high - low) / step))
+    thick = (high - low) / count
+    return [(low + (i + 0.5) * thick, thick) for i in range(count)]
+
+
+def profile(burst, up, land, start=GROUND, end=GROUND):
     """Middle height and seconds of every step, up and then down."""
-    middles = [z + step / 2 for z in np.arange(GROUND, burst, step)]
     fall = land * math.sqrt(f.air(1500))
-    return [(z, step / up) for z in middles] + [(z, step * math.sqrt(f.air(z)) / fall) for z in reversed(middles)]
+    return ([(z, thick / up) for z, thick in slices(start, burst)]
+            + [(z, thick * math.sqrt(f.air(z)) / fall) for z, thick in reversed(slices(end, burst))])
 
 
 def fly(winds, lat, lon, steps):

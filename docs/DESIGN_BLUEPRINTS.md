@@ -49,7 +49,7 @@ North (N) = Iridium/GPS sky face side. South (S) = GoPro window face. All positi
 
   LOWER DECK (power deck, 90 mm below avionics deck):
   +------------------------------------------------------------------+
-  | [BATTERY SLED 8x AA L91, 4S2P]      [HOT HANDS x2, taped to      |
+  | [BATTERY SLED 8x AA L91, 8S]        [HOT HANDS x2, taped to      |
   |  (20,80)  centre-low = low CG        battery sled sides]         |
   | [5V BUCK] [3V3 REG] [WATCHDOG/FUSE] [KEEPSAKE POCKETS K3 K4]     |
   +------------------------------------------------------------------+
@@ -144,7 +144,7 @@ All masses **[estimated]** unless marked — hobby-component masses vary by brea
 | 10 | GoPro HERO + window frame + mount | 100 | [estimated — camera ≈ 86 g class + printed frame] |
 | 11 | SPOT Trace (independent recovery tracker) | 90 | [estimated — tracker + its own cells] |
 | 12 | Apple AirTag (last-100-m recovery aid) | 11 | [estimated — published AirTag mass class] |
-| 13 | Batteries: 8× AA L91 in sled (4S2P, §3) + holder | 135 | [estimated — L91 ≈ 15 g/cell × 8 = 120 g + 15 g sled] |
+| 13 | Batteries: 8× AA L91 in sled (8 in series, §3) + holder | 135 | [estimated — L91 ≈ 15 g/cell × 8 = 120 g + 15 g sled] |
 | 14 | Regulators, fuse/watchdog board, wiring, connectors | 60 | [estimated — §3 wiring list] |
 | 15 | HotHands warmers ×2 pairs (flight set) | 119 | [measured by others] 29.7 g each in the student report in section 8 item 8; four warmers |
 | 16 | Rigging on gondola: bridle legs, swivel, carabiners | 60 | [estimated — parts-list basket items] |
@@ -185,21 +185,21 @@ Placement follows the internal slot spec (2 × 250 g + 4 × 100 g = **900 g**):
 ### 3.1 Power tree
 
 ```
-  BATTERY SLED — 8x Energizer L91 AA, 4S2P          [from-parts-list cells]
-  6.0 V nominal (4x 1.5 V series) x 2 parallel strings
+  BATTERY SLED — 8x Energizer L91 AA, 8 in series   [from-parts-list cells]
+  12.0 V nominal (8x 1.5 V series), up to about 15 V fresh. Decided 2026-12-27
   about 3.5 Ah per cell at 21 °C [typical, L91GL1222]; 8 cells give 42.0 Wh nameplate [typical]. Cold delivered capacity unknown
         |
         +-- [FUSE 2 A] -- [REVERSE-POLARITY DIODE] -- MAIN SWITCH (pre-arm, taped)
         |
-        +================ 6 V BUS (lower deck distro board) ================
+        +================ 12 V BUS (lower deck distro board) ================
         |                          |                            |
-   [BUCK 5.0 V / 1.5 A]      [BUCK 3.3 V / 1 A]          [DIRECT 6 V tap]
+   [BUCK 5.0 V / 1.5 A]      [BUCK 3.3 V / 1 A]          [DIRECT 12 V tap]
         |                          |                            |
-   RockBLOCK 9603            iCEBreaker FPGA              Heater pad reserve
-   (TX bursts to ~450 mA     OpenLog Artemis              (NOT fitted Flight 1 —
-    [estimated])             GPS MAX-M10S                  chemical warmers
-                             BME280 / ICM-20948            carry the thermal
-                             LoRa RFM95W                   load, §1.4)
+   RockBLOCK 9603            iCEBreaker FPGA              Heater, about 6 W, -30 C
+   (TX bursts to ~450 mA     OpenLog Artemis              (fitted for test T2, which
+    [estimated])             GPS MAX-M10S                  decides if warmers or
+                             BME280 / ICM-20948            this heater come first,
+                             LoRa RFM95W                   section 8 item 15)
                              Experiment Bay A/B 5 V feed
                              comes off the 5 V rail via
                              its own 600 mA polyfuse per bay
@@ -227,7 +227,7 @@ Currents **[estimated]** from component class/datasheet-typical behaviour unless
 
 | Quantity | Value | Label |
 |---|---:|---|
-| Nameplate energy (8× L91, 4S2P) | 42.0 Wh | [typical] 8 × 3.5 Ah × 1.5 V at 21 °C |
+| Nameplate energy (8× L91 in series) | 42.0 Wh | [typical] 8 × 3.5 Ah × 1.5 V at 21 °C |
 | Usable after a 55% derate | 23.1 Wh | [estimated] POWER_HEATING_BUDGET.md |
 | Core mission energy (0.52 W × 6 h) | 3.12 Wh | [estimated] |
 | Customer-bay allowance | ≤ 3 Wh reserved | [estimated] |
@@ -349,7 +349,7 @@ Gondola external faces: 300 × 250 mm per side = **750 cm² per face** [estimate
 |---|---|---|
 | Gondola shell (parametric) | Cut template + assembly reference; wall/vent/window features located | §1.1, §1.5 |
 | Avionics deck plate | Standoff pattern for iCEBreaker / OpenLog / GPS / RockBLOCK / LoRa | §1.2 coordinates |
-| Power deck + battery sled | 8× AA 4S2P sled with warmer pockets and retention for T4 drop survival | §3.1 |
+| Power deck + battery sled | 8× AA sled, all in series, with warmer pockets and retention for T4 drop survival | §3.1 |
 | Experiment bay cassette ×2 + rack | 100 × 100 × 50 mm cassette, service-stub cutouts | Internal slot spec |
 | GoPro window frame + boom plate (S1) | Window seal/retention; sponsor plate with cell grid (§5) engraved as placement guides | §1.2, §5 |
 | RockBLOCK/GPS lid window frames | Patch-antenna sky windows with film retention | §4.1 |
@@ -443,13 +443,13 @@ Photoreal style block applies to all five: *shot on a full-frame camera, natural
 6. **Parachute, paper-resized** — the 3 ft chute landed too fast. The parts list now carries the 6 ft chute. Paper landing with full bays is 4.5 m/s at 1,500 m **if the latex is cut away**. If 1.5 kg of latex stays attached, landing is 5.7 m/s at 1,500 m, over the limit. T5 still has to measure the real descent rate. **Decided 2026-12-27:** use the 6 ft parachute. The cutdown must also release the burst balloon, or the landing is still too fast (5.7 m/s). That goes on the flight checklist.
 7. **Helium and balloon, paper-resized** — the 1200 g balloon and 98 cu ft fill did not lift the full payload. The parts list now carries a 1500 g balloon and one 219 cu ft tank per flight. Full-bay paper fill is 180 cu ft and neck lift 3.76 kg. Fill loss and the scale reading at filling are unknown. Cutdown hardware is not chosen. Two independent cut-downs are required, and at least one must fire after burst. **Decided 2026-12-27:** a 1500 g balloon and one 219 cu ft tank per flight. The earlier note of about 178 cu ft was the one-cutdown paper fill; the reviewed paper fill with two cut-downs is 180 cu ft. The second tank waits until the first flight has worked. Nothing is bought before funding arrives.
 8. **Hand warmers fade at altitude, but they have worked on a real flight** — they need oxygen, and at 30 km there is only about 1% of the sea-level amount. In a [2023 student test](https://www.colorado.edu/center/spacegrant/sites/default/files/attached-files/B3_RRCC_BringingTheHeatTo100%2C000Feet.pdf), a warmer cooled 16 °C in 30 minutes in a vacuum chamber. On their flight to about 26 km, two warmers and foam walls still kept the inside at −19 °C or above while it was −40 °C outside, and the electronics kept running. Their warmers also gave off water that shorted the electronics on the ground, so ours must be kept apart from the boards, with the boards in a bag with a drying agent. Test T2 still has to prove our own box. **Decided 2026-12-27:** hand warmers come first and electric heating is the backup, to be settled by the power and heating budget. The −80 °C case applies to exposed parts and to the design of the box. Parts inside must stay within their own ratings.
-9. **The 5 V supply is tight** — a step-down converter needs an input above 5 V. By the [cell's datasheet](https://batteryguy.com/media/files/technical-docs/tech-spec-sheets/l91-spec.pdf), one cell holds 1.4 to 1.5 V for most of its life at 50 mA, close to our average load, and about 1.2 to 1.35 V at 1 A. Four in series then give 5.6 to 6.0 V on average and less in a transmit burst, before the protection diode takes its share. The datasheet has no discharge data below 0 °C. Use a converter that can also step up, or more cells in series. **Proposed:** wire the same 8 cells in one string ([POWER_HEATING_BUDGET.md](POWER_HEATING_BUDGET.md) section 7).
+9. **The 5 V supply is tight** — a step-down converter needs an input above 5 V. By the [cell's datasheet](https://batteryguy.com/media/files/technical-docs/tech-spec-sheets/l91-spec.pdf), one cell holds 1.4 to 1.5 V for most of its life at 50 mA, close to our average load, and about 1.2 to 1.35 V at 1 A. Four in series then give 5.6 to 6.0 V on average and less in a transmit burst, before the protection diode takes its share. The datasheet has no discharge data below 0 °C. Use a converter that can also step up, or more cells in series. **Decided 2026-12-27:** wire the same 8 cells in one string ([POWER_HEATING_BUDGET.md](POWER_HEATING_BUDGET.md) section 7), with a step-down converter that accepts about 15 V. One failed cell or contact then stops the whole pack, so test the string before flight, and watch the battery voltage that the logger reports. A cold load test of the full string must replace the 55% capacity guess before flight.
 10. **The logger board runs out of pins** — the OpenLog Artemis brings out one serial port plus pins 11 and 32. The FPGA packets use the serial port's receive pin, and the FPGA power switch uses pin 32. That leaves pins 11 and 12 for the LoRa radio, and nothing for the Iridium modem, which needs a serial port of its own. The harness in §3.4 has no data wire for the modem at all. **Decided 2026-12-27:** keep the logger board and add an I2C-to-serial adapter (SC16IS750 type). The harness table still needs the modem's data wires. **Still open:** the logger program now reads the battery voltage on pin 11, through a 100 kohm and 10 kohm divider. That leaves only pin 12 for a radio, so the radio needs another way in, or the battery reading has to move.
 11. **It can be far colder than this design assumes** — two weather balloons over northern Germany on 26 December 2026 flew to 33 and 31 km ([SondeHub](https://sondehub.org) flights Y3333425 and Y3342446). They measured −77 and −76 °C at worst, and 69 and 107 minutes below −60 °C. Earlier text in this package assumed −50 to −60 °C. The design cold case is now −80 °C outside [estimated design case]. The BME280 stops at −40 °C, so it gave an outside temperature in only 24% and 36% of the beacons. The student flight in item 8 only met −40 °C. **Decided 2026-12-27:** test T2 runs at −78 °C (dry ice), and the design cold case is −80 °C outside. Outside temperature moves to a probe rated to about −85 °C, not chosen yet. The BME280 stays inside for box temperature, and for pressure up to about 9 km.
-12. **Winter winds can carry it out of reach** — the same two balloons came down 221 and 411 km from where their records start. The second one fell very slowly, which made it worse. Both are far beyond the 100 km radio target in the mission plan. **Decided 2026-12-27:** Gate G1 calls the flight off if the predicted drift (90th percentile wind) is over 400 km, or if there is no recovery plan for the predicted landing area. The radio link at that range is worked out in [LINK_BUDGET.md](LINK_BUDGET.md): good on paper at 200 km, unproven at 400 km, and lost once the payload is below about 9 km at 400 km. [RADIO_LINK_BUDGET.md](RADIO_LINK_BUDGET.md) points at that study and does not keep the older +20 dBm / 125 kHz margin. No packet has been transmitted. The wind simulation is in [DRIFT_STUDY.md](DRIFT_STUDY.md).
+12. **Winter winds can carry it out of reach** — the same two balloons came down 221 and 411 km from where their records start. The second one fell very slowly, which made it worse. Both are far beyond the 100 km radio target in the mission plan. **Decided 2026-12-27:** Gate G1 calls the flight off if the predicted drift (90th percentile of the forecast) is over 200 km from May to September or over 400 km in any month, or if there is no recovery plan for the predicted landing area. The radio link at that range is worked out in [LINK_BUDGET.md](LINK_BUDGET.md): good on paper at 200 km, unproven at 400 km, and lost once the payload is below about 9 km at 400 km. [RADIO_LINK_BUDGET.md](RADIO_LINK_BUDGET.md) points at that study and does not keep the older +20 dBm / 125 kHz margin. No packet has been transmitted. The wind simulation is in [DRIFT_STUDY.md](DRIFT_STUDY.md).
 13. **The radio cannot use +20 dBm at this beacon rate** — the radio chip allows that power for only 1% of the time, so the limit is +17 dBm. Section 3.2 now lists the current paper setting from [LINK_BUDGET.md](LINK_BUDGET.md): SF12, 500 kHz, 17 dBm. 400 km is not proven. The link budget also proposes a sliding antenna mast, because a fixed 3 m mast can sit in a dead spot at 400 km.
 14. **Heating does not close on paper** — holding the batteries at −40 °C against −80 °C outside is a 33.6 W conduction estimate through 20 mm of foam. Warmer output is unknown. See [POWER_HEATING_BUDGET.md](POWER_HEATING_BUDGET.md). T2 is the check.
-15. **Heating may close with an inner box** — a minute-by-minute model puts the batteries at −58 to −73 °C as drawn. An inner foam box with a 6 W electric heater holds −30 °C for 4 to 8 Wh, on paper and unvalidated. See [POWER_HEATING_BUDGET.md](POWER_HEATING_BUDGET.md) sections 5 to 10.
+15. **Heating may close with an inner box** — a minute-by-minute model puts the batteries at −58 to −73 °C as drawn. An inner foam box with a 6 W electric heater holds −30 °C for 4 to 8 Wh, on paper and unvalidated. See [POWER_HEATING_BUDGET.md](POWER_HEATING_BUDGET.md) sections 5 to 10. **Decided 2026-12-27:** build the inner box. Fit both the hand warmers and the heater for test T2 at −78 °C. The result decides which one is the main heating.
 16. **SPOT Trace and the camera are outside their ratings** — SPOT Trace is specified only up to 6,500 m, so it is a landing tracker and not a third link at altitude. The GoPro is rated to −10 °C.
 
 *End of design v1, with the 2026-12-26 paper flight revision. Companion documents: MISSION_PLAN.md · PARTS_LIST.md (priced parts, $2,491.38, purchases ZERO).*

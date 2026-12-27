@@ -10,7 +10,7 @@
 
 **Rulings of 2026-12-26 that bind these lines:**
 - **Drift:** launch only if the forecast's 90th-percentile drift is under 200 km from May to September, and under 400 km in every month.
-- **Recovery:** only Iridium and the SPOT Trace count for long-range recovery. LoRa is a telemetry link. The SPOT Trace is rated to 6,500 m, so it helps only near the ground (`POWER_HEATING_BUDGET.md` section 8).
+- **Recovery:** Iridium is the long-range recovery system at every altitude. The SPOT Trace counts only below 6,500 m, which is its rated limit. LoRa is a telemetry link (`POWER_HEATING_BUDGET.md` section 8).
 - **Cord:** a weak link must let the payload separate below 50 lb of force.
 
 ---
@@ -45,7 +45,7 @@
 | Outside-air temperature probe — rated to −85 °C or colder, with an interface the logger can read | 1 | unknown | unknown | not chosen | n/a | ESSENTIAL · OPEN | The BME280 stops at −40 °C, and two real flights met −76 and −77 °C. |
 | I2C-to-serial adapter for the Iridium modem — SC16IS750 type | 1 | about $15, unverified | not in the total | not chosen | n/a | ESSENTIAL · OPEN | The logger's one serial port is taken by the FPGA. Exact part and price at selection. |
 
-**Power path, all OPEN and unpriced:** the supply (`POWER_HEATING_BUDGET.md` section 7 proposes 8 cells in series into a converter that accepts about 15 V; a cold load test must settle it), the voltage regulators, and the switch that lets the logger turn the FPGA off and on. Do not order these until the cold test.
+**Power path, all OPEN and unpriced:** the supply (decided: 8 cells in series into a step-down converter that accepts about 15 V, `POWER_HEATING_BUDGET.md` section 7; a cold load test of the full string is still owed), the voltage regulators, and the switch that lets the logger turn the FPGA off and on. Do not order these until the cold test.
 
 **Design note:** The Nexys A7 is deliberately NOT on this list — it is the ground twin running the identical bitstream. The iCEBreaker stays the flight board. The Tang Nano 9K is the cheap bench spare so a dead board never scrubs a launch window. No board has been bought.
 

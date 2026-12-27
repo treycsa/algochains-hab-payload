@@ -120,7 +120,7 @@ The link is "proved" only if the criteria below are met with logged data, not an
 
 ### Phase 1 — Build, Test, Fly the Balloon Satellite
 **Work:** procure parts (post-G0 only); bench build; environmental and range tests (§8); Flight 1; recovery; data analysis; video release.
-**GATE G1 — Flight readiness (hard):** all §8 tests passed or formally waived in writing by the Flight Director with the risk noted; regulatory checklist (§6) complete including NOTAM filed; weather within limits on the day (surface winds within the ops checklist limits; predicted drift, at the 90th percentile wind, at most 400 km, with a recovery plan for the predicted landing area); backup tracker independently verified live that morning.
+**GATE G1 — Flight readiness (hard):** all §8 tests passed or formally waived in writing by the Flight Director with the risk noted; regulatory checklist (§6) complete including NOTAM filed; weather within limits on the day (surface winds within the ops checklist limits; predicted drift within the limit for the month, with a recovery plan for the predicted landing area: at most 200 km from May to September, and never over 400 km in any month. The predicted drift is the forecast's 90th percentile for that day, not its average; [DRIFT_STUDY.md](DRIFT_STUDY.md) gives the basis); backup tracker independently verified live that morning.
 **GATE G2 — Post-flight:** onboard log + ground log reconciled against §3 criteria; verdict (full / partial / failure per §3.4) published with the data, whatever it is.
 
 ### Phase 2 — Rockoon Test (partner-led rocket segment)
