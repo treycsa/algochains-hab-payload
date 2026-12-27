@@ -79,6 +79,7 @@ python dashboard.py --demo      # made-up data, marked as simulated
 - The satellite messages are left out of the logger board program unless it is built with `--satellite`. The serial adapter it needs has not been chosen. The LoRa code is not in the flight program, because no radio module has been chosen or cleared.
 - The battery reading needs two resistors (100 kohm and 10 kohm) that are not on the parts list, and the chip temperature is only a rough stand-in for a board temperature probe. Neither has been checked on a board.
 - What could fail, how we would see it and what guards against it today: `docs/FAILURE_MODES.md`.
+- The form for what is really built, weighed, loaded and tested: `docs/AS_BUILT.md`. It is empty, because nothing has been built.
 - Which test shows that each mission requirement is met, and which requirements have none: `docs/REQUIREMENTS_TRACE.md`.
 - None of the tests T1 to T10 has been run. How to run each one, and what counts as a pass: `docs/BENCH_TESTS.md`.
 - The ground radio receiver has never run on a Raspberry Pi or with a real radio, and its signal strength readings have not been checked against a known signal.

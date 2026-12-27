@@ -287,7 +287,7 @@ Currents **[estimated]** from component class/datasheet-typical behaviour unless
 
 | Run | From → To | Wire / connector | Notes |
 |---|---|---|---|
-| W1 | Battery sled → distro board | 20 AWG silicone, JST-XH 2-pin keyed | Main feed; switch + fuse in-line (§3.1) |
+| W1 | Main cells → distro board | 20 AWG silicone, JST-XH 2-pin keyed | Main feed; switch + fuse in-line (§3.1) |
 | W2 | Distro → iCEBreaker | JST-GH 4-pin (3V3, GND, PPS-in, UART-TX) | PPS run kept < 100 mm, twisted with GND — the timestamp experiment's critical net |
 | W3 | GPS → iCEBreaker + OpenLog | Qwiic (I2C) + separate PPS wire to FPGA | PPS does **not** ride I2C; it is its own wire to a dedicated FPGA pin |
 | W4 | iCEBreaker → OpenLog | UART, JST-GH 3-pin, from PMOD1A pin 2 | Packet stream mirrored to SD — onboard log = audit trail (MISSION_PLAN §4.1) |
@@ -297,6 +297,8 @@ Currents **[estimated]** from component class/datasheet-typical behaviour unless
 | W8 | BME280 + ICM-20948 → OpenLog | Qwiic daisy-chain | One bus, two addresses, no harness bulk |
 | W9 | LoRa module → base SMA bulkhead | RG316 pigtail, 200 mm [estimated] | Only RF coax in the box; routed away from W2/W3 |
 | W10 | Distro → service flap | USB-C breakout (OpenLog) + FPGA USB | Ground programming/debug access without opening the box |
+| W11 | Heater cells → switches → pads | 20 AWG silicone, keyed differently from W1 | The heater's own string, with its own switch. Shares no plus wire with W1. The cut-off works a second switch for each pad ([POWER_HEATING_BUDGET.md](POWER_HEATING_BUDGET.md) section 11) |
+| W12 | Outside probe → its board in the inner box | Type K wire, through both walls | Seal both holes against draught. Never lengthen it with copper wire |
 
 **Connector doctrine:** everything keyed, everything locking (JST-GH/XH), **no Dupont/breadboard jumpers fly** — vibration + cold + a 30 km fall is not a breadboard environment. All connectors get a tape witness mark after final mate; the dress rehearsal (T10) includes a pull-check.
 
