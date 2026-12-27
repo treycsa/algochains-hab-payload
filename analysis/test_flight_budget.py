@@ -66,8 +66,8 @@ class Budget(unittest.TestCase):
         extra = sum(f.CORRECTIONS.values())
         load = f.BLUEPRINT["full bays"] + extra + f.CHUTES[5][1] + f.DESIGN_TRAIN_KG
         self.assertGreater(f.landing(5, load, f.GROUND), f.LAND_LIMIT)
-        self.assertAlmostEqual(f.BLUEPRINT["full bays"] + extra, 2.118, places=3)
-        self.assertAlmostEqual(f.AS_WRITTEN["full bays"] + 0.074 + extra, 2.118, places=3)
+        self.assertAlmostEqual(f.BLUEPRINT["full bays"] + extra, 2.164, places=3)
+        self.assertAlmostEqual(f.AS_WRITTEN["full bays"] + 0.074 + extra, 2.164, places=3)
 
 
 if __name__ == "__main__":

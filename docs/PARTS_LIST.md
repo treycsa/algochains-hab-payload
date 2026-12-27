@@ -4,7 +4,7 @@
 **Budget:** $3,000 total · **Purchases made:** ZERO — this is a priced shopping / sponsor-ask list only.
 **Date checked:** 2026-12-25 for unchanged lines. Balloon, parachute and helium quantity revised 2026-12-26 against `FLIGHT_BUDGET.md`. The 1500 g balloon and 6 ft parachute prices were read from retailer pages on 2026-12-26. Prices and stock can move — re-verify at sponsor/order time. Nothing has been bought.
 **Flags:** ESSENTIAL = flight does not happen / is not safe without it · NICE = improves data, video, or odds · SPONSOR-ABLE = a sponsor could plausibly donate it in kind (can combine with the other flags).
-**Qty basis:** TWO flights. Reusable hardware is bought once; balloons are per-flight; one 219 cu ft helium tank covers **one** flight. The full-bay fill target is 180 cu ft [estimated]. Fill loss is unknown. **Purchase gate:** buy one tank when funded, and the second only after Flight 1 works. The balloon filler is bought once.
+**Qty basis:** TWO flights. Reusable hardware is bought once; balloons are per-flight; one 219 cu ft helium tank covers **one** flight. The full-bay fill target is 182 cu ft [estimated]. Fill loss is unknown. **Purchase gate:** buy one tank when funded, and the second only after Flight 1 works. The balloon filler is bought once.
 **Spend rule:** ZERO spend until funded. This remains a priced shopping list only.
 **Status of the 1500 g / 6 ft / one-tank rewrite:** proposal on this pull request. Owner acceptance is not recorded on the public pull request. Blueprint section 8 records the 2026-12-27 balloon, parachute, and helium decisions.
 
@@ -27,8 +27,8 @@
 | Radar reflector — OPEN until weighed, wind-hung and cold-tested. Home-made plan: three 18 in foam squares faced with foil, about 170 g [estimated] | 1 | $25.00 | $25.00 | household materials, not chosen | n/a | GOOD PRACTICE; required only if Part 101 applies | The $25.00 is an allowance, not a price. The 450 g reflector found so far is rejected: it uses up the whole landing margin, and its echo on a balloon is unproven. `CUTDOWN_PART101_STUDY.md` sections 5 and 5.1. |
 
 **Helium note (the known budget risk):** Helium is the single most volatile line. The $297 figure is a published rental example (gas + filler + 3 rental days, Phoenix Welding Supply, AZ), not a local quote. A local supplier will quote differently, may require a refundable cylinder deposit (one published example: $450), and 219 cu ft pricing at several suppliers is "call for quote" only. Two tanks are listed because one tank does not cover two full-payload flights. Get the local quote BEFORE the sponsor ask goes out. This is also the #1 sponsor-ask item.
-**Neck lift:** the full-bay fill target is 3.76 kg of neck lift [estimated]. The scale reading at filling is unknown until that fill. See `FLIGHT_BUDGET.md`.
-**Landing:** the 6 ft chute lands the full design at 4.2 m/s at sea level and 4.5 m/s at 1,500 m [estimated], **only if the burst latex is cut away**. With 1.5 kg of latex still attached, landing is 5.7 m/s at 1,500 m [estimated], over the 5 m/s limit.
+**Neck lift:** the full-bay fill target is 3.82 kg of neck lift [estimated]. The scale reading at filling is unknown until that fill. See `FLIGHT_BUDGET.md`.
+**Landing:** the 6 ft chute lands the full design at 4.2 m/s at sea level and 4.5 m/s at 1,500 m [estimated], **only if the burst latex is cut away**. With 1.5 kg of latex still attached, landing is 5.8 m/s at 1,500 m [estimated], over the 5 m/s limit.
 **Hydrogen alternative (one line):** Hydrogen gives slightly more lift at a fraction of helium's cost, but it is flammable, needs stricter handling/grounding/no-spark discipline and site/insurance acceptance — only with an experienced HAB partner's written procedures, never as a solo cost-cut.
 
 ## 2. PAYLOAD — subtotal $544.42
