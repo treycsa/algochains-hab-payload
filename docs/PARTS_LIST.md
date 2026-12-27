@@ -6,7 +6,7 @@
 **Flags:** ESSENTIAL = flight does not happen / is not safe without it · NICE = improves data, video, or odds · SPONSOR-ABLE = a sponsor could plausibly donate it in kind (can combine with the other flags).
 **Qty basis:** TWO flights. Reusable hardware is bought once; balloons are per-flight; one 219 cu ft helium tank covers **one** flight. The full-bay fill target is 180 cu ft [estimated]. Fill loss is unknown.
 **Spend rule:** ZERO spend until funded. This remains a priced shopping list only.
-**Status of the 1500 g / 6 ft / one-tank rewrite:** proposal on this pull request. Owner acceptance is not recorded on the public pull request.
+**Status of the 1500 g / 6 ft / one-tank rewrite:** proposal on this pull request. Owner acceptance is not recorded on the public pull request. Blueprint section 8 records the 2026-12-27 balloon, parachute, and helium decisions.
 
 ---
 

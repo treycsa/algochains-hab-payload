@@ -18,7 +18,7 @@ class Drift(unittest.TestCase):
         winds = np.zeros((2, 2, len(d.PRESSURE), d.ROWS, d.COLUMNS))
         winds[0, 0] = 10  # first flight: 10 m/s from the west
         winds[1, 1] = -10  # second flight: 10 m/s from the north
-        steps = d.profile(32000, 5, 4.4)
+        steps = d.profile(32000, 5, 4.5)
         lats, lons = d.fly(winds, 40, -110, steps)
         km = 10 * sum(s for _, s in steps) / 1000
         np.testing.assert_allclose(d.distance(40, -110, lats, lons), km, rtol=0.001)
@@ -27,7 +27,10 @@ class Drift(unittest.TestCase):
 
     def test_climb_time_by_hand(self):
         # 31,000 m at 5 m/s is 6,200 s, in 124 steps of 250 m.
-        self.assertAlmostEqual(sum(s for _, s in d.profile(32000, 5, 4.4)[:124]), 6200)
+        self.assertAlmostEqual(sum(s for _, s in d.profile(32000, 5, 4.5)[:124]), 6200)
+
+    def test_normal_case_uses_the_reviewed_landing_speed(self):
+        self.assertEqual(d.CASES["normal"][2], 4.5)
 
     def test_wind_between_levels_is_blended(self):
         winds = np.zeros((1, 2, len(d.PRESSURE), d.ROWS, d.COLUMNS))

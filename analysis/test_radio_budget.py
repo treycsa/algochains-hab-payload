@@ -1,20 +1,23 @@
-import math
 import unittest
 
+import link_budget as k
 import radio_budget as r
 
 
 class Radio(unittest.TestCase):
-    def test_free_space_loss_matches_the_handbook_formula(self):
-        # 20 log10(400) + 20 log10(915) + 32.44 = 143.71 dB
-        self.assertAlmostEqual(r.fspl_db(400), 143.71, delta=0.02)
+    def test_current_settings_match_the_kept_link_budget(self):
+        self.assertEqual(r.TX_DBM, 17.0)
+        self.assertEqual(r.SF, 12)
+        self.assertEqual(r.BW_KHZ, 500)
+        self.assertEqual(r.SENS_DBM, -130)
+        self.assertEqual(r.TX_DBM, k.TX_DBM)
 
-    def test_slant_range_at_400_km_and_30_km(self):
-        self.assertAlmostEqual(r.slant_km(400), math.sqrt(400 ** 2 + 30 ** 2), places=6)
+    def test_200_km_is_supported_on_paper(self):
+        self.assertGreater(r.current_margin(200), 0)
+        self.assertGreater(k.heard(r.current_margin(200)), 0.9)
 
-    def test_paper_margin_is_positive_at_400_km_while_high(self):
-        self.assertGreater(r.radio_horizon_km(30000), 400)
-        self.assertGreater(r.received_dbm(400) - r.SENS_DBM, 10)
-
-    def test_400_km_is_beyond_the_horizon_after_landing(self):
-        self.assertLess(r.radio_horizon_km(1500), 200)
+    def test_400_km_is_not_proven(self):
+        self.assertLess(r.current_margin(400, mast_m=3.0), 0)
+        self.assertLess(k.heard(r.current_margin(400)), 0.9)
+        self.assertGreater(k.lost_below(400, 3.0), 9)
+        self.assertLess(k.lost_below(400, 3.0), 10)

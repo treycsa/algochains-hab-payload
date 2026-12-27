@@ -5,7 +5,7 @@ Reproduce it with `python analysis/flight_budget.py`, and check the model with `
 
 Every mass, lift, climb, burst and landing number below is **[estimated]** unless another label is given. No part of this payload has been weighed. If a number is not known, the text says unknown.
 
-The 1500 g balloon, 6 ft parachute, and one-tank-per-flight rewrite is a proposal on this pull request. Owner acceptance is not recorded on the public pull request.
+The 1500 g balloon, 6 ft parachute, and one-tank-per-flight rewrite is a proposal on this pull request. Owner acceptance is not recorded on the public pull request. Blueprint section 8 records the 2026-12-27 balloon, parachute, and helium decisions.
 
 ## 1. Result
 
@@ -81,7 +81,7 @@ The shop page for the 1500 g balloon gives a burst range of 105,000–115,000 ft
 
 ## 5. Parts proposed for the shopping list
 
-This rewrite is a proposal. Owner acceptance is not recorded on the public pull request. Purchases remain zero until the funding gate.
+This rewrite is a proposal on this pull request. Owner acceptance is not recorded on the public pull request. Blueprint section 8 records the 2026-12-27 balloon, parachute, and helium decisions. Purchases remain zero until the funding gate.
 
 | Change | Why | Cost against the 2026-12-25 parts list |
 |---|---|---|
@@ -103,5 +103,5 @@ A 2000 g balloon still reaches about 90% with full bays [estimated], but uses 19
 - Ask the balloon maker for its lift and burst data. The shop pages give only ranges.
 - Fill loss from a 219 cu ft tank is unknown. The paper leftover is 39 cu ft on the full-bay design [estimated]. Lift stays conditional on fill loss staying inside that leftover.
 - GPS altitude error at 30 km is unknown until the receiver is tested. It is still the primary altitude.
-- Power, heating and the 200–400 km radio link are paper studies in `POWER_HEATING_BUDGET.md` and `RADIO_LINK_BUDGET.md`. None of those numbers is a hardware measurement.
+- Power and heating are paper studies in `POWER_HEATING_BUDGET.md`. The current 200–400 km radio result is `LINK_BUDGET.md`: 200 km works on paper, 400 km is not proven. `RADIO_LINK_BUDGET.md` points at that study. None of those numbers is a hardware measurement.
 - The 6 ft chute stock is unknown. Scientific Sales showed both backordered and in-stock banners on the same page.
