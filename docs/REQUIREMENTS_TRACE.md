@@ -84,7 +84,7 @@ The table comes from `analysis/requirements.csv`, which also names the software 
 | RQ17 | 4.1 | GPS keeps reporting above 18 km | T8 | software | T8 accepts the maker's documents, so the first real proof is the flight | - |
 | RQ18 | 4.1 | Two independent cut-downs, and either one can end the flight | T9 | software | - | - |
 | RQ19 | 4.1 | A cut-down releases the torn balloon after burst | T9 | paper | - | - |
-| RQ20 | 4.1 | Batteries last the flight with at least 50% to spare | T2 | paper | The logger measures no current. T2 needs a meter on the main string and on the heater string, and none is bought. On paper the heater string has 54% to spare | Fund the INA228 candidate |
+| RQ20 | 4.1 | Batteries last the flight with at least 50% to spare | T2 | paper | The logger measures no current. T2 needs a meter on the main string and on the heater string, and none is bought. On paper the heater string has 54% to spare | Fund the two INA228 candidates |
 | RQ22 | 4.1 | The camera films the flight | T2 | none | It is rated to -10 C, and its running time in the cold is unknown | - |
 | RQ23 | 4.1 | A backup tracker reports the landing place by itself | T2 | none | It is rated to -30 C and 6 500 m | - |
 | RQ24 | 4.1 | GPS, both radio links and the tracker work at the same time | T6 | none | Waits for an approved long-range radio | - |
