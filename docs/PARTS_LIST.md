@@ -4,9 +4,14 @@
 **Budget:** $3,000 total · **Purchases made:** ZERO — this is a priced shopping / sponsor-ask list only.
 **Date checked:** 2026-12-25 for unchanged lines. Balloon, parachute and helium quantity revised 2026-12-26 against `FLIGHT_BUDGET.md`. The 1500 g balloon and 6 ft parachute prices were read from retailer pages on 2026-12-26. Prices and stock can move — re-verify at sponsor/order time. Nothing has been bought.
 **Flags:** ESSENTIAL = flight does not happen / is not safe without it · NICE = improves data, video, or odds · SPONSOR-ABLE = a sponsor could plausibly donate it in kind (can combine with the other flags).
-**Qty basis:** TWO flights. Reusable hardware is bought once; balloons are per-flight; one 219 cu ft helium tank covers **one** flight. The full-bay fill target is 180 cu ft [estimated]. Fill loss is unknown.
+**Qty basis:** TWO flights. Reusable hardware is bought once; balloons are per-flight; one 219 cu ft helium tank covers **one** flight. The full-bay fill target is 180 cu ft [estimated]. Fill loss is unknown. **Purchase gate:** buy one tank when funded, and the second only after Flight 1 works. The balloon filler is bought once.
 **Spend rule:** ZERO spend until funded. This remains a priced shopping list only.
 **Status of the 1500 g / 6 ft / one-tank rewrite:** proposal on this pull request. Owner acceptance is not recorded on the public pull request. Blueprint section 8 records the 2026-12-27 balloon, parachute, and helium decisions.
+
+**Rulings of 2026-12-26 that bind these lines:**
+- **Drift:** launch only if the forecast's 90th-percentile drift is under 200 km from May to September, and under 400 km in every month.
+- **Recovery:** only Iridium and the SPOT Trace count for long-range recovery. LoRa is a telemetry link. The SPOT Trace is rated to 6,500 m, so it helps only near the ground (`POWER_HEATING_BUDGET.md` section 8).
+- **Cord:** a weak link must let the payload separate below 50 lb of force.
 
 ---
 
@@ -37,6 +42,10 @@
 | Data logger — SparkFun OpenLog Artemis (without IMU) | 1 | $48.95 | $48.95 | SparkFun | In stock (the with-IMU version at $59.95 is Backorder — not needed, ICM-20948 above covers IMU) | ESSENTIAL | https://www.sparkfun.com/sparkfun-openlog-artemis-without-imu.html |
 | Camera — GoPro HERO (CHDHF-131), 4K, Black | 1 | $219.99 | $219.99 | Best Buy | In Stock | ESSENTIAL (the YouTube product) · SPONSOR-ABLE | https://www.bestbuy.com/product/gopro-hero-action-camera-black/J3GW35FPVK/sku/6579901?utm_source=meta&utm_medium=feed&fs=tpn12g |
 | Storage — SanDisk 128 GB microSDXC UHS-I (U1), 190 MB/s read | 1 | $38.48 | $38.48 | Best Buy (Marketplace seller) | In Stock | ESSENTIAL | https://www.bestbuy.com/product/sandisk-128-gb-class-10-uhs-i-u1-microsdxc-190-mb-s-read/JXJ62CQ65G/sku/13160226?loc=marketplace |
+| Outside-air temperature probe — rated to −85 °C or colder, with an interface the logger can read | 1 | unknown | unknown | not chosen | n/a | ESSENTIAL · OPEN | The BME280 stops at −40 °C, and two real flights met −76 and −77 °C. |
+| I2C-to-serial adapter for the Iridium modem — SC16IS750 type | 1 | about $15, unverified | not in the total | not chosen | n/a | ESSENTIAL · OPEN | The logger's one serial port is taken by the FPGA. Exact part and price at selection. |
+
+**Power path, all OPEN and unpriced:** the supply (`POWER_HEATING_BUDGET.md` section 7 proposes 8 cells in series into a converter that accepts about 15 V; a cold load test must settle it), the voltage regulators, and the switch that lets the logger turn the FPGA off and on. Do not order these until the cold test.
 
 **Design note:** The Nexys A7 is deliberately NOT on this list — it is the ground twin running the identical bitstream. The iCEBreaker stays the flight board. The Tang Nano 9K is the cheap bench spare so a dead board never scrubs a launch window. No board has been bought.
 
@@ -44,7 +53,8 @@
 
 | Item / exact spec | Qty | Price (ea) | Line total | Retailer | Stock (as shown) | Flag | Source |
 |---|---|---:|---:|---|---|---|---|
-| LoRa payload — Adafruit RFM95W LoRa Radio Transceiver Breakout, 868/915 MHz (PID 3072) | 1 | $19.95 | $19.95 | Adafruit | In stock | ESSENTIAL · SPONSOR-ABLE | https://www.adafruit.com/product/3072 |
+| LoRa flight module — an FCC-certified Part 15 module, with its certification ID recorded at selection. It must use at least 500 kHz of bandwidth or hop between channels. Candidate: Seeed Wio-SX1262-1W, not cleared: its approval and the finished payload's antenna still need checking (`LINK_BUDGET.md`) | 1 | unknown | unknown | not chosen | n/a | ESSENTIAL · OPEN | The RFM95W breakout below does not fly as it is. Amateur radio rules do not cover a sponsored flight. |
+| LoRa bench radio, not for flight — Adafruit RFM95W LoRa Radio Transceiver Breakout, 868/915 MHz (PID 3072) | 1 | $19.95 | $19.95 | Adafruit | In stock | ESSENTIAL · SPONSOR-ABLE | https://www.adafruit.com/product/3072 |
 | LoRa ground — Adafruit LoRa Radio Bonnet with OLED, RFM95W @ 915 MHz (PID 4074, for Raspberry Pi ground station) | 1 | $32.50 | $32.50 | Adafruit | In stock | ESSENTIAL · SPONSOR-ABLE | https://www.adafruit.com/product/4074 |
 | Iridium modem — RockBLOCK 9603, Iridium SBD, integrated patch antenna (FP-RB-9603) | 1 | $302.00 | $302.00 | Ground Control Store | Listing showed "Sold out" on one variant at check time — confirm before sponsor money is committed; SparkFun lists the sibling 9603N at $299.95 | ESSENTIAL · SPONSOR-ABLE | https://store.groundcontrol.com/products/rockblock-9603 |
 | Iridium airtime — RockBLOCK pay-as-you-go line rental $17.00/mo × 2 months (dev + flight month); message credits extra at 1 credit per 50 bytes sent/received | 1 | $34.00 | $34.00 | Ground Control | Service (no stock) | ESSENTIAL | https://www.groundcontrol.com/products/iridium/short-burst-data-range/short-burst-data-service-plans |
@@ -65,7 +75,7 @@
 | SPOT service — Basic tracking $11.95/mo × 12-mo term ($143.40) + activation fee $29.95. **Read this:** SPOT contract plans carry a 12-month term — the true first-year service cost is $173.35, not one month. | 1 | $173.35 | $173.35 | SPOT | Service | ESSENTIAL | https://www.findmespot.com/en-us/products-services/spot-trace |
 | Bluetooth finder (last-100-meters) — Apple AirTag, 1-pack | 1 | $29.00 | $29.00 | Apple (price as listed in Dec-2026 tracker comparison citing Apple's store) | Not stated | NICE | https://telecom-digest.org/en/sravneniya/airtag-vs-tile-tracker/ |
 
-**Recovery logic:** LoRa + Iridium give position in flight; SPOT Trace is independent of both (different satellite network, own batteries) if the payload dies; AirTag only helps once the chase team is within Bluetooth/Find My range of the landing site. Do not cut the SPOT — a lost payload loses the FPGA, the RockBLOCK, and the camera (~$600 of reusable hardware) to save $253.
+**Recovery logic:** LoRa + Iridium give position in flight, but LoRa does not count for long-range recovery; SPOT Trace is independent of both (different satellite network, own batteries) if the payload dies; AirTag only helps once the chase team is within Bluetooth/Find My range of the landing site. Do not cut the SPOT — a lost payload loses the FPGA, the RockBLOCK, and the camera (~$600 of reusable hardware) to save $253.
 
 ## 6. CONSUMABLES — subtotal $117.46
 
@@ -93,7 +103,7 @@
 | **Budget** | **$3,000.00** |
 | **HEADROOM on priced lines** | **$508.62** |
 
-**Status: priced lines UNDER budget by $508.62. Purchases: ZERO.** Two cut-downs, a radar reflector if the balloon does not already provide one, and any buck-boost converter are unpriced. Their cost is unknown, so the true headroom is unknown. `CUTDOWN_PART101_STUDY.md` records public candidate pages. It does not choose a part or add those lines to the priced total.
+**Status: priced lines UNDER budget by $508.62. Purchases: ZERO.** Two cut-downs, a radar reflector if the balloon does not already provide one, and every line marked OPEN are unpriced. Their cost is unknown, so the true headroom is unknown. `CUTDOWN_PART101_STUDY.md` records public candidate pages. It does not choose a part or add those lines to the priced total.
 
 Suggested uses for the priced headroom, in priority order (none spent without owner approval / sponsor funding):
 1. **Two cut-downs and a fill scale** — required for lift, termination and the neck-lift measurement. Price unknown.
