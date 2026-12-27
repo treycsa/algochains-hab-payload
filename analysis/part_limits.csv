@@ -1,0 +1,21 @@
+id,part,low_c,high_c,rating_of,place,top_m,source
+B1,Energizer L91 cells,-40,60,part,inner,,https://batteryguy.com/media/files/technical-docs/tech-spec-sheets/l91-spec.pdf
+B2,5 V converters (MPM3610 board),-40,125,chip,inner,,https://www.digikey.ca/en/products/detail/monolithic-power-systems-inc/MPM3610GQV-P/5299007
+B3,Heater switch (AO3406 board),,,none,inner,,https://www.adafruit.com/product/5648
+F1,FPGA on the iCEBreaker (iCE40UP5K-SG48I),-40,100,chip,inner,,https://pages.hmc.edu/brake/class/e155/fa23/assets/doc/FPGA-DS-02008-2-0-iCE40-UltraPlus-Family-Data-Sheet.pdf
+F2,12 MHz oscillator on the iCEBreaker,,,none,inner,,https://docs.icebreaker-fpga.org/hardware/icebreaker
+L1,Logger (chip of the OpenLog Artemis),-40,85,chip,inner,,https://contentportal.ambiq.com/documents/20123/388385/Apollo3-Blue-SoC-Product-Brief.pdf
+L2,Memory card in the logger,-25,85,similar part,inner,,https://katalog.atcomp.cz/katalog/205002200717/Datasheet.pdf
+G1,GPS (MAX-M10S),-40,85,chip,inner,80000,https://content.u-blox.com/sites/default/files/MAX-M10S_DataSheet_UBX-20035208.pdf
+S1,Box sensor (BME280),-40,85,chip,inner,,DESIGN_BLUEPRINTS.md section 8 item 5
+S2,Motion sensor (ICM-20948),-40,85,chip,inner,,https://www.digikey.com/en/products/detail/tdk-invensense/ICM-20948/6623535
+S3,Outside probe board (MCP9601),-40,,chip,inner,,POWER_HEATING_BUDGET.md section 11
+S4,Outside probe wire (type K),,,none,outside,,https://www.adafruit.com/product/270
+R1,Satellite modem (RockBLOCK 9603),-40,85,part,inner,,https://docs.groundcontrol.com/iot/rockblock/specification/physical-environmental-properties
+R2,Serial adapter (SC16IS750 board),-40,95,chip,inner,,https://www.nxp.com/docs/en/data-sheet/SC16IS740_750_760.pdf
+R3,Radio candidate (Wio-SX1262-1W),-40,85,part,inner,,https://files.seeedstudio.com/products/100013283/src/Wio-SX1262-1W%20Wireless%20Module%20Datasheet.pdf
+T1,SPOT Trace,-30,60,part,deck,6500,https://www.globalstar.com/getmedia/9fc49d30-721a-462c-849b-67ac4e9f7691/spot-trace_sales-sheet.pdf
+T2,AirTag,-20,60,part,deck,,https://support.apple.com/111847
+E1,Camera (GoPro HERO),-10,35,part,deck,,https://www.manualslib.com/manual/3740586/Gopro-Hero.html
+C1,First cut-down (HAB Bounder),-80,60,part,outside,,CUTDOWN_PART101_STUDY.md section 3.1
+C2,Cells of the second cut-down (L91),-40,60,part,outside,,https://batteryguy.com/media/files/technical-docs/tech-spec-sheets/l91-spec.pdf

@@ -197,15 +197,19 @@ Placement follows the internal slot spec (2 × 250 g + 4 × 100 g = **900 g**):
         |                          |                            |
    [BUCK 5.0 V / 1.5 A]      [BUCK 3.3 V / 1 A]          [DIRECT 12 V tap]
         |                          |                            |
-   RockBLOCK 9603            iCEBreaker FPGA              Heater, about 6 W, -30 C
-   (TX bursts to ~450 mA     OpenLog Artemis              (fitted for test T2, which
-    [estimated])             GPS MAX-M10S                  decides if warmers or
-                             BME280 / ICM-20948            this heater come first,
-                             LoRa module                   section 8 item 15)
+   RockBLOCK 9603            iCEBreaker FPGA              Nothing. The heater has
+   (TX bursts to ~450 mA     OpenLog Artemis              four cells of its own,
+    [estimated])             GPS MAX-M10S                 with no wire to this bus
+                             BME280 / ICM-20948           (below)
+                             LoRa module
                              Experiment Bay A/B 5 V feed
                              comes off the 5 V rail via
                              its own 600 mA polyfuse per bay
 ```
+
+**Heater string (ruled 2026-12-27):** 4x L91 in series, about 5 to 6 V → thermal cut-off (no part found yet, OPEN) → two pads side by side, each with its own switch, about 8 W together, set to −30 °C. No wire to the main bus, so a heater that sticks on cannot empty it. The listed pad would draw about 16 W on 12 V and pass 110 °C: it must never go on the main bus. See POWER_HEATING_BUDGET.md section 11.
+
+**In the inner box (ruled 2026-12-27):** the converters, both heater switches, the serial adapter, the BME280 and the ICM-20948, with the batteries and flight electronics. They are rated to −40 °C at best and the deck may reach −70 °C. **The layout in section 1.2 does not show this yet**, and the weight split has to be worked out again.
 
 **Independent power islands (deliberate — no wire to the main bus):** SPOT Trace (own cells — recovery if the bus dies), AirTag (own coin cell), GoPro HERO (own internal battery — charged pre-flight, §1.4 rule 4). Three systems must each be capable of "phoning home" or being found with the other two dead.
 
@@ -451,7 +455,7 @@ Photoreal style block applies to all five: *shot on a full-frame camera, natural
 12. **Winter winds can carry it out of reach** — the same two balloons came down 221 and 411 km from where their records start. The second one fell very slowly, which made it worse. Both are far beyond the 100 km radio target in the mission plan. **Decided 2026-12-27:** Gate G1 calls the flight off if the predicted drift (90th percentile of the forecast) is over 200 km from May to September or over 400 km in any month, or if there is no recovery plan for the predicted landing area. The radio link at that range is worked out in [LINK_BUDGET.md](LINK_BUDGET.md): good on paper at 200 km, unproven at 400 km, and lost once the payload is below about 9 km at 400 km. [RADIO_LINK_BUDGET.md](RADIO_LINK_BUDGET.md) points at that study and does not keep the older +20 dBm / 125 kHz margin. No packet has been transmitted. The wind simulation is in [DRIFT_STUDY.md](DRIFT_STUDY.md).
 13. **The radio cannot use +20 dBm at this beacon rate** — the radio chip allows that power for only 1% of the time, so the limit is +17 dBm. Section 3.2 now lists the current paper setting from [LINK_BUDGET.md](LINK_BUDGET.md): SF12, 500 kHz, 17 dBm. 400 km is not proven. The link budget also proposes a sliding antenna mast, because a fixed 3 m mast can sit in a dead spot at 400 km.
 14. **Heating does not close on paper** — holding the batteries at −40 °C against −80 °C outside is a 33.6 W conduction estimate through 20 mm of foam. Warmer output is unknown. See [POWER_HEATING_BUDGET.md](POWER_HEATING_BUDGET.md). T2 is the check.
-15. **Heating may close with an inner box** — a minute-by-minute model puts the batteries at −58 to −73 °C as drawn. An inner foam box with a 6 W electric heater holds −30 °C for 4 to 8 Wh, on paper and unvalidated. See [POWER_HEATING_BUDGET.md](POWER_HEATING_BUDGET.md) sections 5 to 10. **Decided 2026-12-27:** build the inner box. Fit both the hand warmers and the heater for test T2 at −78 °C. The result decides which one is the main heating. The listed heater pad does not fit the 12 V tap in section 3.1. Section 11 of that file proposes four cells of its own, OPEN.
+15. **Heating may close with an inner box** — a minute-by-minute model puts the batteries at −58 to −73 °C as drawn. An inner foam box with an electric heater holds −30 °C for 4 to 8 Wh, on paper and unvalidated. See [POWER_HEATING_BUDGET.md](POWER_HEATING_BUDGET.md) sections 5 to 10. **Decided 2026-12-27:** build the inner box. Fit both the hand warmers and the heater for test T2 at −78 °C. The result decides which one is the main heating. The listed heater pad does not fit the 12 V bus, so the heater gets four cells and two pads of its own (section 3.1). Its thermal cut-off is still OPEN.
 16. **SPOT Trace and the camera are outside their ratings** — SPOT Trace is specified only up to 6,500 m, so it is a landing tracker and not a third link at altitude. The GoPro is rated to −10 °C.
 
 *End of design v1, with the 2026-12-26 paper flight revision. Companion documents: MISSION_PLAN.md · PARTS_LIST.md (priced parts, $2,979.27, purchases ZERO).*

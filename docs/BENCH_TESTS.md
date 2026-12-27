@@ -56,8 +56,8 @@ What costs least and can stop the project comes first. A line needs all the line
 
 | Limit | Pass |
 |---|---|
-| Gondola | Under 6 lb (2,722 g). Expected 2,118 g |
-| Whole train | Under 12 lb (5,443 g). Expected 2.22 kg with 450 g in the bays, 2.67 kg with full ones |
+| Gondola | Under 6 lb (2,722 g). Expected 2,178 g with the heater's cells |
+| Whole train | Under 12 lb (5,443 g). Expected 2.28 kg with 450 g in the bays, 2.73 kg with full ones |
 | Bays together, flight 1 | At most 450 g, until T5 says otherwise |
 | Weight in ounces divided by the smallest face in square inches | At most 3. Expected 0.64 |
 | Cord, each of three samples | Parts below 50 lb |
@@ -117,9 +117,10 @@ Another session reports the first five from a simulator that is still in review.
 
 ## T2. Cold
 
-- **Need:** foam box with dry ice, the closed payload, thermometers rated for −80 °C on the cells, on the FPGA's crystal and in the outer box. A watt-hour meter in the battery wire: the logger measures no current. **No meter, no result.** It has to cover about 9 to 15 V and the current of the whole string, and either add up watt-hours itself or log volts and amps. None is on the parts list. Unless one is already at hand, it goes on the overage list with a price. Nothing is ordered before funding.
-- **First, the ground hold:** hand warmers active in the closed inner box at room temperature, for the whole wait before launch (1 hour in the plan). Measure the hottest cell. Stop at 60 °C. Afterwards look for water on the boards: warmers give it off, and it has shorted electronics on another flight.
-- **Do:** cool in steps to −78 °C. Stay there for at least 2 hours. Then go on until the pack is empty, with the heater working.
+- **Need:** foam box with dry ice, the closed payload, thermometers rated for −80 °C on the cells, on the FPGA's crystal and in the outer box. A watt-hour meter in the battery wire: the logger measures no current. **No meter, no result.** The main string and the heater's string are measured separately, about 9 to 15 V and 3 to 7 V. The candidate is an INA228 board (`PARTS_LIST.md`). One board measures one string, so either fit a second or do a run for each. Nothing is ordered before funding.
+- **Cells:** 8 for the main string and 4 for the heater, all new and of the flight type. The stuck-heater run takes 4 more. That is 16, two packs.
+- **First, the ground hold:** hand warmers active in the closed inner box at room temperature, for the whole wait before launch (1 hour in the plan). Measure the hottest cell and the hottest air in the box, with the electronics running. Stop at 60 °C. Afterwards look for water on the boards: warmers give it off, and it has shorted electronics on another flight.
+- **Do:** cool in steps to −78 °C. Stay there for at least 2 hours. Then go on until both strings are empty, with the heater working from its own flight cells, wired as in flight.
 - **Same box:** both cut-downs (T9), the camera and the backup tracker.
 - **Hand warmers and heater:** one run with each, because this test decides which one leads.
 
@@ -129,14 +130,16 @@ Another session reports the first five from a simulator that is still in review.
 | Restarts | None |
 | Coldest cell | Never below −30 °C. If the design cannot hold that, the design changes, not the number |
 | Hottest cell | Never above 60 °C, the maker's limit, also in the ground hold |
-| Energy until empty, full 8-cell string held at −30 °C, heater cycling | At least 22.1 Wh, measured. Below 14.7 Wh it cannot fly |
+| Energy until empty, main string of 8 cells at −30 °C | At least 10.8 Wh, measured. Below 7.2 Wh it cannot fly |
+| Energy until empty, heater string of 4 cells at −30 °C | At least 11.3 Wh, measured. Below 7.5 Wh it cannot fly. Whether the higher figure holds for this string is still open |
+| Hottest air in the closed inner box, ground hold | Written down. It has no limit yet |
 | Lowest pack voltage while a radio sends (proposed) | At least 5.9 V, on the meter. The logger misses short dips |
 | Camera | Films for at least 2.6 hours plus the wait before launch |
 | Backup tracker | Reports its place outdoors afterwards, once upright and once on its side |
 
 **Heater control on trial:** the alarm output of the outside-probe board may switch the heater here, if its idle state has been measured first and a separate cut-off is fitted. The board senses its own temperature, so it has to sit against the pack while its wire still measures the outside air. It gets the job only if the cells stay at −30 °C or above.
 
-**Heater stuck on, a run of its own:** bridge the heater's switches so that nothing can turn it off. Start warm, with the box closed. The thermal cut-off must open before the hottest cell reaches 60 °C, and someone must see it open. Then bridge the cut-off too and repeat in the cold: the main string must keep the logger and the modem running after the heater has used all the energy it can reach. Stay with it, and stop at 60 °C on any cell or 70 °C on a pad.
+**Heater stuck on, a run of its own:** bridge the heater's switches so that nothing can turn it off. Start warm, with the box closed. The thermal cut-off must open before the hottest cell reaches 60 °C, and someone must see it open. That is the first of the two limits. The second is the heater's own cells: bridge the cut-off too and repeat in the cold. The heater must stop once its four cells are empty, and the main string must keep the logger and the modem running after that. Watch both happen. Stay with it, and stop at 60 °C on any cell or 70 °C on a pad.
 
 Also write down the difference between the logger's own temperature and the crystal's. The clock result needs it.
 
@@ -168,19 +171,19 @@ Check the cells for dents before touching anything else.
 
 ## T5. Parachute
 
-- **Need:** the train as it will fly, with 450 g in the bays (2.22 kg [estimated]; use the weight from W), a legal high place with nobody below, two marks 10 m apart near the ground, a phone on a tripod at 60 frames a second or more. No wind.
+- **Need:** the train as it will fly, with 450 g in the bays (2.28 kg [estimated]; use the weight from W), a legal high place with nobody below, two marks 10 m apart near the ground, a phone on a tripod at 60 frames a second or more. No wind.
 - **Do:** drop it three times from high enough that it falls steadily well before the first mark. Time it between the marks in the film.
 
 | Test place | Pass: fall at most | Expected | Full bays again at |
 |---:|---:|---:|---:|
-| Sea level | 4.42 m/s | 4.02 m/s | 3.62 m/s |
-| 500 m | 4.52 m/s | 4.12 m/s | 3.71 m/s |
-| 1,000 m | 4.64 m/s | 4.22 m/s | 3.80 m/s |
-| 1,500 m | 4.75 m/s | 4.32 m/s | 3.90 m/s |
+| Sea level | 4.42 m/s | 4.07 m/s | 3.63 m/s |
+| 500 m | 4.52 m/s | 4.17 m/s | 3.72 m/s |
+| 1,000 m | 4.64 m/s | 4.28 m/s | 3.81 m/s |
+| 1,500 m | 4.75 m/s | 4.38 m/s | 3.91 m/s |
 
 **Where the limit comes from.** The landing limit is 5 m/s at 1,500 m on a 35 °C day. Air at that height is thinner, and warm air is thinner still: 5 ÷ 1.052 = 4.75 m/s there in standard air (6 °C), and 4.75 × √(1.058 ÷ 1.225) = 4.42 m/s at sea level. An earlier proposal of 4.6 m/s at sea level left out the heat. The table assumes standard air at the test place.
 
-**Why 450 g.** With full bays (2.67 kg) the paper landing in that hot case is 4.99 m/s, so nothing is left over, and the maker's ratings scatter by up to 7%. With 450 g it is 4.55 m/s, or 4.87 m/s if the parachute is 7% worse.
+**Why 450 g.** With full bays (2.73 kg with the heater's own cells) the paper landing in that hot case is 5.05 m/s, which misses the limit, and the maker's ratings scatter by up to 7%. With 450 g it is 4.61 m/s, or 4.93 m/s if the parachute is 7% worse.
 
 **The last column** decides about full bays. If all three drops are at or below it, the full train would land with at least 10% to spare, and the 450 g limit ends without a new decision. On paper the parachute does not get there, so plan with 450 g.
 

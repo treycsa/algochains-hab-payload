@@ -11,7 +11,7 @@ Payload and ground station code for an FPGA balloon flight to about 100,000 ft. 
 
 | Folder | Contents |
 |---|---|
-| `docs/` | Mission plan, design blueprints, priced parts list, flight budget, power and heating paper study, radio paper study, cut-down and Part 101 paper study, link budget, wind drift study, failure modes table, requirements matched to tests, bench test sheets, iCEBreaker port note |
+| `docs/` | Mission plan, design blueprints, priced parts list, flight budget, power and heating paper study, radio paper study, cut-down and Part 101 paper study, link budget, wind drift study, failure modes table, requirements matched to tests, bench test sheets, rated limits of the parts, iCEBreaker port note |
 | `firmware/timestamp/` | Timestamp and packet core, with its simulation and its proof |
 | `firmware/boards/` | Top level and pins for each board. The flight board is the iCEBreaker |
 | `firmware/supervisor/` | The logger board's flight program, its logic and radio beacon in C, and a simulator that flies the program on a computer |
