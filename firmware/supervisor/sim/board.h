@@ -39,6 +39,7 @@ struct TwoWire {
     bool connected;
     void begin();
     void end();
+    void setClock(uint32_t hertz);
     void beginTransmission(uint8_t address);
     size_t write(uint8_t byte);
     size_t write(const uint8_t *data, int size);

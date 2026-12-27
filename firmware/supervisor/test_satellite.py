@@ -121,14 +121,16 @@ class Satellite(unittest.TestCase):
         m = fly(Modem(), 60, altitude=lambda s: 26000.0)
         self.assertTrue(all(120 <= g <= 150 for g in gaps([t for t, _ in m.received])))
 
-    def test_a_start_without_a_position_sends_one_soon_after(self):
-        m = fly(Modem(), 30, first_fix=40)                # the first message leaves after 30 s, before the GPS receiver is ready
-        placed = [bool(beacon.decode(data)[0][0].valid & beacon.FIX) for _, data in m.received]
-        self.assertEqual(placed, [False] + [True] * (len(placed) - 1))
-        g = gaps([t for t, _ in m.received])
-        self.assertTrue(80 <= g[0] <= 90 and all(300 <= x <= 330 for x in g[1:]), g)
-        g = gaps([t for t, _ in fly(Modem(), 30, first_fix=10**6).received])        # there is never one: once is enough
-        self.assertTrue(80 <= g[0] <= 90 and all(300 <= x <= 330 for x in g[1:]), g)
+    def test_the_first_message_waits_for_a_position(self):
+        """For half a minute at most. If there is still none, a second message follows soon, but only once."""
+        for first_fix, first, placed in (0, 30, True), (40, 40, True), (60, 60, True), (70, 60, False), (10**6, 60, False):
+            with self.subTest(first_fix):
+                m = fly(Modem(), 30, first_fix=first_fix)
+                self.assertTrue(first <= m.received[0][0] / 1000 <= first + 5, m.received[0])
+                self.assertEqual([bool(beacon.decode(data)[0][0].valid & beacon.FIX) for _, data in m.received],
+                                 [placed] + [first_fix < 1000] * (len(m.received) - 1))
+                g = gaps([t for t, _ in m.received])
+                self.assertTrue((300 <= g[0] <= 330 if placed else 80 <= g[0] <= 90) and all(300 <= x <= 330 for x in g[1:]), g)
 
     def test_waits_after_failures(self):
         m = fly(Modem([32, 18, 13, 17, 32, 32]), 60)

@@ -44,6 +44,10 @@ class TestFlight(unittest.TestCase):
         """Fields that are not right for their moment. By design the last pressure above 30,000 Pa stays for 30 s on the way up."""
         return [(t, name) for t, name in f.false(2.5) if name != "pressure" or f.truth[name][int(t)] >= 30000]
 
+    def placed(self, f):
+        """The times of the satellite messages that have a position."""
+        return [t for t, data in f.messages if fly.beacon.decode(data)[0][0].valid & fly.beacon.FIX]
+
     # The perfect flight
 
     def perfect(self, satellite):
@@ -71,14 +75,15 @@ class TestFlight(unittest.TestCase):
         self.assertGreater(max(b.alt_cm for _, b in f.beacons), 3_000_000)
 
     def test_perfect_with_satellite(self):
-        """The same, and a message every 5 minutes, or every 2 above 25 km (plan section 3.2). Each is a beacon that was just sent."""
+        """The same, and a message every 5 minutes, or every 2 above 25 km (plan section 3.2). Each is a beacon that was just sent,
+        and has a position."""
         f = self.perfect(True)
-        for i, ((t, data), (after, _)) in enumerate(zip(f.messages, f.messages[1:])):
+        for (t, data), (after, _) in zip(f.messages, f.messages[1:]):
             self.assertTrue(any(data == raw and t - 11 < at <= t for at, raw in f.raw), t)
             every = 120 if fly.HEIGHT[int(t) + 25] >= 25000 else 300             # the wait begins when the session has ended
-            every = 60 if i == 0 else every                                      # the first one leaves before there is a position
             self.assertTrue(every <= after - t <= every + 30, (t, after))
         self.assertGreater(len(f.messages), 40)
+        self.assertEqual(self.placed(f), [t for t, _ in f.messages])
 
     def test_clock_wraps(self):
         """The millisecond clock starts again from 0 in mid-air: nothing at all is to be seen of it."""
@@ -104,17 +109,17 @@ class TestFlight(unittest.TestCase):
         self.fly("restart-every-minute", restarts=10, pulses=(380, 440), motion=(80, 110), **RESTARTED)
 
     def test_restart_every_5_minutes(self):
-        """L4. The first message leaves 30 s after a start, before there is a position again. So a second one follows soon, and with
-        both, this flight costs twice the messages of one without restarts."""
-        f = self.fly("restart-every-5-minutes", restarts=(35, 50), pulses=(1500, 2100), motion=(300, 550), message=(200, 230), **RESTARTED)
-        self.assertTrue(80 < len(f.messages) < 100, len(f.messages))
-        placed = [t for t, data in f.messages if fly.beacon.decode(data)[0][0].valid & fly.beacon.FIX]
-        self.assertLess(max(b - a for a, b in zip(placed, placed[1:])), 330)
+        """L4. After each start the first message waits for the position, so none is sent, and paid, without one."""
+        f = self.fly("restart-every-5-minutes", restarts=(35, 50), pulses=(1500, 2100), motion=(300, 550), message=(290, 330), **RESTARTED)
+        self.assertEqual(self.placed(f), [t for t, _ in f.messages])
+        self.assertTrue(45 < len(f.messages) < 55, len(f.messages))              # two or three for a start above 25 km
 
     def test_restart_every_45_seconds(self):
-        """L4. Each start counts its messages from 0 again, so the limit of 150 does not hold for a flight like this."""
-        n = len(fly.fly("restart-every-45-seconds").messages)
-        self.assertTrue(250 < n < 310, n)
+        """L4. Each start counts its messages from 0 again, so the limit of 150 does not hold for a flight like this. The position comes
+        just in time for each message."""
+        f = fly.fly("restart-every-45-seconds")
+        self.assertTrue(250 < len(f.messages) < 310, len(f.messages))
+        self.assertEqual(self.placed(f), [t for t, _ in f.messages])
 
     def test_board_cold(self):
         """P3. Below -40 C the board's temperature drops out of the beacon, and comes back. Nothing else changes."""
@@ -168,23 +173,49 @@ class TestFlight(unittest.TestCase):
         waits, so it is fed on the way."""
         self.fly("5000-old-files", pulses=(0, 30), motion=(0, 30))
 
+    def test_card_with_gaps_in_its_numbers(self):
+        """Somebody has deleted some of the old sets. A new one never takes the name of an old one, which would end its flight here."""
+        f = self.fly("old-files-with-gaps")
+        self.assertEqual([len(data) for name, data in f.card.items() if data and name[0] == "B"], [45 * len(f.beacons)])
+
+    def test_card_with_an_old_file_alone(self):
+        """Somebody has deleted the first set but for its motion file. So the first try fails, and the next one comes after a minute."""
+        f = self.fly("old-file-alone", card=(9.9, 21), pulses=(0, 10), motion=(50, 60))
+        self.assertEqual(sorted(name for name, data in f.card.items() if data), ["B00001.BIN", "F00001.BIN", "M00001.BIN"])
+
     # The GPS receiver. Two rules of gps_read() have no case here: 0xFFFF is not a length, and a pass reads at most 512 bytes.
 
     def test_gps_hangs(self):
-        """It answers, but has nothing to say until its power is cut. That happens after 60 s, for all parts on the wires."""
+        """At 15 km. It answers, but has nothing to say until its power is cut. That happens after 60 s, for all parts on the wires.
+        The pressure sensor starts again too, and must not report the pressure near the ground."""
         f = self.fly("gps-hangs", **CUT)
         self.assertEqual((len(f.wire_cuts), f.gps.airborne), (1, True))
 
     def test_gps_unplugged(self):
         """Gone for 10 minutes, then back with a cold start. The FPGA goes on without pulses and is not reset. The power of all parts
-        on the wires is cut each minute, in case that helps."""
-        f = self.fly("gps-unplugged", position=(600, 650), pulses=(600, 650), motion=(18, 30))
-        self.assertEqual((len(f.wire_cuts), f.gps.airborne), (10, True))
+        on the wires is cut after 1, 3 and 7 minutes, in case that helps."""
+        f = self.fly("gps-unplugged", position=(600, 650), pulses=(600, 650), motion=(6, 10))
+        self.assertEqual((len(f.wire_cuts), f.gps.airborne), (3, True))
+
+    def rare(self, f, more=0):
+        """After 1, 2, 4 and then every 8 minutes the power of all parts is cut, which costs each of the others 2 s. All waits but the
+        first one are `more` seconds longer."""
+        waits = [b - a for a, b in zip([fly.MID, *f.wire_cuts], f.wire_cuts)]
+        waits[1:] = [s - more for s in waits[1:]]
+        self.assertTrue(len(waits) > 10 and all(abs(s - 60 * m) < 1 for m, s in zip([1, 2, 4, *[8] * 99], waits)), waits)
 
     def test_gps_dies(self):
-        """Gone for good. After ten cuts in a row the other parts are left in peace."""
-        f = self.fly("gps-dies", position=ALL, pulses=ALL, motion=(18, 30))
-        self.assertEqual(len(f.wire_cuts), 10)
+        """Gone for good. The other parts lose little by the cuts that are to bring it back."""
+        self.rare(self.fly("gps-dies", position=ALL, pulses=ALL, motion=(20, 60)))
+
+    def test_gps_hangs_again(self):
+        """It reports for 5 s after each start, too short for a position, and hangs. That is no reason to cut the power more often."""
+        self.rare(self.fly("gps-hangs-again", position=ALL, pulses=(600, 900), motion=(20, 60)), more=7)
+
+    def test_gps_stuck_for_15_minutes(self):
+        """Frozen, for example. No cut helps for that long, but the next one does."""
+        f = self.fly("gps-stuck-15-minutes", position=(1380, 1440), pulses=(1030, 1050), motion=(8, 14))
+        self.assertEqual((len(f.wire_cuts), f.gps.airborne), (5, True))
 
     def test_gps_restarts(self):
         """G1. Restarts at 20 km and has forgotten that it flies: it has to be told again, or there is no position above 12 km."""
@@ -197,7 +228,7 @@ class TestFlight(unittest.TestCase):
 
     def test_gps_noise(self):
         """Random bytes for 10 minutes: no position, and above all no false one."""
-        self.fly("gps-noise", position=(570, 650), pulses=(300, 650), motion=(18, 30))
+        self.fly("gps-noise", position=(570, 650), pulses=(90, 650), motion=(6, 10))
 
     # The shared Qwiic wires. An outage of 60 s is by design: only then is their power switched off and on. A beacon is late by no more
     # than the wait for a stuck transfer.
@@ -220,18 +251,24 @@ class TestFlight(unittest.TestCase):
         """L2. The motion sensor holds the clock wire in the middle of its answer, and lets go after 3 s: then all is back at once."""
         self.fly("wires-held-3-seconds", motion=(3, 15), card=(9.9, 14), **LATE)
 
+    def test_wires_jammed(self):
+        """L2. The same, but the chip's side of the wires does not get over it. It is switched off and on together with the parts, and
+        only then are the old bytes in the driver thrown away: they would cost the motion sensor 5 s more."""
+        for satellite in (False, True):
+            self.cut(self.fly("wires-jammed", satellite, **{**self.WIRES, "motion": (60, 64)}, message=(300, 760)), 1)
+
     def test_wires_held_low_data(self):
         """L2. A part holds the data wire low until its power is cut. All readings are zeros then, and that is not a sign of life."""
         for satellite in (False, True):
             self.cut(self.fly("wires-data-held", satellite, **self.WIRES, message=(300, 760)), 1)
 
     def test_wires_held_low_data_without_gps(self):
-        """The same, but the GPS receiver died long ago, so that its ten cuts are used up. The other parts still get theirs."""
+        """The same, but the GPS receiver died long ago, so that its cuts have become rare. The other parts still get theirs in time."""
         f = fly.Flight(False)
         f.at(0, f.gps, there=False)
-        fly.FAULTS["wires-data-held"][1](f)
+        f.at(2900, f.world, wires=fly.DATA_HELD)                                 # for the receiver's sake they are cut at 2820 and 3300 s
         f.run()
-        self.assertEqual(len(f.wire_cuts), 11)
+        self.assertEqual(len([t for t in f.wire_cuts if 2900 < t < 2975]), 1, f.wire_cuts)
         self.assertTrue(40 <= f.lost["outside"] <= 90, f.lost)
 
     def test_wires_held_again(self):
@@ -259,11 +296,10 @@ class TestFlight(unittest.TestCase):
         self.assertEqual((f.restarts, f.world.longest < 6_500_000), ([], True), f.world.longest)
 
     def test_wires_break(self):
-        """They break behind the satellite adapter, so all sensors are gone for good. Its answers are a sign of life: after ten cuts for
-        the sake of the GPS receiver the power stays on, and the messages go on."""
-        f = self.fly("wires-break", **dict.fromkeys(("position", "outside", "motion", "pulses"), ALL), pressure=(2000, 4500),
-                     message=(300, 1000))
-        self.assertEqual(len(f.wire_cuts), 10)
+        """They break behind the satellite adapter, so all sensors are gone for good. Its answers are a sign of life: only for the sake of
+        the GPS receiver the power is still cut, more and more rarely, and the messages go on."""
+        self.rare(self.fly("wires-break", **dict.fromkeys(("position", "outside", "motion", "pulses"), ALL), pressure=(2000, 4500),
+                           message=(300, 1000)))
 
     # Single sensors
 
@@ -272,12 +308,28 @@ class TestFlight(unittest.TestCase):
         self.fly("motion-silent", motion=(119, 127))
 
     def test_pressure_gone(self):
-        """The pressure sensor disappears: its field leaves the beacon, and no false one takes its place."""
+        """The pressure sensor disappears between two beacons: its field leaves them, and no false one takes its place."""
         self.fly("pressure-gone", pressure=(2000, 4500))
 
     def test_pressure_restarts(self):
-        """The pressure sensor alone loses its power for a moment: it is set up again."""
-        self.fly("pressure-restarts", pressure=(9.9, 60))
+        """The pressure sensor alone loses its power for a moment: it is set up again before the next beacon."""
+        self.fly("pressure-restarts")
+
+    def test_pressure_holds_the_wires(self):
+        """L2. It takes the clock wire low in the middle of its answer. What its library gives then can be anything, and is not used."""
+        self.cut(self.fly("pressure-holds", **{**self.WIRES, "motion": (60, 72)}), 1)
+        f = fly.Flight(False)                                                    # the same with its temperature, in place of a probe
+        f.at(0, f.chip, there=False)
+        f.truth.update(outside=fly.NEAR_VENT)
+        f.at(fly.MID + 5, f, grabs=(0x77, 0xFA))
+        f.run()
+        self.assertEqual((f.false(), len(f.wire_cuts)), ([], 1))
+
+    def test_pressure_misread(self):
+        """One byte of its calibration is refused as it is set up, which its library does not tell. That spoils one beacon and no more,
+        because it is set up again after each."""
+        f = self.fly("pressure-misread", false=1)
+        self.assertEqual([field for _, field in f.false()], ["pressure"])
 
     def test_pressure_sensor_gives_what_is_asked(self):
         """After a refused write the library goes on and reads one byte from the register that was named last."""
@@ -324,7 +376,7 @@ class TestFlight(unittest.TestCase):
         its own power is really off for half a second."""
         f = fly.Flight(False)
         fly.FAULTS["wires-slow"][1](f)
-        f.at(fly.MID + 30, f.fpga, hung=True)
+        f.at(min(fly.fly("wires-slow", False).wire_cuts) - 38, f.fpga, hung=True)    # a pass takes 6 s, and it asks for 30 s of silence
         f.run()
         self.assertTrue(f.fpga_cuts and all(0.49 < s < 11 for s in f.fpga_cuts.values()), f.fpga_cuts)
 
@@ -350,6 +402,21 @@ class TestFlight(unittest.TestCase):
         self.assertEqual(len(f.fpga_cuts), 10)
 
     # Satellite messages
+
+    def test_cut_during_a_message(self):
+        """The wires lose their power for the sake of the GPS receiver just as the modem reports a message as sent. The logger misses
+        that and sends another one, so this flight can cost one message more."""
+        usual = fly.fly("none", True)
+        sent = usual.messages[5][0]
+        answer = sent + fly.Modem().session_s                                                # when the modem answers
+        f = fly.Flight(True)
+        f.at(answer - 1 - 60, f.gps, silent=True)
+        f.run()
+        (cut, off), = f.wire_cuts.items()
+        self.assertAlmostEqual(f.messages[5][0], sent, delta=0.1)
+        self.assertTrue(cut < answer < cut + off, (answer - cut, off))
+        self.assertTrue(120 < f.messages[6][0] - sent < 200, f.messages[6][0] - sent)
+        self.assertTrue(len(usual.messages) <= len(f.messages) <= len(usual.messages) + 1, len(f.messages))
 
     def test_adapter_missing(self):
         """No message at all, and nothing else is lost."""

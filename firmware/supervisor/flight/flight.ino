@@ -124,7 +124,7 @@ void open_files() {
   motions.close();
   sd_ok = false;
   if (!sd.begin(SdSpiConfig(PIN_SD_CS, SHARED_SPI, SD_SCK_MHZ(12)))) return;
-  uint32_t sets = 0, step = 1;                 // sets of files on the card. In steps that double, then halve, 500 take 18 looks
+  uint32_t sets = 0, step = 1;                 // sets of files on the card. In steps that double, then halve, 500 take 17 looks
   while (step < 65536 && taken(sets + step - 1)) { sets += step; step *= 2; }
   while (step /= 2) if (taken(sets + step - 1)) sets += step;
   char name[12];
@@ -185,18 +185,25 @@ void gps_read(uint32_t now) {
   }
 }
 
+bool bme_measures() {                          // its library hides failed readings, and what it gives then can be anything
+  uint8_t mode;
+  return get_registers(0x77, 0xF4, &mode, 1) && (mode & 3) == 3;
+}
+
 void wires_read(uint32_t now) {
   wires_clear();
   gps_read(now);
   float outside;
   if (probe_poll(&probe, &outside)) supervisor_outside(&sup, outside, now);
-  uint8_t mode;                                // its library hides failed readings. 3 = it measures
-  if (bme_ok && (!get_registers(0x77, 0xF4, &mode, 1) || (mode & 3) != 3)) bme_ok = false;
-  if (!bme_ok) bme_ok = bme.beginI2C(qwiic);
-  if (!bme_ok) return;
-  float near_vent = bme.readTempC();           // it is rated only down to -40 C
-  if (!probe.found && near_vent >= -40) supervisor_outside(&sup, near_vent, now);
-  supervisor_pressure(&sup, bme.readFloatPressure(), now);
+  if (!bme_ok || !bme_measures()) {            // its first result takes 8 ms, so it is read in the next pass
+    bme_ok = bme.beginI2C(qwiic);
+    return;
+  }
+  float near_vent = bme.readTempC(), pressure = bme.readFloatPressure();
+  bme_ok = bme_measures();
+  if (!bme_ok) return;                         // it stopped as it was read
+  if (!probe.found && near_vent >= -40) supervisor_outside(&sup, near_vent, now);   // it is rated only down to -40 C
+  supervisor_pressure(&sup, pressure, now);
 }
 
 void setup() {
@@ -239,6 +246,7 @@ void loop() {
   if (wires_off && now - wires_off_at >= WIRES_OFF_MS) {
     digitalWrite(PIN_QWIIC_POWER, HIGH);
     delay(100);
+    qwiic.setClock(100000);                    // switches the chip's side of the wires off and on: a stuck transfer can keep it busy
     wires_clear();
     wires_off = bme_ok = false;                // everything on the wires is set up again
     motion_init(&motion, motion_write, motion_read, millis());
@@ -261,7 +269,7 @@ void loop() {
 
   uint8_t beacon[BEACON_SIZE], setup_message[GPS_SETUP_SIZE];
   supervisor_card(&sup, sd_ok);
-  int todo = supervisor_poll(&sup, now, beacon);
+  int todo = supervisor_poll(&sup, millis(), beacon);  // not `now`: with slow wires it is seconds old, and so would be the readings
   if (todo & SUPERVISOR_RESET_WIRES) {         // one stuck part can block all the others
     digitalWrite(PIN_QWIIC_POWER, LOW);        // without qwiic.end(): in core 2.2.1 the next transfer would crash
     wires_off = true;
@@ -281,6 +289,7 @@ void loop() {
     fpga_off = false;
   }
   if (todo & SUPERVISOR_BEACON) {
+    bme_ok = false;                            // set up again: a calibration word that was misread would spoil every reading
     Serial.write(beacon, sizeof beacon);
 #if SATELLITE
     memcpy(newest, beacon, sizeof newest);
