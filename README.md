@@ -40,7 +40,7 @@ python -m unittest test_ground
 - **Both boards on one shared pulse, in simulation:** same sequence and flags, intervals within 2 ticks of the true value. This also passes with the flight board's synthesised netlist.
 - **Flight board build:** 697 of 5,280 logic cells (13%). The tools estimate a top speed of 27 to 28 MHz over three placement seeds. It needs 12 MHz.
 - **Beacon:** the C and Python encoders give identical bytes for 2,002 test beacons.
-- **Flight supervisor logic:** reads the GPS and FPGA data, builds a beacon every 10 seconds and asks for an FPGA reset after 30 seconds of silence. Tested on a computer with damaged, missing, stale and out-of-range data.
+- **Flight supervisor logic:** reads the GPS and FPGA data, builds a beacon every 10 seconds and asks for an FPGA reset after 30 seconds of silence. Tested on a computer with damaged, missing, stale and out-of-range data, and through a simulated three-hour flight with a GPS power loss and a hung FPGA.
 - **Logger board program:** compiles for the OpenLog Artemis and uses 14% of its storage. It reads the GPS and BME280, saves beacons and FPGA packets to the card, and restarts itself or the FPGA if either hangs. It has not run on a board.
 - **Serial recorder:** tested on macOS with a pseudo-terminal, not with a real port. The Windows path is untested.
 

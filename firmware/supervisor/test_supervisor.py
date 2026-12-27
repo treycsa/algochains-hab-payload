@@ -1,6 +1,7 @@
 """Compile the supervisor logic and drive it from Python.   python test_supervisor.py [cc]"""
 import calendar
 import ctypes as C
+import datetime
 import math
 import pathlib
 import random
@@ -178,6 +179,53 @@ class Supervisor(unittest.TestCase):
         r.bytes("gps", ubx(5, 1, b"\x06\x8a"))
         self.assertEqual(asks(r, 100, nav_pvt(fix=0)), [])                # confirmed; no fix yet is fine
         self.assertEqual(asks(r, 45), [31, 36, 41])                       # silent: it lost its settings
+
+    def test_whole_flight(self):
+        """Three simulated hours, one step a second, with a GPS power loss and a hung FPGA."""
+        start, top, end = calendar.timegm((2027, 3, 1, 15, 0, 0)), 7200, 10_800
+        gps_off, fpga_hung = range(3000, 3120), 5000
+        low = 7200 * math.log(101_325 / 30_000)               # height where the sensor's range ends
+
+        def height(t):
+            return 32_000 * (t / top if t < top else (end - t) / (end - top))
+
+        r, gps_ready, fpga_alive, seq, beacons, resets = Rig(), False, True, 0, [], []
+        for t in range(end):
+            r.t = 1000 * t
+            if t in gps_off:
+                gps_ready = False
+            elif gps_ready:
+                when = datetime.datetime.fromtimestamp(start + t, datetime.timezone.utc).timetuple()[:6]
+                r.bytes("gps", nav_pvt(when, 0, t / 60_000, height(t)))
+            if t == fpga_hung:
+                fpga_alive = False
+            if fpga_alive:
+                r.bytes("fpga", encode(Record(0, seq, t, 12_000_000)))
+                seq += 1
+            r.set("outside", 15 - 6.5 * min(height(t), 11_000) / 1000)
+            r.set("pressure", 101_325 * math.exp(-height(t) / 7200))
+            todo = lib.supervisor_poll(r.s, C.c_uint32(r.t), r.out)
+            if todo & 1:
+                beacons.append((t, beacon.decode(r.out.raw)[0][0]))
+            if todo & 2:
+                resets.append(t)
+                fpga_alive, seq = True, 0
+            if todo & 4 and t not in gps_off:
+                gps_ready = True
+                r.bytes("gps", ubx(5, 1, b"\x06\x8a"))
+
+        self.assertEqual([(t, b.counter) for t, b in beacons], [(10 * i, i) for i in range(1080)])
+        self.assertEqual(resets, [fpga_hung - 1 + 30])
+        self.assertEqual(beacons[-1][1].fpga_seq, beacons[-1][0] - resets[0] - 1)
+        self.assertAlmostEqual(max(b.alt_cm for _, b in beacons) / 100, 32_000, delta=1)
+        for t, b in beacons[1:]:
+            fix = not gps_off.start + 30 <= t < gps_off.stop + 10
+            self.assertEqual(bool(b.valid & beacon.FIX), fix, t)
+            self.assertEqual(bool(b.valid & beacon.PRESSURE), min(height(t), height(max(0, t - 30))) < low, t)
+            self.assertTrue(b.valid & beacon.FPGA, t)
+            if fix and t not in gps_off:
+                self.assertAlmostEqual(b.alt_cm / 100, height(t), delta=1, msg=t)
+                self.assertEqual(b.time, start + t)
 
 
 if __name__ == "__main__":
