@@ -15,6 +15,7 @@ Payload and ground station code for an FPGA balloon flight to about 100,000 ft. 
 | `firmware/timestamp/` | Timestamp and packet core, with its simulation |
 | `firmware/boards/` | Top level and pins for each board |
 | `firmware/supervisor/` | Flight supervisor logic and radio beacon in C, for the logger board |
+| `analysis/` | Mass, lift, climb, burst and landing budget, with its tests |
 | `ground/` | Packet and beacon decoders, serial recorder, statistics, dashboard |
 
 Both boards run the same core with the same parameters at a nominal 12 MHz. Their tick counts will still differ, because each has its own crystal and start time. Compare clock error in parts per million, not raw packets.
@@ -44,6 +45,7 @@ python -m unittest test_ground
 - **Real balloon flights:** `firmware/supervisor/replay.py` runs a public weather balloon record through the flight logic. In two flights to 31 and 33 km, every beacon after the first carried the right position and altitude. Data from [SondeHub](https://sondehub.org).
 - **Logger board program:** compiles for the OpenLog Artemis and uses 14% of its storage. It reads the GPS and BME280, saves beacons and FPGA packets to the card, and restarts itself or the FPGA if either hangs. It has not run on a board.
 - **Serial recorder:** tested on macOS with a pseudo-terminal, not with a real port. The Windows path is untested.
+- **Flight budget:** the climb and burst model was compared with 23 past flights by other groups. See `docs/FLIGHT_BUDGET.md`.
 
 ## Not done
 

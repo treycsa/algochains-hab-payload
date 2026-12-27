@@ -1,0 +1,37 @@
+mission,balloon,payload_g,neck_lift_g,gas,burst_m,ascent_m_s,note
+Atlas2,Hwoyee 1000,1200,2500,,32300,4.63,burst estimated from data below 60000 ft
+XABEN12,Totex 1000,650,1900,,30318,5.04,
+HABE1,Hwoyee 1000,900,1700,,35824,3.62,
+MONDO4,Hwoyee 1600,1710,2700,,39482,4.60,
+CLOUD2,Hwoyee 1000,800,1600,,36250,3.54,neck lift probably affected by wind
+HORUS16,Hwoyee 2000,140,390,,38806,2.13,long float
+MONDO5,Hwoyee 2000,820,1700,,39854,4.60,
+BUZZ1,Hwoyee 1600,100,1200,,34695,5.30,
+BUZZ2,Hwoyee 1600,175,1200,,40986,5.4,neck lift approximate
+BUZZ4,Hwoyee 1600,65,1200,hydrogen,27638,5.4,
+AVA/CLOUD4,Hwoyee 1600,1500,3200,hydrogen,38257,6.1,overfilled past neutral
+BUZZ6,Hwoyee 1600,50,850,,43639,4.4,floated for 1.5 hours
+ANU2,Hwoyee 1600,735,1660,hydrogen,42545,5.0,
+BUZZ7,Hwoyee 1600,70,1050,hydrogen,29391,4.8,
+PAVA,Hwoyee 1600,65,860,hydrogen,43337,4.5,
+PIE/UAVA/BUZZ,Hwoyee 1200,1000,2300,hydrogen,39994,6.5,overfilled past neutral
+HYPERION-1,Hwoyee 1600,600,2200,helium,37538,6,neck lift approximate
+TINYv1,Kaymont 1200,600,1500,helium,32262,6.1,
+CLOUD6/BEAR1,Hwoyee 1200,800,2100,hydrogen,38549,5,
+CLOUD7,Hwoyee 1600,165,1240,hydrogen,40570,4.5,
+STS-1,Hwoyee 1600,1500,3223,helium,39104,6,ascent approximate
+PAVA/QAVA,Hwoyee 1600,50,860,hydrogen,37666,5.5,
+LOHAN,Hwoyee 1000,1900,5000,hydrogen,27378,6.5,
+HYPERION-2/HABANERO,Hwoyee 1200,750,2000,helium,35540,6,
+AVA 2013-04-13,Hwoyee 1600,180,250,hydrogen,39000,1.5,deliberate float
+LAASE-1,Hwoyee 1000,950,2100,hydrogen,35408,5.8,
+UGGY-1,Hwoyee 1200,900,2025,helium,33648,5.0,ascent approximate
+XABEN11,Hwoyee 500,1200,2100,,24943,4.28,
+XABEN14,Totex 350,1550,3000,,20569,4.56,
+XABEN15,Totex 800,200,1200,,33206,5.47,
+XABEN16,Hwoyee 800,200,1200,,39595,5.27,
+5thSCOUT/BUZZ,Hwoyee 800,800,2300,helium,35504,5.53,
+MRSTED/BUZZ11,Hwoyee 800,800,3500,hydrogen,29527,7.0,
+PIE3/BUZZ12,Hwoyee 800,800,2000,helium,30431,5.6,
+Nova 21,Totex 800,1750,2600,,27200,5,
+NSE1,Hwoyee 300,450,1200,helium,27000,4.3,neck lift approximate
