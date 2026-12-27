@@ -11,7 +11,7 @@ Payload and ground station code for an FPGA balloon flight to about 100,000 ft. 
 
 | Folder | Contents |
 |---|---|
-| `docs/` | Mission plan, design blueprints, priced parts list, flight budget, power and heating paper study, radio paper study, cut-down and Part 101 paper study, link budget, wind drift study, failure modes table, iCEBreaker port note |
+| `docs/` | Mission plan, design blueprints, priced parts list, flight budget, power and heating paper study, radio paper study, cut-down and Part 101 paper study, link budget, wind drift study, failure modes table, requirements matched to tests, iCEBreaker port note |
 | `firmware/timestamp/` | Timestamp and packet core, with its simulation |
 | `firmware/boards/` | Top level and pins for each board. The flight board is the iCEBreaker |
 | `firmware/supervisor/` | Flight supervisor logic and radio beacon in C, for the logger board |
@@ -69,5 +69,6 @@ python dashboard.py --demo      # made-up data, marked as simulated
 - The satellite messages are left out of the logger board program unless it is built with `--satellite`. The serial adapter it needs has not been chosen. The LoRa code is not in the flight program, because no radio module has been chosen or cleared.
 - The battery reading needs two resistors (100 kohm and 10 kohm) that are not on the parts list, and the chip temperature is only a rough stand-in for a board temperature probe. Neither has been checked on a board.
 - What could fail, how we would see it and what guards against it today: `docs/FAILURE_MODES.md`.
+- Which test shows that each mission requirement is met, and which requirements have none: `docs/REQUIREMENTS_TRACE.md`.
 - The ground radio receiver has never run on a Raspberry Pi or with a real radio, and its signal strength readings have not been checked against a known signal.
 - The design still has open problems: BME280 pressure range, cut-downs chosen on paper only, a light radar reflector that exists only on paper, burst latex mass unknown, battery heating that does not close on paper, the 5 V supply, too few pins on the logger board, colder air than assumed, long drift in winter, and a 400 km radio link that is unproven. See section 8 of the design blueprints, `docs/POWER_HEATING_BUDGET.md`, `docs/LINK_BUDGET.md`, `docs/DRIFT_STUDY.md` and `docs/CUTDOWN_PART101_STUDY.md`. `docs/RADIO_LINK_BUDGET.md` points at the current link budget.
