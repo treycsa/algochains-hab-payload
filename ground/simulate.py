@@ -24,7 +24,7 @@ def capture(seconds: int, drift, loss=0.0, outages=(), corrupt=0.0, seed=1) -> b
         ticks += HZ * (1 + drift(t) / 1e6)
         if any(a <= t < b for a, b in outages):
             quiet += 1
-            if quiet % 1.5 < 1:                       # the core's 1.5 s timeout
+            if quiet % 1.501 < 1:                     # the core's 1.501 s timeout
                 send(NO_PPS | NO_INTERVAL, ticks, 0)
             continue
         quiet = 0.0

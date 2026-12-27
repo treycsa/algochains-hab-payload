@@ -17,7 +17,7 @@ module top_nexys (input wire CLK100MHZ, input wire CPU_RESETN, input wire PPS,
     always @(posedge clk12 or negedge ready)
         if (!ready) rst_sync <= 2'b11; else rst_sync <= {rst_sync[0], 1'b0};
 
-    timestamp_core #(.CLKS_PER_BIT(104), .TIMEOUT_TICKS(32'd18_000_000)) core (
+    timestamp_core #(.CLKS_PER_BIT(104), .TIMEOUT_TICKS(32'd18_012_000)) core (
         .clk(clk12), .rst(rst_sync[1]), .pps(PPS), .uart_tx(UART_RXD_OUT));
     assign LED0 = ~UART_RXD_OUT;
 endmodule
