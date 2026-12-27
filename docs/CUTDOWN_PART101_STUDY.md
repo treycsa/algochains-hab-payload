@@ -2,7 +2,7 @@
 
 Paper study, 2026-12-26. Nothing here has been bought, weighed, cooled, cut, or flown. No vendor was contacted. Nothing transmitted.
 
-This study sits on the open paper design in pull request 2. It does not choose parts, and it does not authorize a later buy. Purchases stay ZERO until funded.
+This study sits on the paper design from pull request 2, now on main with pull request 5. It does not choose parts, and it does not authorize a later buy. Purchases stay ZERO until funded.
 
 Labels: **[measured]** is a reading on this hardware. **[typical]** is a published characteristic. **[estimated]** is a planning figure. **unknown** means the public page did not state it, or it has not been chosen or measured. No row is **[measured]** on this hardware.
 
@@ -24,7 +24,7 @@ The same paragraph says the operator shall activate the devices in (a)(1) and (a
 
 Payload cut-down and envelope termination are separate items. Cutting the payload away does not, by itself, end the flight of the envelope. A released latex balloon can keep climbing until it bursts. The HAB Bounder user guide, revision 8, says that after the line is cut the balloon rapidly ascends until it bursts. [typical maker statement]
 
-The design cold case on pull request 2 is −80 °C. That figure is the paper cold case, not a measured box temperature.
+The design cold case on the paper design from pull request 2, now on main, is −80 °C. That figure is the paper cold case, not a measured box temperature.
 
 ## 2. Current paper bookkeeping
 
@@ -58,7 +58,8 @@ Sources: product page https://loonatec.com/product/balloon-cut-down-system/, sho
 | Mass, with 2× L91 batteries | 70 g | [typical] product page |
 | Mass, with 2× L91 batteries and foam enclosure | 85 g | [typical] product page |
 | Operating temperature | −80 °C to 60 °C | [typical] user guide. Not a measurement of a unit we hold |
-| Heater set-point | recommend −20 °C with L91 batteries | [typical] user guide |
+| Heater set-point, L91 recommendation | recommend −20 °C with L91 batteries | [typical] user guide |
+| Heater set-point, operating-spec table | −10 °C typical (−60 °C min, 60 °C max) | [typical] user guide operating-spec table. Distinct from the L91 recommendation of −20 °C |
 | Time at cold with heater active | 6 h min, 10 h typical, 18 h max | [typical] user guide |
 | Suspended payload mass | 0 to 5.5 kg | [typical] user guide |
 | Stock | page variation data marked both options in stock | as shown on the product page. Not a warehouse count |
@@ -148,8 +149,8 @@ No pair of methods is chosen.
 | Candidate | What the public page says | Why it is not closed |
 |---|---|---|
 | Latex burst | Scientific Sales HAB-1500 page: burst 105,000–115,000 ft with a 4 lb payload. Material: natural latex. https://scientificsales.com/products/1500g-weather-balloon-natural-latex-8245 | [typical] retailer range, and our full load is heavier than 4 lb. The rule text does not name burst. Burst is not an action the operator activates. A slow leak or a floater can miss the planned burst. Whether burst counts as one method is unconfirmed |
-| HAB Venter, bottom-mount | Maker says a terminate command fires primary and backup burn-wires, then opens the valve. User guide revision 5: operating temperature −60 °C to 60 °C. Bottom-mount mass without v-clamp, batteries, or insert: 190 g typical. Four L92 batteries: 30 g typical. V-clamp: 20 g typical. 3 cm insert: 45 g typical. After termination about 240 g stays on the parachute apex. https://loonatec.com/product/hab-venter/ and https://loonatec.com/blog/wp-content/uploads/2026/07/HAB-Venter-User-Guide-v5.pdf | Price unknown. Shop listing says “Read more”. Published cold floor −60 °C does not cover the −80 °C design case. The maker describes primary and backup on one housing. Whether that pair is two independent methods under the rule is unconfirmed. BLE and LoRa are present. This study does not authorize transmitting. After release, about 240 g [typical] would stay on the train. That mass is not in the 2.383 kg load |
-| HAB Venter, top-mount | Maker says a dual-neck top mount can vent all lift gas, and that this mount cannot release the balloon. A separate cutter is required for release | Dual-neck balloon price and stock unknown. Top-mount mass without batteries: 130 g typical. [typical] user guide. Not chosen |
+| HAB Venter, bottom-mount | Maker says a terminate command fires primary and backup burn-wires, then opens the valve. User guide revision 5: operating temperature −60 °C to 60 °C. Bottom-mount mass without v-clamp, batteries, or insert: 190 g [typical]. Four L92 batteries: 30 g [typical]. V-clamp: 20 g [typical]. 3 cm insert: 45 g [typical]. After termination about 240 g [typical] stays on the parachute apex. https://loonatec.com/product/hab-venter/ and https://loonatec.com/blog/wp-content/uploads/2026/07/HAB-Venter-User-Guide-v5.pdf | Price unknown. Shop listing says “Read more”. Published cold floor −60 °C does not cover the −80 °C design case. The maker describes primary and backup on one housing. Whether that pair is two independent methods under the rule is unconfirmed. BLE and LoRa are present. This study does not authorize transmitting. After release, about 240 g [typical] would stay on the train. That mass is not in the 2.383 kg load |
+| HAB Venter, top-mount | Maker says a dual-neck top mount can vent all lift gas, and that this mount cannot release the balloon. A separate cutter is required for release | Dual-neck balloon price and stock unknown. Top-mount mass without batteries: 130 g [typical] user guide. Not chosen |
 | Payload cut-down alone | Separates the payload. The Bounder guide says the freed balloon then climbs until burst | This ends the payload’s attachment. It does not, by itself, show that the envelope flight has ended. It does not replace the second envelope method |
 
 Two payload cut-downs can satisfy 101.35(a)(1) and still leave 101.35(a)(2) open. Envelope termination stays open until two independent methods are chosen, and until the operator can activate them.
@@ -166,11 +167,11 @@ No reflector is chosen. The 2.383 kg design load does not include one.
 
 | Candidate | Mass | Price | Stock | Radar claim |
 |---|---|---|---|---|
-| Aerostratospheric foam-core corner, xPrototypes | 87 g, and a compact 84 g | not for sale | not for sale | Publisher says the units were designed around 200–2700 MHz. Specifications are preliminary. No measurement from this project. https://midwestsds.com/how-a-corner-reflector-helps-radar-see-a-balloon.html |
-| Printables 254 mm printed frame | printed parts about 153 g, slicer estimate. Ready to fly roughly 180–230 g | the listing is a free file, not a finished part. Filament and foil price unknown | not a finished-part stock | Publisher says the figures are theoretical, not measured, and not certified. The published table starts at 2.8 GHz. Return at 200 MHz is unknown. Listing: https://www.printables.com/model/1930892-octahedral-radar-reflector-for-hab-flight-lines-25 |
-| Plastimo octahedral reflector, 3 m², part 27015 | 450 g | $24.90 on Nootica | Nootica page said “In stock” | Marine part. Page states a 3 m² reflection surface. It does not state an echo from 200 MHz to 2700 MHz on a balloon. Cold, wind, and hang on this train are unmeasured. https://www.nootica.com/radar-reflector-plastimo-octahedron-type.html |
+| Aerostratospheric foam-core corner, xPrototypes | 87 g [typical], and a compact 84 g [typical] | not for sale | not for sale | Publisher says the units were designed around 200–2700 MHz. Specifications are preliminary. No measurement from this project. https://midwestsds.com/how-a-corner-reflector-helps-radar-see-a-balloon.html |
+| Printables 254 mm printed frame | printed parts about 153 g [typical] slicer estimate. Ready to fly roughly 180–230 g [typical] | the listing is a free file, not a finished part. Filament and foil price unknown | not a finished-part stock | Publisher says the figures are theoretical, not measured, and not certified. The published table starts at 2.8 GHz. Return at 200 MHz is unknown. Listing: https://www.printables.com/model/1930892-octahedral-radar-reflector-for-hab-flight-lines-25 |
+| Plastimo octahedral reflector, 3 m², part 27015 | 450 g [typical] | $24.90 on Nootica | Nootica page said “In stock” | Marine part. Page states a 3 m² reflection surface. It does not state an echo from 200 MHz to 2700 MHz on a balloon. Cold, wind, and hang on this train are unmeasured. https://www.nootica.com/radar-reflector-plastimo-octahedron-type.html |
 
-A 450 g reflector would raise the design load from 2.383 kg to 2.833 kg [estimated arithmetic]. A 180–230 g reflector would raise it to about 2.563–2.613 kg [estimated arithmetic]. Neither case has been put back through the flight budget. Lift, climb, and landing with a reflector are unknown.
+A 450 g [typical] reflector would raise the design load from 2.383 kg to 2.833 kg [estimated arithmetic]. A 180–230 g [typical] reflector would raise it to about 2.563–2.613 kg [estimated arithmetic]. Neither case has been put back through the flight budget. Lift, climb, and landing with a reflector are unknown.
 
 ## 6. Later buy
 
@@ -180,9 +181,9 @@ A later buy of cut-downs, envelope-termination hardware, or a radar reflector st
 - No cut-down pair, envelope method, or reflector has been chosen.
 - HAB Cutter price, HAB Venter price, Leeman PCB price, battery prices, and line prices are unknown.
 - Several stocks are unconfirmed, including the balloon page that showed both in-stock and unavailable.
-- Cold behaviour is unmeasured. Two published candidates do not cover −80 °C.
+- Cold behaviour is unmeasured. HAB Cutter and HAB Venter do not cover −80 °C. SkyGuard and the Leeman PCB have no published temperature, so they remain unknown rather than rated short of −80 °C.
 - Part 101 applicability is unconfirmed.
-- Pull request 2 is unmerged. The flight budget still carries estimated cut-down masses and no reflector mass.
+- Pull requests 2 and 5 are merged onto main. The flight budget still carries estimated cut-down masses and no reflector mass.
 - Radio command paths on some candidates are uncleared. Nothing in this study transmits.
 
 ## 7. Still unknown

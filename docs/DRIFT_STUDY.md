@@ -3,16 +3,18 @@
 As of Dec 26, 2026. This is a simulation with past winds. Nothing here has flown.
 
 The question is whether the no-launch limit in Gate G1 should stay at 400 km forecast drift or drop to 200 km.
-**The study supports 200 km for a flight between May and September.** The limit itself is not changed here.
+**The earlier 4.4 m/s distance run supports 200 km for a flight between May and September.** That support is not a 4.5 m/s result. The limit itself is not changed here.
 
-- None of the 1,440 flights in the normal case went past 400 km, in any month. The longest went 315 km. A 400 km limit would have stopped none of them.
-- From May to September, 3 of 600 went past 200 km. In the other months, 83 of 840 did.
-- From the best area, A, no May to September flight went past 200 km in the normal case. The longest went 182 km.
+The distances in the bullets and in the table below are the earlier run at 4.4 m/s landing at 1,500 m. The script now uses 4.5 m/s, which matches the reviewed two-cut-down paper landing. The launch list is not in this public repository, and the wind cache is not here, so those distances were not recomputed at 4.5 m/s. Do not read them as a 4.5 m/s result.
+
+- Earlier 4.4 m/s run: none of the 1,440 flights in the normal case went past 400 km, in any month. The longest went 315 km. A 400 km limit would have stopped none of them.
+- Earlier 4.4 m/s run: from May to September, 3 of 600 went past 200 km. In the other months, 83 of 840 did.
+- Earlier 4.4 m/s run: from the best area, A, no May to September flight went past 200 km in the normal case. The longest went 182 km.
 
 ## Results
 
 "Normal" is the reviewed two-cut-down design: burst at 32 km and land at 4.5 m/s at 1,500 m [estimated], about 2.6 hours in all. "High and slow" bursts at 33.5 km and lands at 3.5 m/s, about 2.9 hours.
-Distances are straight lines from launch to landing, in km. The published table below is the earlier run at 4.4 m/s, which matched the one-cut-down full-bay row. The launch list is not in this public repository, and the wind cache is not here, so the distances were not recomputed at 4.5 m/s. A faster landing shortens the fall by about 1 minute, so those distances are not restated as a 4.5 m/s result.
+Distances are straight lines from launch to landing, in km. **The published table below is the earlier run at 4.4 m/s, which matched the one-cut-down full-bay row. It is not a 4.5 m/s result.** The launch list is not in this public repository, and the wind cache is not here, so the distances were not recomputed at 4.5 m/s. A faster landing shortens the fall by about 1 minute.
 
 | Area | Months | Flights | Normal: median | Normal: 90th percentile | Normal: longest | Normal: over 200 km | High and slow: 90th percentile | High and slow: longest | High and slow: over 200 km |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
