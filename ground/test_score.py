@@ -1578,6 +1578,17 @@ class Disorder(unittest.TestCase):
         out = score.Flight.samples(types.SimpleNamespace(files=[(names, beats + later_, "F00000.BIN")], notes=[]))
         self.assertEqual(sorted(out), [T0 + t for t in range(160, 230)])
 
+    def test_fpga_start_that_only_its_numbers_show(self):
+        """It counts 51 pulses. 1000 s after its first start it starts again, counts heartbeats, and the first 40 of them are missing. So
+        its clock is further on than before, but its numbers are not."""
+        first = [packets.Record(0, n, n * sim.HZ, sim.HZ) for n in range(51)]
+        beats = [packets.Record(packets.NO_PPS, n, round(1.5 * n * sim.HZ), 0) for n in range(40, 60)]
+        later_ = [packets.Record(0, n, (n + 30) * sim.HZ, sim.HZ) for n in range(60, 120)]
+        names = [score.Made(T0 + t, beacon.Beacon(beacon.FPGA, t // 10, fpga_flags=r.flags, fpga_seq=r.seq, fpga_interval=r.interval))
+                 for t, r in ((0, first[0]), (50, first[50]), (1060, beats[0]), (1149, later_[59]))]
+        out = score.Flight.samples(types.SimpleNamespace(files=[(names, first + beats + later_, "F00000.BIN")], notes=[]))
+        self.assertEqual(sorted(out), [T0 + t for t in (*range(51), *range(1090, 1150))])
+
     def test_two_stations(self):
         """Together they hear everything, and what both hear counts once. A car without a place adds nothing to the distance."""
         def both(f):
@@ -1879,9 +1890,23 @@ class Window(unittest.TestCase):
             self.assertEqual((line(s, ALONE).value, line(s, ALONE).state), ("2 in 10.0 min", FAIL), ahead)
             self.assertIn(note + "Its times go by the other log from the same place.", s.flight.notes)
         place = None                                                     # a car, for example: 420 s behind like the station, but who knows
-        s = judge(flight(split))
-        self.assertEqual(line(s, ALONE).value, "1 in 3.0 min")
-        self.assertIn(note + "Its times are used as they are.", s.flight.notes)
+        for more in (), (lambda f: setattr(f.stations[0], "place", None),):
+            s = judge(flight(split, *more))
+            self.assertEqual(line(s, ALONE).value, "1 in 3.0 min")
+            self.assertIn(note + "Its times are used as they are.", s.flight.notes)
+        ahead, place = 0, Station().place                                # the clock was set before the launch: the time next to it counts
+        for wrong in 420, -420:
+            s = judge(flight(split), edit=clock(lambda t: wrong * (t < -400)))
+            self.assertEqual(line(s, ALONE).value, "2 in 10.0 min", wrong)
+
+    def test_first_log_without_a_beacon(self):
+        """That computer wrote the flight record, too, so the clock by the other log from the same place counts for the release."""
+        def deaf_one(f):
+            a, b = Station(), f.stations[0]
+            a.rows, a.heard, a.clock, b.clock = [(-700, "start", b""), (LAST + 50, "stop", b"")], set(), ahead, ahead
+            f.stations.insert(0, a)
+        for ahead in 0, 420, -420:
+            self.assertAlmostEqual(judge(flight(deaf_one)).flight.zero, T0, delta=2, msg=ahead)          # a beacon needs 1.25 s to arrive
 
     def test_clock_of_the_station_is_behind(self):
         """Then it dates what comes over the web too early. The receive log shows by how much."""
