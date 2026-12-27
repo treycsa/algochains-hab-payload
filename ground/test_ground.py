@@ -1,5 +1,6 @@
 """python -m unittest test_ground   (from this folder)"""
 import json
+import os
 import pathlib
 import tempfile
 import threading
@@ -7,10 +8,14 @@ import unittest
 import urllib.request
 from http.server import ThreadingHTTPServer
 
+import beacon
+import simulate
+from beacon import Beacon
 from dashboard import Source, make_server
 from packets import NO_INTERVAL, NO_PPS, Record, decode, encode
 from simulate import capture, demo
-from stats import HZ, summarise
+from record import open_port, record
+from stats import HZ, summarise, summarise_beacons
 
 
 def stream(*records):
@@ -49,6 +54,48 @@ class Ground(unittest.TestCase):
 
     def test_empty(self):
         self.assertIsNone(summarise(b"")["delivery_pct"])
+
+    def test_beacon_survives_the_trip_and_one_flipped_bit_does_not(self):
+        b = Beacon(63, 9, 1_800_000_000, -1, -(2**31), 3_200_000, -5650, -800, 1200, 6100, 0, 77, HZ)
+        raw = beacon.encode(b)
+        self.assertEqual((len(raw), beacon.decode(b"zz" + raw + raw[:20])), (beacon.SIZE, ([b], 2)))
+        for i in range(8 * len(raw)):
+            bad = bytearray(raw)
+            bad[i // 8] ^= 1 << i % 8
+            self.assertEqual(beacon.decode(bytes(bad))[0], [])
+
+    def test_beacon_figures(self):
+        both = beacon.FPGA | beacon.BOARD
+        raw = b"".join(map(beacon.encode, (
+            Beacon(beacon.FIX | both, 0, 100, alt_cm=5000, board_cc=-1250, fpga_interval=HZ + 24),
+            Beacon(beacon.FIX, 3, 130, alt_cm=9000), Beacon(0, 4), Beacon(beacon.FIX, 0, 150, alt_cm=7000))))
+        s = summarise_beacons(raw)
+        self.assertEqual((s["lost"], s["restarts"], s["longest_gap_s"], s["peak_m"]), (2, 1, 30, 90))
+        self.assertEqual(s["drift"], [[-12.5, 2.0]])
+        self.assertAlmostEqual(s["delivery_pct"], 400 / 6)
+        self.assertEqual(set(s["last"]), {"position", "altitude_m"})   # nothing invented
+
+    def test_demo_beacons(self):
+        s = summarise_beacons(simulate.beacons(3 * 3600))
+        self.assertGreater(s["peak_m"], 30000)
+        self.assertGreaterEqual(s["longest_gap_s"], 180)
+
+    @unittest.skipIf(os.name == "nt", "needs a pseudo-terminal")
+    def test_record_from_a_serial_line(self):
+        import pty
+        master, slave = pty.openpty()
+        read = open_port(os.ttyname(slave))
+        want = capture(200, lambda t: 1)            # holds every byte value a terminal could mangle
+        with tempfile.TemporaryDirectory() as d:
+            path = pathlib.Path(d, "x.bin")
+            threading.Thread(target=record, args=(read, path), daemon=True).start()
+            for i in range(0, len(want), 256):
+                os.write(master, want[i : i + 256])
+            for _ in range(100):
+                if path.exists() and path.stat().st_size >= len(want):
+                    break
+                threading.Event().wait(0.05)
+            self.assertEqual(path.read_bytes(), want)
 
     def test_port_in_use_is_refused(self):
         with ThreadingHTTPServer(("127.0.0.1", 0), None) as other:

@@ -2,6 +2,7 @@
 import math
 import random
 
+import beacon
 from packets import NO_INTERVAL, NO_PPS, Record, encode
 from stats import HZ
 
@@ -29,6 +30,25 @@ def capture(seconds: int, drift, loss=0.0, outages=(), corrupt=0.0, seed=1) -> b
         quiet = 0.0
         send(NO_INTERVAL if last is None else 0, ticks, 0 if last is None else int(ticks) - int(last))
         last = ticks
+    return bytes(out)
+
+
+def beacons(seconds: int, loss=0.05, blackout=(9000, 9180), seed=3) -> bytes:
+    """An invented climb to 32 km and fall, over an invented place at 0 N 0 E."""
+    rng, out, peak = random.Random(seed), bytearray(), seconds * 0.7
+    for n, t in enumerate(range(0, seconds, 10)):
+        alt = 32000 * t / peak if t < peak else 32000 * ((seconds - t) / (seconds - peak)) ** 1.6
+        outside = 15 - 6.5 * alt / 1000 if alt < 11000 else -56.5 + max(0, alt - 20000) / 1000
+        board = 20 - 28 * math.sin(math.pi * t / seconds)
+        interval = round(HZ * (1 + (4 + 0.012 * (board - 25) * abs(board - 25) / 10) / 1e6))
+        pressure = round(101325 * math.exp(-alt / 7200))
+        b = beacon.Beacon(beacon.FIX | beacon.OUTSIDE | beacon.BOARD | beacon.BATTERY | beacon.FPGA
+                          | (beacon.PRESSURE if pressure >= 30000 else 0),
+                          n, 1_800_000_000 + t, t * 300, t * 900, int(alt * 100), int(outside * 100),
+                          int(board * 100), pressure if pressure >= 30000 else 0, int(6300 - 0.05 * t),
+                          0, t, interval)
+        if rng.random() >= loss and not blackout[0] <= t < blackout[1]:
+            out.extend(beacon.encode(b))
     return bytes(out)
 
 

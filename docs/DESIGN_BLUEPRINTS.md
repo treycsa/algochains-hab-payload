@@ -437,5 +437,6 @@ Photoreal style block applies to all five: *shot on a full-frame camera, natural
 2. **T5 parachute verification** — published chute points bracket our mass; descent rate is *measured* at T5, not interpolated (§1.1).
 3. **Experiment-bay energy agreement** wording (§3.3) must match the published bay terms before the first bay is flown.
 4. **All [estimated] masses and currents** are replaced with [measured] values at B6/B7 and this package is re-issued as v2 before flight.
+5. **Pressure sensor range** — Bosch specifies the BME280 for 300–1100 hPa and −40 to 85 °C. 300 hPa is only about 9 km up, so it cannot give valid pressure at 30–35 km, and outside air can be colder than its limit. Altitude must come from GPS. Choose a low-pressure sensor and a colder-rated outside temperature probe before ordering, or drop those two measurements above 9 km.
 
 *End of design v1. Companion documents: MISSION_PLAN.md (phases, gates, tests) · PARTS_LIST.md (priced parts, $2,131.68).*

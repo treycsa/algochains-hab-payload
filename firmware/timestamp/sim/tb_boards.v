@@ -25,8 +25,11 @@ module uart_probe #(parameter [7:0] NAME = "?") (input wire rx);
     localparam real BIT = 1.0e9 / 115200;
     reg [7:0] b; integer i;
     always begin
-        @(negedge rx) #(BIT * 1.5);
-        for (i = 0; i < 8; i = i + 1) begin b[i] = rx; #(BIT); end
-        $fdisplay(tb_boards.log, "%c %02x %b", NAME, b, rx);
+        @(negedge rx) #(BIT / 2);
+        if (rx === 1'b0) begin        // as a real receiver: a glitch is no start bit
+            #(BIT);
+            for (i = 0; i < 8; i = i + 1) begin b[i] = rx; #(BIT); end
+            $fdisplay(tb_boards.log, "%c %02x %b", NAME, b, rx);
+        end
     end
 endmodule

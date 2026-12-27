@@ -7,7 +7,8 @@ from __future__ import annotations
 import csv
 import sys
 
-from packets import NO_INTERVAL, NO_PPS, SATURATED, decode
+import beacon
+from packets import NO_INTERVAL, NO_PPS, SATURATED, Record, decode
 
 HZ = 12_000_000        # both boards count at a nominal 12 MHz
 MAX_PPM = 500          # further off than any working crystal: not a clock reading
@@ -61,6 +62,45 @@ def summarise(data: bytes, points: int = 400) -> dict:
         for i in range(0, len(timed), size):
             part = timed[i : i + size]
             out["series"].append([round(sum(p[k] for p in part) / len(part), 4) for k in (0, 1)])
+    return out
+
+
+def summarise_beacons(data: bytes, points: int = 400) -> dict:
+    """Radio link figures and the flight's state. Loss comes from the beacon counter."""
+    beacons, bad_bytes = beacon.decode(data)
+    out = {"received": len(beacons), "bad_bytes": bad_bytes, "lost": 0, "restarts": 0,
+           "longest_gap_s": 0, "elapsed_s": 0, "delivery_pct": None, "peak_m": None,
+           "last": {}, "altitude": [], "drift": []}
+    start = previous = fixed = None
+    for b in beacons:
+        if previous:
+            if b.counter > previous.counter:
+                out["lost"] += b.counter - previous.counter - 1
+            else:
+                out["restarts"] += 1
+        previous = b
+        if b.valid & beacon.FIX:
+            start = b.time if start is None else start
+            if fixed is not None:
+                out["longest_gap_s"] = max(out["longest_gap_s"], b.time - fixed)
+            fixed, out["elapsed_s"] = b.time, b.time - start
+            out["altitude"].append([b.time - start, b.alt_cm / 100])
+        if b.valid & beacon.FPGA and b.valid & beacon.BOARD:
+            error = ppm(Record(b.fpga_flags, b.fpga_seq, 0, b.fpga_interval))
+            if error is not None:
+                out["drift"].append([b.board_cc / 100, round(error, 3)])
+    if beacons:
+        out["delivery_pct"] = 100 * len(beacons) / (len(beacons) + out["lost"])
+        for bit, name, value in (
+                (beacon.FIX, "position", [b.lat_e7 / 1e7, b.lon_e7 / 1e7]), (beacon.FIX, "altitude_m", b.alt_cm / 100),
+                (beacon.OUTSIDE, "outside_c", b.outside_cc / 100), (beacon.BOARD, "board_c", b.board_cc / 100),
+                (beacon.PRESSURE, "pressure_hpa", b.pressure_pa / 100), (beacon.BATTERY, "battery_v", b.battery_mv / 1000)):
+            if b.valid & bit:
+                out["last"][name] = value
+    if out["altitude"]:
+        out["peak_m"] = max(a for _, a in out["altitude"])
+    for name in ("altitude", "drift"):
+        out[name] = out[name][:: max(1, -(-len(out[name]) // points))]
     return out
 
 

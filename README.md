@@ -14,7 +14,8 @@ Payload and ground station code for an FPGA balloon flight to about 100,000 ft. 
 | `docs/` | Mission plan, design blueprints and priced parts list |
 | `firmware/timestamp/` | Timestamp and packet core, with its simulation |
 | `firmware/boards/` | Top level and pins for each board |
-| `ground/` | Packet decoder, link and clock statistics, dashboard |
+| `firmware/supervisor/` | Radio beacon encoder in C, for the logger board |
+| `ground/` | Packet and beacon decoders, serial recorder, statistics, dashboard |
 
 Both boards run the same core with the same parameters at a nominal 12 MHz. Their tick counts will still differ, because each has its own crystal and start time. Compare clock error in parts per million, not raw packets.
 
@@ -28,16 +29,22 @@ python dashboard.py --demo      # made-up data, marked as simulated
 python -m unittest test_ground
 ```
 
-`firmware/timestamp/sim/run_sim.ps1` runs the simulations. It needs Windows and AMD Vivado.
+- `firmware/boards/icebreaker/build.sh` builds the flight board's bitstream. It needs yosys, nextpnr-ice40 and icestorm.
+- `firmware/timestamp/sim/run_sim.ps1` runs the simulations. It needs Windows and AMD Vivado.
+- `firmware/supervisor/test_beacon.py` checks the C beacon encoder against the Python one. It needs a C compiler.
 
-## Tested so far, in simulation
+## Tested so far
 
-- Core: 12 of 12 packets match an independent model. The cases are drift, dropped records, a lost GPS signal and an interval too long for its field.
-- Both board tops on one shared pulse: same sequence and flags, intervals within 2 ticks of the true value.
+- **Core, in simulation:** 12 of 12 packets match an independent model. The cases are drift, dropped records, a lost GPS signal and an interval too long for its field.
+- **Both boards on one shared pulse, in simulation:** same sequence and flags, intervals within 2 ticks of the true value. This also passes with the flight board's synthesised netlist.
+- **Flight board build:** 697 of 5,280 logic cells (13%). The tools estimate a top speed of 27 to 28 MHz over three placement seeds. It needs 12 MHz.
+- **Beacon:** the C and Python encoders give identical bytes for 2,002 test beacons.
+- **Serial recorder:** tested on macOS with a pseudo-terminal, not with a real port. The Windows path is untested.
 
 ## Not done
 
-- Neither board's design has been synthesised, so there are no timing or size results.
+- The Nexys design has not been synthesised.
 - No test has used a real board, GPS receiver or radio.
-- Temperature, position, altitude and battery data are not in the packets yet. The plan's drift-versus-temperature chart and live map need them.
-- The dashboard reads capture files. The program that records a serial port or radio to those files is not written.
+- The supervisor program that reads the sensors and sends the beacon is not written. Only the encoder is.
+- The ground radio receiver program is not written.
+- The planned BME280 sensor is only specified down to 300 hPa, about 9 km up. See section 8 of the design blueprints.
