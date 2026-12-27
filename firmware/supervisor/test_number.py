@@ -19,7 +19,7 @@ class Number(unittest.TestCase):
             self.assertEqual({number(False, folder), number(True, folder)}, seen)
             for f in FILES:
                 old = (folder / f).read_bytes()
-                (folder / f).write_bytes(old + b" ")
+                (folder / f).write_bytes(b"*" + old[1:])                         # one character, and the length stays
                 seen.add(number(False, folder))
                 (folder / f).write_bytes(old.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
                 self.assertEqual(number(False, folder), number(False), f)
