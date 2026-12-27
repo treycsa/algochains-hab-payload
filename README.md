@@ -25,20 +25,20 @@ A packet leaves at least every 1.5 s, with or without a GPS pulse. That also cov
 ## Try it
 
 ```
+python check.py                 # run every test that can run on this computer
 cd ground
 python dashboard.py --demo      # made-up data, marked as simulated
-python -m unittest test_ground test_receiver test_inbox
 ```
 
-From `analysis/`, `python -m unittest test_flight_budget test_power_budget test_radio_budget test_link_budget test_drift_study test_reflector` checks the paper budgets and studies.
+`check.py` lists each test file and names what could not run and why. It builds the flight FPGA's file if the tools for it are installed. It also searches everything that would be published for keys, positions, addresses and other private things. `python check.py ground` runs one folder. Run it before you push. GitHub runs it for each pull request and each change of `main`, but by then everything is public.
 
 - `ground/receiver.py --hz FREQUENCY NAME` listens for beacons on a Raspberry Pi with an Adafruit LoRa Radio Bonnet (RFM95W, 900 MHz). It adds the good ones to `NAME.bin`, which `dashboard.py --beacons NAME.bin` shows, and every packet heard to `NAME.csv`. It ends when its terminal closes, so over ssh start it with `nohup` and stop it with `kill -INT`. One of its tests needs a C compiler.
 - `ground/inbox.py --imei NUMBER --mail SERVER USER NAME` records the satellite messages that the modem's maker sends to a mailbox. With `--listen PORT` it takes the maker's web deliveries. It writes `NAME.bin` and `NAME.csv` like the receiver, so give it another NAME. Git ignores what both programs record, because it holds real positions.
 - `firmware/boards/icebreaker/build.sh` builds the flight board's bitstream. It needs yosys, nextpnr-ice40 and icestorm.
 - `firmware/timestamp/sim/run_sim.ps1` runs the simulations. It needs Windows and AMD Vivado.
 - `firmware/supervisor/build.sh` compiles the logger board's program. It needs arduino-cli.
-- `firmware/cutter/build.sh MINUTES` compiles the second cut-down's timer. It needs arduino-cli with the arduino:avr boards. `firmware/cutter/test_cutter.py` tests it and needs a C compiler.
-- `firmware/supervisor/test_beacon.py`, `test_supervisor.py`, `test_satellite.py`, `test_motion.py` and `test_probe.py` test the C code from Python. They need a C compiler.
+- `firmware/cutter/build.sh MINUTES` compiles the second cut-down's timer. It needs arduino-cli with the arduino:avr boards.
+- The tests in `firmware/` call the C code from Python. They need a C compiler.
 
 ## Tested so far
 
