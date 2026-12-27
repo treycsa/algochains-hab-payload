@@ -8,9 +8,9 @@ Paper note, 2026-12-26. The flight board in the plan stays the iCEBreaker (Latti
 |---|---|
 | Flight top | `firmware/boards/icebreaker/top.v` |
 | Pins | `firmware/boards/icebreaker/icebreaker.pcf`: CLK 35 at 12 MHz, TX 9, LED 37, PPS 4 on PMOD1A |
-| Core | same `timestamp_core` as the ground twin, 104 clocks per UART bit, 18,000,000 tick timeout |
+| Core | same `timestamp_core` as the ground twin, 104 clocks per UART bit, 18,012,000 tick timeout (1.501 s). It is not 1.5 s, because the pulse that returns after a 3 s GPS outage could then meet a timeout packet and be lost |
 | Ground twin | Nexys A7-100T, `firmware/boards/nexys/top.v`. It never flies. The Nexys design has not been synthesised |
-| Build | `firmware/boards/icebreaker/build.sh`. README reports 697 of 5,280 logic cells and 27 to 28 MHz over three seeds. That build has not been repeated for this note |
+| Build | `firmware/boards/icebreaker/build.sh`. README reports 697 of 5,280 logic cells and 26 to 28 MHz over three seeds. That build has not been repeated for this note |
 
 The mission plan asked for a port of the timestamp logic onto a small flight FPGA. That port is the iCEBreaker top above. A Tang Nano 9K was a bench spare on the parts list until 2026-12-27.
 
