@@ -1,0 +1,441 @@
+# Rockoon FPGA Satellite — Engineering Design + Blueprint Package
+
+**Project:** Balloon-launched (rockoon-concept) miniature FPGA satellite — Phase 1 HAB flight to 30–35 km, Phase 2 partner-led rockoon test
+**Companion documents (source of truth — this package uses ONLY their parts, prices, and limits):** MISSION_PLAN.md · PARTS_LIST.md ($2,131.68 verified total)
+**As-of:** Dec 26, 2026 (design v1 — paper design; **zero spend until Gate G0 funding clears**, per MISSION_PLAN §5)
+**Status:** DESIGN ONLY — nothing bought, nothing built, no outreach sent under this document.
+
+> **Labelling convention (used on every dimension and mass in this package):**
+> **[from-parts-list]** = the item, spec, or published characteristic is taken directly from PARTS_LIST.md / MISSION_PLAN.md · **[estimated]** = engineering estimate made for this design, basis stated · **[target]** = a design target we set and will verify in the MISSION_PLAN §8 test plan.
+>
+> **Regulatory frame (from MISSION_PLAN §6.1, 14 CFR Part 101 Subpart D):** no single payload package > **6 lb (2,722 g)**; packages over **4 lb (1,814 g)** trigger the weight-to-size (density) limit; total payload < **12 lb (5,443 g)**. This design holds the gondola package **under the 4 lb density trigger as well as the 6 lb hard limit** — see §2.
+
+---
+
+## 1. Gondola mechanical design
+
+### 1.1 Form factor
+
+| Parameter | Value | Label |
+|---|---|---|
+| External dimensions (W × D × H) | 300 × 300 × 250 mm | [target] |
+| Wall material | EPS/XPS foam board, 20 mm thick, taped seams (gondola basket lot) | [from-parts-list — Consumables §6, $75 estimate lot] |
+| Internal clear volume | 260 × 260 × 210 mm | [estimated — external minus 2 × 20 mm walls] |
+| Structure concept | Foam-core box, two horizontal internal decks (lower power deck, upper avionics deck), printed mounts/decks (§6) | [estimated — design choice] |
+| Suspension | 4-point bridle to a single top swivel, converging 150 mm above the lid | [estimated — standard HAB practice] |
+| Descent-rate design point | ≤ 5 m/s at landing under the Rocketman 3 ft chute | [target — MISSION_PLAN §6.5; chute rating from-parts-list: 1.7 lb @ 15 ft/s ≈ 4.6 m/s, 2.8 lb @ 20 ft/s ≈ 6.1 m/s — our 3.9 lb gondola sits between the two published points, so §8 test T5 must verify; if T5 fails, the fix is a larger chute, not more hope] |
+
+**Why a box, why foam:** foam is simultaneously structure, insulation (§1.4), and crash absorption (test T4 drop). It is also the cheapest printable-adjacent structure in the parts list — the printed parts (§6) are mounts and decks *inside* the foam shell, which is exactly the split the in-kind filament asks were written against.
+
+### 1.2 Internal deck layout (top view, upper avionics deck)
+
+North (N) = Iridium/GPS sky face side. South (S) = GoPro window face. All positions are deck coordinates from the deck's south-west corner, deck size 260 × 260 mm [estimated from §1.1].
+
+```
+        N  (sky-antenna edge — GPS + Iridium patches mount through the lid above this deck)
+  +------------------------------------------------------------------+
+  | [GPS MAX-M10S]        [ROCKBLOCK 9603]        [SPOT TRACE]       |
+  |  patch ANT up          patch ANT up            own batt, ANT up  |
+  |  (30,215)              (150,215)               (225,215)         |
+  |                                                                  |
+  | [LoRa RFM95W]         [iCEBreaker FPGA]       [OPENLOG ARTEMIS]  |
+  |  (30,130)              (115,120)  << CORE >>   supervisor/logger |
+  |   | SMA down           (150,130)               (215,130)         |
+  |   v to base antenna                                              |
+  | [BME280]  [ICM-20948]                                            |
+  |  (30,60)   (75,60)    [EXP BAY A]  [EXP BAY B]   <- east wall    |
+  |                        100x100x50   100x100x50     cassette rack |
+  +------------------------------------------------------------------+
+        S  (GoPro window in south wall, centred at deck height +40 mm)
+
+  LOWER DECK (power deck, 90 mm below avionics deck):
+  +------------------------------------------------------------------+
+  | [BATTERY SLED 8x AA L91, 4S2P]      [HOT HANDS x2, taped to      |
+  |  (20,80)  centre-low = low CG        battery sled sides]         |
+  | [5V BUCK] [3V3 REG] [WATCHDOG/FUSE] [KEEPSAKE POCKETS K3 K4]     |
+  +------------------------------------------------------------------+
+```
+
+| Position | Item | Mounting / notes | Label |
+|---|---|---|---|
+| Upper deck, NW | GPS — SparkFun MAX-M10S breakout | Patch antenna faces **up** through a foam lid window (§4); shortest possible cable run to FPGA PPS input | [from-parts-list item; position estimated] |
+| Upper deck, N-centre | RockBLOCK 9603 (Iridium) | Integrated patch antenna faces **up** through a second lid window, ≥ 100 mm from GPS patch (§4 separation rule) | [from-parts-list item; position estimated] |
+| Upper deck, NE | SPOT Trace | Fully independent: own batteries, own antenna up. No wire connects it to the payload bus — that independence is the point (PARTS_LIST §5 recovery logic) | [from-parts-list item; position estimated] |
+| Upper deck, centre | **iCEBreaker FPGA (iCE40UP5K)** — the flight computer / timestamp core | On printed standoff deck (§6), shock-isolated on foam pads; the heart of the layout — everything else is placed around its PPS and UART runs | [from-parts-list item; position estimated] |
+| Upper deck, W | LoRa RFM95W breakout | SMA bulkhead feeds the downward whip in the base (§4); kept at the deck edge opposite the GPS to maximise RF separation | [from-parts-list item; position estimated] |
+| Upper deck, E | OpenLog Artemis (supervisor / logger) | SD card slot accessible through a taped service flap in the east wall — the log is retrieved without disassembling the payload (MISSION_PLAN §11: first-touch opening is filmed, log read on camera) | [from-parts-list item; position estimated] |
+| Upper deck, SW | BME280 + ICM-20948 (Qwiic chain) | BME280 sits beside a vent slot (§1.5) so it samples outside air, not box air | [from-parts-list items; position estimated] |
+| East wall, internal | **Experiment Bays A + B** (customer slots) | Printed cassette rack, each bay exactly 100 × 100 × 50 mm, 5 V / UART-I2C service stub per bay | [from-parts-list slot spec] |
+| Lower deck | Battery sled (8× AA Energizer Ultimate Lithium L91), regulators, fuse/watchdog board | Lowest, central mass = low centre of gravity = stable hang under the bridle; HotHands warmers taped directly to the sled (§1.4) | [from-parts-list items; layout estimated] |
+| Lower deck corners | Keepsake pockets K3 / K4 | Foam pockets, ≤ 100 g each (§2) | [from-parts-list slot spec] |
+| South wall | GoPro HERO window | 60 × 60 mm cut-out [estimated], camera lens flush, retained by printed window frame (§6); camera body inside the insulated core, not outside in the slipstream | [from-parts-list item; dimension estimated] |
+| Base | Downward camera port (blanked) | 50 mm circular port [estimated], foam blank fitted for Flight 1; unblanked if the headroom second GoPro (PARTS_LIST reconciliation priority #2, $219.99) is funded | [target] |
+
+### 1.3 Flight train (side view)
+
+```
+                 .- - -.
+              .-`       `-.
+             /  1200 g       \        BALLOON [from-parts-list]
+            |   latex balloon  |
+             \               /
+              `-._       _.-`
+                  |  neck |
+                  +---+---+
+                      |  1.0 m braided cord [estimated]
+                  [ CUTDOWN ]         pyrotechnic-free nichrome/mechanical
+                      |               cut-down device (test T9)
+                      |  0.5 m cord [estimated]
+                   \  |  /
+                    \ | /             PARACHUTE — Rocketman 3 ft HAB
+                     \|/              [from-parts-list] apex
+                  .-""""""-.
+                 /  canopy  \         shroud lines ~0.9 m [estimated —
+                /            \        3 ft chute class]
+               +----------------+
+                      |  1.5 m 4-leg bridle [estimated]
+                      +--- swivel ---+   (prevents line twist winding
+                      |              |    the train — parts-list basket)
+                 +----v--------------v----+
+                 |        GONDOLA         |  300x300x250 mm
+                 |   (§1.2 layout)        |
+                 +------------------------+
+                      LoRa whip points DOWN from base (§4)
+```
+
+Total train length below the balloon neck: **≈ 3.9 m** [estimated — sum of the segments above]. Train order is balloon → cutdown → parachute → gondola, the standard HAB order carried from MISSION_PLAN §4.1. The cutdown sits *above* the parachute so a termination drops the balloon away and the payload descends under an already-deployed canopy path.
+
+### 1.4 Insulation & −60 °C thermal design
+
+Environment: payload exterior sees ≈ −50 to −60 °C [from-parts-list basis — MISSION_PLAN §3.3: standard atmosphere at 30 km ≈ −46 °C, HAB exteriors commonly −50 to −60 °C]. Design rules:
+
+1. **The foam shell is the insulation.** 20 mm EPS/XPS walls [estimated thermal basis: this class of foam-box HAB gondola routinely holds internal temps 30–40 °C above ambient with modest internal heating — to be *proven*, not assumed, by test T2].
+2. **Batteries are the cold-critical item, so they get the heat.** Two HotHands warmers [from-parts-list — Consumables §6, 10-pair pack, up to 10 h] are taped directly to the battery sled on the lower deck. Energizer L91 lithium AA cells are rated −40 °F to 140 °F [from-parts-list published rating] and are the HAB-standard cold cell — the warmers protect *capacity*, the cell chemistry protects *function*.
+3. **Electronics self-heat serves only the deck that generates it.** iCEBreaker + regulators + OpenLog dissipate ≈ 0.5 W average (§3) inside a sealed foam box — a real contribution to the avionics deck's own temperature. It does **not** protect the batteries: the battery deck sits *below* the avionics deck, heat rises away from it, and at ~1 kPa stratospheric pressure there is almost no air to convect with anyway. That is why the warmers (rule 2), not waste heat, carry the battery thermal load, and why each deck is treated as thermally near-independent (foam pads are insulators, so conduction between decks is minimal). Test T2 therefore measures both decks separately.
+4. **GoPro is inside the core.** Its internal battery is the most cold-fragile cell on board (consumer Li-ion); inside the insulated box, lens through the window, is its only survivable position. A warmer pocket is reserved beside the camera mount [estimated].
+5. **No component is mounted on an external wall** except antennas and the camera lens — everything else lives in the core.
+6. **Pass criterion (already set):** T2 cold test — continuous telemetry + timestamp logging for ≥ 2 h at the coldest achievable point toward −60 °C, battery voltage in spec, zero resets [target — MISSION_PLAN §8 T2]. This blueprint is not trusted until T2 passes.
+
+### 1.5 Venting
+
+- One **6 mm vent hole** [estimated] in the east wall at avionics-deck height, baffled with an internal foam labyrinth: the box must equalise pressure on ascent (trapped sea-level air at 1 kPa ambient will otherwise stress seams and pop tape) — but a straight hole is a cold-air jet, hence the labyrinth.
+- The BME280 vent slot (§1.2) doubles as the pressure-sampling port; the sensor must see ambient pressure or the altitude dataset is fiction.
+- No other penetrations except: lid antenna windows (§4, sealed with clear tape/film — RF-transparent, air-resistant), the GoPro window (camera body seals it), and the base antenna bulkhead (sealed with tape after torque check).
+
+---
+
+## 2. Mass budget
+
+All masses **[estimated]** unless marked — hobby-component masses vary by breakout revision and cable dress; every item gets weighed at build (W2, MISSION_PLAN §9) and this table is re-issued with **[measured]** values before Gate G1. Prices are **[from-parts-list]** and shown only to prove no new parts have crept in.
+
+### 2.1 Core payload (ours)
+
+| # | Item | Mass (g) | Basis / note |
+|---|---|---:|---|
+| 1 | Foam shell + lid + tape (300×300×250 mm, 20 mm walls) | 220 | [estimated — EPS shell of this size class] |
+| 2 | Printed decks + mounts + bay rack (§6 print list) | 85 | [estimated — §6 filament tally ≈ 280 g printed total incl. ground-station parts; flight share only counted here] |
+| 3 | iCEBreaker FPGA (iCE40UP5K) | 30 | [estimated — dev-board class with headers] |
+| 4 | OpenLog Artemis (supervisor/logger) + 128 GB microSD | 20 | [estimated] |
+| 5 | GPS MAX-M10S breakout | 12 | [estimated] |
+| 6 | BME280 breakout | 5 | [estimated] |
+| 7 | ICM-20948 IMU breakout | 12 | [estimated] |
+| 8 | LoRa RFM95W breakout + SMA bulkhead + down-whip | 27 | [estimated] |
+| 9 | RockBLOCK 9603 Iridium modem | 40 | [estimated — compact SBD modem class] |
+| 10 | GoPro HERO + window frame + mount | 100 | [estimated — camera ≈ 86 g class + printed frame] |
+| 11 | SPOT Trace (independent recovery tracker) | 90 | [estimated — tracker + its own cells] |
+| 12 | Apple AirTag (last-100-m recovery aid) | 11 | [estimated — published AirTag mass class] |
+| 13 | Batteries: 8× AA L91 in sled (4S2P, §3) + holder | 135 | [estimated — L91 ≈ 15 g/cell × 8 = 120 g + 15 g sled] |
+| 14 | Regulators, fuse/watchdog board, wiring, connectors | 60 | [estimated — §3 wiring list] |
+| 15 | HotHands warmers ×2 pairs (flight set) | 45 | [estimated] |
+| 16 | Rigging on gondola: bridle legs, swivel, carabiners | 60 | [estimated — parts-list basket items] |
+| | **Core subtotal** | **952** | |
+
+### 2.2 Payload bays (the 900 g)
+
+Placement follows the internal slot spec (2 × 250 g + 4 × 100 g = **900 g**):
+
+| Slot | Type / spec | Mass cap | Placement (fixed) |
+|---|---|---:|---|
+| EXP-A | Experiment — 100 × 100 × 50 mm bay, 5 V ≤ 500 mA + UART/I2C feed | 250 g | East-wall cassette rack, upper position (§1.2) |
+| EXP-B | Experiment — identical bay | 250 g | East-wall cassette rack, lower position |
+| K1 | Keepsake — exterior flat panel ≤ 4 × 6 in | 100 g | **South exterior face** (GoPro face — in the altitude money-shot frame, §5) |
+| K2 | Keepsake — exterior flat panel ≤ 4 × 6 in | 100 g | **East exterior face** (launch/recovery camera face) |
+| K3 | Keepsake — internal keepsake ≤ 100 g | 100 g | Lower-deck foam pocket K3 (§1.2) |
+| K4 | Keepsake — internal keepsake ≤ 100 g | 100 g | Lower-deck foam pocket K4 (§1.2) |
+| | **Slots subtotal (at cap)** | **900 g** | |
+
+### 2.3 Roll-up vs Part 101
+
+| Package / total | Mass | Limit | Verdict |
+|---|---:|---|---|
+| **Gondola package** (core 952 g + slots 900 g) | **1,852 g ≈ 4.08 lb** | ≤ 6 lb (2,722 g) hard limit [from-parts-list basis — MISSION_PLAN §6.1] | ✅ Under, 870 g margin |
+| Gondola vs 4 lb density trigger | 1,852 g vs 1,814 g trigger | Packages **over** 4 lb face the weight/size ratio test | ⚠️ 38 g over the trigger — see note |
+| Parachute + cutdown + train rigging (separate package) | 175 g [estimated: chute ≈ 115 g class + cutdown ≈ 35 g + cord/swivels ≈ 25 g] | ≤ 6 lb per package | ✅ |
+| **Total flight-train payload** | **≈ 2,027 g ≈ 4.47 lb** | < 12 lb (5,443 g) total [MISSION_PLAN §6.1] | ✅ Under by ≈ 3.4 kg |
+
+> **Density-trigger note (a real design finding, not a footnote):** at full slot load the gondola lands 38 g *over* the 4 lb line above which Part 101 applies its weight-to-surface-area ratio. Two honest outs, both pre-decided: **(a)** the gondola's smallest face is 300 × 250 mm = 750 cm² — a large, low-density foam box is precisely the profile the ratio test exists to pass (soft, low sectional density), and the Flight Director confirms the ratio calculation at Gate G1; or **(b)** trim 50 g — the shell estimate carries the most uncertainty, and dropping to 6 flight cells (§3 shows the energy margin allows it) saves ≈ 30 g. The design does **not** silently assume (a): Gate G1 requires the density check written down either way. If bays fly partially empty (the base case is 4 of 6 loaded), the gondola is under 4 lb outright.
+
+**Mass verdict: total train ≈ 2.03 kg against a 5.44 kg regulatory ceiling — the binding constraint on this design was never Part 101's total, it is the 1.8 kg gondola design target [from MISSION_PLAN §4.1] plus slots, and we hold it with the density-trigger item openly flagged for G1.**
+
+---
+
+## 3. Electrical blueprint
+
+### 3.1 Power tree
+
+```
+  BATTERY SLED — 8x Energizer L91 AA, 4S2P          [from-parts-list cells]
+  6.0 V nominal (4x 1.5 V series) x 2 parallel strings
+  ~6,000 mAh / ~36 Wh nameplate [estimated — L91 ~3,000 mAh/cell class]
+        |
+        +-- [FUSE 2 A] -- [REVERSE-POLARITY DIODE] -- MAIN SWITCH (pre-arm, taped)
+        |
+        +================ 6 V BUS (lower deck distro board) ================
+        |                          |                            |
+   [BUCK 5.0 V / 1.5 A]      [BUCK 3.3 V / 1 A]          [DIRECT 6 V tap]
+        |                          |                            |
+   RockBLOCK 9603            iCEBreaker FPGA              Heater pad reserve
+   (TX bursts to ~450 mA     OpenLog Artemis              (NOT fitted Flight 1 —
+    [estimated])             GPS MAX-M10S                  chemical warmers
+                             BME280 / ICM-20948            carry the thermal
+                             LoRa RFM95W                   load, §1.4)
+                             Experiment Bay A/B 5 V feed
+                             comes off the 5 V rail via
+                             its own 600 mA polyfuse per bay
+```
+
+**Independent power islands (deliberate — no wire to the main bus):** SPOT Trace (own cells — recovery if the bus dies), AirTag (own coin cell), GoPro HERO (own internal battery — charged pre-flight, §1.4 rule 4). Three systems must each be capable of "phoning home" or being found with the other two dead.
+
+### 3.2 Load table — voltages, currents, energy
+
+Currents **[estimated]** from component class/datasheet-typical behaviour unless marked; flight duration design point **6 h** [target — ≈ 1 h ground ops + ≈ 1.7 h ascent at ~5 m/s to 30 km + ≈ 0.75 h descent + ≥ 2 h recovery beaconing].
+
+| Load | Rail | Avg current | Peak current | Avg power | Duty / note |
+|---|---|---:|---:|---:|---|
+| iCEBreaker (iCE40UP5K timestamp core) | 3.3 V | 60 mA | 90 mA | 0.20 W | Continuous — the experiment never sleeps |
+| OpenLog Artemis supervisor/logger | 3.3 V | 30 mA | 60 mA (SD write) | 0.10 W | Continuous logging |
+| GPS MAX-M10S | 3.3 V | 10 mA | 25 mA (acquisition) | 0.03 W | < 25 mW tracking [from-parts-list published spec]; breakout overhead included in estimate |
+| BME280 | 3.3 V | 1 mA | 2 mA | < 0.01 W | Sampled 1 Hz |
+| ICM-20948 IMU | 3.3 V | 3 mA | 5 mA | 0.01 W | Sampled 10 Hz, logged decimated |
+| LoRa RFM95W (915 MHz) | 3.3 V | 2 mA avg | 120 mA (TX +20 dBm) | 0.02 W avg | TX burst ~0.5 s per 10 s beacon [target packet cadence, MISSION_PLAN §3.1] ≈ 5% duty worst case |
+| RockBLOCK 9603 (Iridium SBD) | 5.0 V | 30 mA avg | ~450 mA (TX burst) | 0.15 W avg | One SBD message / 5 min cruise, / 2 min above 25 km [target — sized to the §3.2 criterion of ≥ 10 messages] |
+| Experiment bays A+B (customer, worst case both at cap) | 5.0 V | — | 500 mA each (contract cap) | ≤ 2.5 W each at cap | **Not budgeted as continuous load** — see §3.3 rule |
+| **Core total (no customer load)** | — | — | **≈ 0.75 A bus peak** (Iridium TX + LoRa TX coincident) | **≈ 0.51 W avg** | |
+
+### 3.3 Energy budget verdict
+
+| Quantity | Value | Label |
+|---|---:|---|
+| Nameplate energy (8× L91, 4S2P) | ≈ 36 Wh | [estimated] |
+| Usable after cold derate + regulator losses (assume 55% delivered) | ≈ 20 Wh | [estimated — deliberately harsh; L91 is the cold-rated cell and the sled is warmer-protected, §1.4] |
+| Core mission energy (0.51 W × 6 h) | ≈ 3.1 Wh | [estimated from §3.2] |
+| Customer-bay allowance (capped by rule below) | ≤ 3 Wh reserved | [target] |
+| **Margin** | **≈ 20 Wh usable vs ≈ 6.1 Wh worst-case draw — > 3× margin, ≥ 50% margin requirement [MISSION_PLAN §4.1 TARGET] exceeded** | ✅ **PASS** |
+
+**Experiment-bay power rule:** each bay is specified "5 V, ≤ 500 mA." Two bays at cap *continuously* would draw 5 W and eat the reserve — so the integration check includes a **duty/energy agreement**: each bay gets a 1.5 Wh flight energy budget, enforced by its polyfuse + the supervisor's per-bay energy counter, with graceful cutoff logged, never silent. This is the honest version of the 500 mA headline: 500 mA *peak*, 1.5 Wh *total*.
+
+**Peak-current check:** worst-case coincident peak ≈ 0.75 A at the bus vs 2 A fuse and L91 strings that deliver multi-amp pulses cold — ✅. The Iridium burst is the design driver; the 5 V buck is specified at 1.5 A (3× headroom) because a brown-out during an SBD transmit is the classic way HAB Iridium installs fail.
+
+### 3.4 Wiring list (flight harness)
+
+| Run | From → To | Wire / connector | Notes |
+|---|---|---|---|
+| W1 | Battery sled → distro board | 20 AWG silicone, JST-XH 2-pin keyed | Main feed; switch + fuse in-line (§3.1) |
+| W2 | Distro → iCEBreaker | JST-GH 4-pin (3V3, GND, PPS-in, UART-TX) | PPS run kept < 100 mm, twisted with GND — the timestamp experiment's critical net |
+| W3 | GPS → iCEBreaker + OpenLog | Qwiic (I2C) + separate PPS wire to FPGA | PPS does **not** ride I2C; it is its own wire to a dedicated FPGA pin |
+| W4 | iCEBreaker → OpenLog | UART, JST-GH 3-pin | Packet stream mirrored to SD — onboard log = audit trail (MISSION_PLAN §4.1) |
+| W5 | OpenLog → LoRa RFM95W | SPI, short ribbon ≤ 80 mm | Supervisor formats/beacons; FPGA can also key the radio direct (W5b jumper option) |
+| W6 | Distro 5 V → RockBLOCK | JST-XH 2-pin + local 470 µF low-ESR cap at the modem | The cap eats the TX burst so the buck never sees it raw |
+| W7 | Distro 5 V → Bay A / Bay B | 2× JST-XH 2-pin + UART/I2C stub per bay, each via 600 mA polyfuse | Customer interface — keyed, labelled, photographed at integration |
+| W8 | BME280 + ICM-20948 → OpenLog | Qwiic daisy-chain | One bus, two addresses, no harness bulk |
+| W9 | LoRa RFM95W → base SMA bulkhead | RG316 pigtail, 200 mm [estimated] | Only RF coax in the box; routed away from W2/W3 |
+| W10 | Distro → service flap | USB-C breakout (OpenLog) + FPGA USB | Ground programming/debug access without opening the box |
+
+**Connector doctrine:** everything keyed, everything locking (JST-GH/XH), **no Dupont/breadboard jumpers fly** — vibration + cold + a 30 km fall is not a breadboard environment. All connectors get a tape witness mark after final mate; the dress rehearsal (T10) includes a pull-check.
+
+### 3.5 Watchdog / reset design
+
+Three layers, because a hung payload at 25 km cannot be power-cycled by hand:
+
+1. **Supervisor watchdog (OpenLog Artemis):** expects a heartbeat UART frame from the FPGA every 10 s [target]; three missed heartbeats → supervisor power-cycles the FPGA rail via a load switch and logs the event. A payload that resets itself and keeps beaconing beats a payload that hangs perfectly.
+2. **Independent beacon fallback:** if the supervisor itself hangs, the RockBLOCK's own scheduled check-in behaviour (configured pre-flight) still originates from the modem's rail, and SPOT Trace — fully independent (§3.1) — never stops. Recovery never depends on the experiment computer being alive.
+3. **Brown-out discipline:** each rail has its own supervisor/reset monitor; a sagging 5 V rail during Iridium TX resets the *modem only*, never the FPGA/logger — the log must survive to record the fault (MISSION_PLAN R4 mitigation).
+
+### 3.6 Ground twin — Nexys A7 interface (identical-logic guarantee)
+
+From MISSION_PLAN §2.1/O6: the Nexys A7-100T **never flies**; it is the ground twin running the identical logic.
+
+| Interface point | Flight (iCEBreaker) | Ground twin (Nexys A7) | Identity rule |
+|---|---|---|---|
+| Timestamp core RTL | Ported subset, same RTL source | Full build, same RTL source | One repo, one commit hash per flight; the flight bitstream is a *subset build* of the ground bitstream — same packet format, same counter width, same PPS discipline |
+| PPS source | GPS MAX-M10S PPS (W3) | Same-model GPS on the ground station, or a GPSDO — either way a real PPS, never a simulated one | Drift comparison (O3) is only meaningful if both counters discipline against true PPS |
+| Packet stream | LoRa downlink + onboard SD log | Twin emits the identical packet stream from the same sensor script on the bench during flight | Ground dashboard displays sky vs twin side-by-side; divergence = environment, attributable, publishable (MISSION_PLAN §11 proof shot) |
+| Programming | USB (W10), pre-flight only | USB/JTAG, any time | Flight unit is sealed after T10; any post-seal bitstream change voids G1 and restarts T1 |
+
+---
+
+## 4. Antenna / RF layout
+
+### 4.1 Flight side
+
+| Antenna | Placement | Orientation / rule | Why |
+|---|---|---|---|
+| **GPS patch** (MAX-M10S) | Top deck, through lid window | Faces **zenith**, unobstructed hemisphere; ≥ 50 mm from any battery/metal mass | GPS needs the sky; the lid foam is RF-transparent, the window film keeps weather out |
+| **Iridium patch** (RockBLOCK integrated) | Top deck, second lid window | Faces **zenith**, **≥ 100 mm from GPS patch** [target separation] | Iridium satellites are overhead; two patches too close detune each other and couple TX noise into the GPS front end |
+| **LoRa 915 MHz whip** | Base bulkhead (W9) | Points **down** (earth-facing), vertical when the gondola hangs plumb; ≥ 150 mm from GPS patch, on the opposite face of the box from both sky patches | The ground station is *below* the payload for the whole flight — the antenna points at the customer. Down-whip also keeps 915 MHz TX energy out of the GPS L-band front end |
+| SPOT Trace antenna | Internal, top deck (§1.2) | Faces up, per its own design | Fully independent system — flown as-is, unmodified (its certification is part of its reliability) |
+
+**Swing/rotation note [estimated basis — MISSION_PLAN R4]:** a balloon gondola rotates and pendulums; no antenna placement survives every attitude. The design answer is diversity, already in the parts list: LoRa points down (best in the nominal hang), Iridium points up (satellites everywhere, store-and-forward tolerant), SPOT is a third network entirely. A null in one link at one attitude is a data point, not a mission failure — and the onboard log (W4) holds everything for post-flight reconciliation.
+
+### 4.2 Ground station site layout (ASCII)
+
+```
+                        N (launch field, desert site per MISSION_PLAN S6.4)
+   LAUNCH POINT
+        o  <- balloon release, crew, Flight Director
+        |   30 m clear radius [target]
+        |
+   -----+-------------------------------------------------  access track
+        |
+   [CHASE VEHICLE]        [GROUND STATION TABLE]
+    Starlink on tripod     +-- Laptop: live dashboard (filmed, S11)
+    10-15 m from table     +-- LoRa ground: Adafruit Bonnet + Pi
+    (clear sky view,       +-- RTL-SDR Blog V4 + laptop SDR display
+     own power)            +-- Sponsor backdrop banner (S5) behind table
+        |                  |
+        |             [915 MHz YAGI on 3 m mast]  [SDR whip on 2 m pole]
+        |              9 dBi, hand/rotor-tracked   APRS/spectrum watch
+        |              toward predicted track      (receive only)
+        |
+   Starlink backhaul: table <-wifi/ethernet-> Starlink -> internet
+   = live dashboard + stream uplink from a site with no cell service
+```
+
+| Element | Spec / position | Label |
+|---|---|---|
+| LoRa ground receiver | Adafruit LoRa Bonnet (RFM95W 915 MHz) on Raspberry Pi, at the table | [from-parts-list] |
+| 915 MHz Yagi | 9 dBi, 16 ft RG58 feed, on a 3 m mast [estimated height]; a crew member tracks the predicted bearing — at 30 km altitude the geometry is forgiving, elevation matters more than azimuth precision | [from-parts-list antenna; mast estimated] |
+| RTL-SDR Blog V4 | Table, whip on a 2 m pole, ≥ 2 m from the Yagi mast (keep the SDR's noise floor clean; it is receive-only in this plan — MISSION_PLAN §4.2) | [from-parts-list] |
+| Starlink terminal | On its own tripod/ground mount 10–15 m from the table [estimated], clear sky, **ground only** — backhaul for the dashboard/stream (MISSION_PLAN §4.2 states the full why: too big, too power-hungry, not rated to fly) | [from-parts-list — $0, already owned] |
+| Separation rules (ground) | Yagi mast ≥ 5 m from Starlink (avoid the dish's tracking motors/RF in the SDR picture); table electronics ≥ 2 m from vehicle ignition noise; all receive antennas as high and as far from generators/vehicles as the site allows | [target] |
+
+---
+
+## 5. External surfaces — visibility inventory
+
+Gondola external faces: 300 × 250 mm per side = **750 cm² per face** [estimated from §1.1]. Flight camera = the south-face GoPro (§1.2). This section is the engineering inventory of usable external surfaces and which cameras actually see them; artwork allocation is managed outside this document.
+
+| Surface | Dimensions / area | Seen by |
+|---|---|---|
+| **S1 — Boom plate** (printed plate on a 250 mm outrigger below the GoPro window, angled into the lens's lower frame) | 400 × 150 mm = 600 cm² total plate | **Outward GoPro at altitude** — the curvature frame, in-frame for the whole flight; divided into cells (200 × 75 mm and 200 × 150 mm) |
+| **S2 — South face** (GoPro face) | 750 cm² | Ground launch/recovery cameras; chase-cam; the K1 Keepsake panel lives here |
+| **S3 — East face** | 750 cm² | Launch/recovery cameras; K2 Keepsake panel here |
+| **S4 — North + West faces** | 750 cm² each | Recovery photos, build-episode B-roll, 360° walk-around |
+| **S5 — Ground-station backdrop banner** | 2,000 × 1,000 mm [target] | Every ground-station shot, the livestream, the dashboard proof shots — the most *screen-time* of any surface |
+| **S6 — Ground-station case / table cards** | Case lid ≈ 400 × 300 mm [estimated] | Dashboard close-ups in every episode |
+| **S7 — Recovery banner** (photo backdrop at first-touch/recovery) | 1,500 × 1,000 mm [target] | The recovery photo set |
+
+**Visibility rule baked into the geometry:** artwork on a vertical gondola face is **not** reliably in an outward-facing camera's frame — that is exactly why surface S1 (the boom plate) exists. No placement is promised that the camera cannot see. If the GoPro fails in flight, placements are re-allocated to equivalent visible surfaces, logged the day it is decided — the geometry makes that a contingency, not the plan.
+
+---
+
+## 6. CAD / build notes
+
+### 6.1 What gets modelled in CAD (Fusion 360 or FreeCAD — either, STEP export is the deliverable)
+
+| Model | Purpose | Key dims driven by |
+|---|---|---|
+| Gondola shell (parametric) | Cut template + assembly reference; wall/vent/window features located | §1.1, §1.5 |
+| Avionics deck plate | Standoff pattern for iCEBreaker / OpenLog / GPS / RockBLOCK / LoRa | §1.2 coordinates |
+| Power deck + battery sled | 8× AA 4S2P sled with warmer pockets and retention for T4 drop survival | §3.1 |
+| Experiment bay cassette ×2 + rack | 100 × 100 × 50 mm cassette, service-stub cutouts | Internal slot spec |
+| GoPro window frame + boom plate (S1) | Window seal/retention; sponsor plate with cell grid (§5) engraved as placement guides | §1.2, §5 |
+| RockBLOCK/GPS lid window frames | Patch-antenna sky windows with film retention | §4.1 |
+| Antenna bulkhead plate (base) | SMA pass-through + whip strain relief | §4.1 |
+| Ground-station mast clamp + Yagi handle | Mast mount for the 9 dBi Yagi + tracking handle | §4.2 |
+| Cutdown housing | Mechanical cutdown enclosure (partner-reviewed at T9) | §1.3 |
+
+### 6.2 Printable parts list (the filament asks, itemised)
+
+Filament: **ASA or PETG** — ASA preferred for UV/cold on external parts (boom plate, window frame), PETG acceptable for internal decks. **No PLA flies** (brittle at −60 °C) [estimated — standard polymer cold behaviour; T2/T4 verify the printed set].
+
+| Part | Qty | Filament est. | Print time est. |
+|---|---:|---:|---:|
+| Avionics deck plate | 1 | 45 g | 3.0 h |
+| Power deck plate | 1 | 40 g | 2.5 h |
+| Battery sled | 1 | 35 g | 2.5 h |
+| Experiment cassettes | 2 | 30 g ea | 2.0 h ea |
+| Bay rack rails | 1 set | 20 g | 1.5 h |
+| GoPro window frame | 1 | 12 g | 1.0 h |
+| Boom plate (S1) + outriggers | 1 | 38 g | 3.0 h |
+| Lid antenna window frames | 2 | 8 g ea | 0.5 h ea |
+| Base bulkhead plate | 1 | 10 g | 0.75 h |
+| Mast clamp + Yagi handle (ground) | 1 set | 30 g | 2.0 h |
+| **Flight-set total** | | **≈ 250 g** | **≈ 19 h** |
+| Spares/reprints allowance (×1.5 on small parts) | | ≈ 80 g | ≈ 6 h |
+
+[All filament/time figures estimated — consumer FDM rates.] §2 counts 85 g of printed mass *on the gondola* (decks, sled, cassettes, frames) — the rest of the print tally is the boom assembly counted in shell/rigging allowances and ground-station parts that never fly. Reconcile at W2 weigh-in; the mass table, not this list, governs.
+
+### 6.3 Foam cut list
+
+20 mm EPS/XPS sheet, one 1,200 × 600 mm sheet suffices [estimated]:
+
+| Panel | Size (mm) | Qty | Notes |
+|---|---|---:|---|
+| South wall (GoPro window cut) | 300 × 250 | 1 | Window 60 × 60 centred 40 mm above avionics deck line |
+| North wall (plain) | 300 × 250 | 1 | |
+| East wall (vent labyrinth + service flap cut) | 260 × 250 | 1 | Vent per §1.5 |
+| West wall (plain) | 260 × 250 | 1 | |
+| Base (antenna bulkhead + downward port cut) | 300 × 300 | 1 | Port blanked Flight 1 (§1.2) |
+| Lid (2 antenna windows cut) | 300 × 300 | 1 | Windows per §4.1 positions |
+| Internal insulation baffles / keepsake pocket dividers | offcuts | — | Cut from sheet waste |
+
+### 6.4 Build sequence (estimated hours — crew, post-G0 procurement)
+
+| Step | Work | Est. hours |
+|---|---|---:|
+| B1 | CAD models + print run (§6.1/§6.2) | 8 (design) + 25 print (mostly unattended) |
+| B2 | Foam cut + shell assembly + window/vent fitting | 3 |
+| B3 | Harness build (W1–W10) + distro board | 4 |
+| B4 | Deck population + slot rack + battery sled | 3 |
+| B5 | Antenna fitting + RF checks (continuity, SWR sanity on LoRa) | 2 |
+| B6 | Full integration + weigh-in → mass table re-issued [measured] | 2 |
+| B7 | T1 bench soak (24 h, unattended) + T8 PPS verification | 2 hands-on |
+| B8 | T2 cold / T4 drop / T5 chute / T9 cutdown test days | 8 |
+| B9 | Sponsor surface fitting (S1 cells, S2–S4 logos, S5/S7 banners) + Ep 6 filming | 3 |
+| B10 | T10 dress rehearsal + G1 review pack | 4 |
+| | **Total hands-on** | **≈ 39 h [estimated]** — inside the W2–W7 build/test window of MISSION_PLAN §9 |
+
+---
+
+## 7. Visual descriptions — ready-to-paste generation prompts (5)
+
+Photoreal style block applies to all five: *shot on a full-frame camera, natural light, real-world physics, documentary realism, no CGI look, no text artifacts except the sponsor logos described, 16:9 unless noted.*
+
+**Prompt 1 — The gondola at altitude (the money shot)**
+> Photorealistic wide shot from a camera mounted on a small white foam-box satellite gondola at 100,000 feet: the curved horizon of the Earth below, deep blue fading to the black of space above, thin bright atmosphere line on the horizon. In the lower foreground, the edge of the gondola and a white sponsor logo plate angled into frame, logos softly sunlit. A latex weather balloon is visible far above on a taut line. Harsh unfiltered sunlight, deep shadows, slight lens vignetting, GoPro-style ultra-wide perspective, documentary realism, no people.
+
+**Prompt 2 — Launch morning**
+> Photorealistic dawn scene in a flat desert: a small crew silhouetted around a huge translucent weather balloon being filled with helium from a rental tank, the balloon half-inflated and glowing amber in low sunlight, a white foam gondola with colourful sponsor logos sitting on a ground tarp beneath it, a pickup truck and a Starlink dish on a tripod in the mid-ground, long shadows, dust in the air, mountains on the horizon, shot on a 35mm lens, documentary photojournalism style.
+
+**Prompt 3 — The ground station**
+> Photorealistic over-the-shoulder shot of a desert ground station: a folding table with a laptop showing a live map and rising altitude graph, a directional Yagi antenna on a tripod mast pointed at the sky, a Starlink dish angled up beside a chase vehicle, a printed sponsor banner behind the table, harsh midday desert light, heat shimmer on the horizon, the tiny white dot of a balloon barely visible in the deep blue sky above, documentary realism, shallow depth of field on the dashboard screen.
+
+**Prompt 4 — Recovery**
+> Photorealistic shot in open desert scrub at golden hour: a crumpled white foam gondola with sponsor logos resting in the dirt under a collapsed orange-and-white parachute, balloon remnants trailing in the brush, a chase vehicle parked on a dirt track behind it with its doors open, long warm shadows, dust on everything, the gondola intact and triumphant, shot low at ground level on a 50mm lens, documentary photojournalism style.
+
+**Prompt 5 — The rockoon flight (Phase 2)**
+> Photorealistic dramatic shot from a chase camera at dawn: a weather balloon at extreme altitude carrying a small white rocket beneath it on a launch rail, the rocket igniting with a bright orange flame and white smoke trail against the black-blue edge of space, the curved Earth far below, the balloon bursting into ribbons above the ascending rocket, an FPGA satellite payload in the rocket's nose cone, cinematic but physically realistic lighting, telephoto compression, no text.
+
+*Usage note: these prompts are for the YouTube thumbnails, the sponsor one-sheet, and pre-flight visualisation only. Generated imagery is always labelled as concept art in sponsor/viewer materials until real flight footage exists — the project trust rule (claims backed by data) applies to pictures too.*
+
+---
+
+## 8. Open design items for Gate G1 (nothing here is hidden)
+
+1. **Density-ratio confirmation** for the gondola at full slot load (§2.3) — written calculation or the 50 g trim, Flight Director signs.
+2. **T5 parachute verification** — published chute points bracket our mass; descent rate is *measured* at T5, not interpolated (§1.1).
+3. **Experiment-bay energy agreement** wording (§3.3) must match the published bay terms before the first bay is flown.
+4. **All [estimated] masses and currents** are replaced with [measured] values at B6/B7 and this package is re-issued as v2 before flight.
+
+*End of design v1. Companion documents: MISSION_PLAN.md (phases, gates, tests) · PARTS_LIST.md (priced parts, $2,131.68).*

@@ -1,0 +1,7 @@
+# Pin numbers from icebreaker-fpga/icebreaker-verilog-examples, icebreaker.pcf
+set_io CLK 35
+set_frequency CLK 12
+set_io TX 9
+set_io LEDG_N 37
+# PMOD1A pin 1. The pull-up keeps an unplugged input quiet (no rising edges).
+set_io -pullup yes PPS 4

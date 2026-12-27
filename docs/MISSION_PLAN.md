@@ -1,0 +1,291 @@
+# Rockoon FPGA Satellite — Full Mission + Budget Plan
+
+**Project:** Balloon-launched (rockoon-concept) miniature FPGA satellite, YouTube-documented
+**Total budget cap:** $3,000.00 — hard cap, start to finish for Phase 1 + Phase 2 preparation
+**Funding rule:** **ZERO spend until funded** by sponsors and/or paid payload slots. No purchases, no orders, no deposits before the funding gate in Phase 0 clears. All dollar figures in this plan are *allocations against the cap*, not vendor quotes — the priced parts list is a separate document.
+**As-of:** Dec 25, 2026 (plan v1)
+**Status:** PLAN ONLY — nothing bought, nothing booked, no outreach sent under this plan.
+
+> **Number labelling convention (used throughout):** every quantitative claim is tagged **[measured]** (instrumented value from a cited basis), **[typical]** (commonly observed value for this class of system / published characteristic), or **[estimated]** (planning estimate made for this plan, basis stated). Where a number is a *target we set*, it is labelled **TARGET**.
+
+---
+
+## 1. Honest scope statement — what $3,000 does and does not buy
+
+Low Earth orbit is not primarily an altitude problem, it is a velocity problem. A stable LEO requires roughly **7.8 km/s [typical — standard orbital mechanics for ~200–400 km altitude]** of horizontal velocity, and roughly **9.0–10.0 km/s [typical — includes gravity and drag losses]** of total delta-v from the ground. No chemical rocket system, balloon-assisted or otherwise, delivers that for $3,000. Claiming otherwise would be dishonest to sponsors, viewers, and ourselves.
+
+A rockoon (rocket + balloon) does help a real rocket: launching from **30–35 km [typical — high-altitude balloon float/burst altitude for latex weather balloons in this payload class]** puts the vehicle above ~99% of the atmosphere's mass **[typical]**, sharply cutting drag and aerodynamic (max-Q) stress. It does **not** materially cut the orbital velocity requirement.
+
+**Therefore this plan is, by design:**
+
+- **Phase 1 (funded by this budget):** A high-altitude balloon (HAB) flight to 30–35 km carrying a miniature FPGA satellite payload that proves — measurably — every satellite subsystem except orbital insertion: power, thermal survival, structure, sensing, onboard timestamping, recovery, and above all the **sky-to-ground communications link**.
+- **Phase 2 (prepared by this budget, flown only with a partner):** A rockoon test in which rocket ignition at altitude is performed **only** with an established amateur/experimental rocket partner who already holds the required waivers, range access, and safety record. This plan does not budget, design, or authorise a DIY orbital attempt.
+- **Phase 3 (not funded by this budget):** A written orbit-pathway assessment (rideshare / CubeSat deployer costs, licensing timelines) produced from Phase 1/2 evidence, to be used for a future, separately funded decision.
+
+This framing is also the sponsor and YouTube proposition: *"We built a satellite, flew it to the edge of space on $3,000 of other people's money, and proved it could talk to the ground — here's the data."* That claim is true, filmable, and fundable. A false LEO claim is none of those.
+
+---
+
+## 2. Mission objectives
+
+| # | Objective | Why it matters |
+|---|-----------|----------------|
+| O1 | Fly a miniature FPGA payload to 30–35 km and recover it intact | Proves the satellite as a physical system, not a bench demo |
+| O2 | **Prove the sky-to-ground connection** with measured link data (Section 3) | This is the mission's stated "z" — the deliverable everything else supports |
+| O3 | Run the timing experiment: FPGA precision timestamping — GPS time vs. onboard clock drift at altitude/temperature | Produces a publishable dataset |
+| O4 | Document the entire build, tests, flight, and recovery on video | YouTube series is a primary revenue and sponsorship asset |
+| O5 | Spend nothing before funding: full $3,000 raised from sponsors / payload slots before any purchase | The project funding rule; also the story's hook |
+| O6 | Lose nothing irreplaceable: the Digilent Nexys A7-100T never flies | It is the ground twin / development board; the flown FPGA is a small, cheap, replaceable board carrying the ported logic |
+
+### 2.1 Payload FPGA approach
+
+- **Ground twin (never flown):** Digilent Nexys A7-100T — development, bitstream verification, and a ground-side duplicate running the *identical* logic during flight so ground and sky outputs can be compared packet-by-packet.
+- **Flight board:** a small, low-power, low-cost FPGA board (iCE40 / ECP5 class) **[typical class choice for gram-scale HAB payloads]** carrying a port of the timestamp logic from the Nexys A7 build. Exact board selection belongs to the separate parts-list document.
+- **Design rule:** the flight bitstream must be a *subset* of the ground bitstream (same timestamp core, same packet format), so any sky/ground divergence is attributable to environment, not to different code.
+
+---
+
+## 3. Measurable success criteria — the link proof
+
+The link is "proved" only if the criteria below are met with logged data, not anecdotes. All thresholds are **TARGET** values set by this plan.
+
+### 3.1 Primary link — LoRa 915 MHz
+
+| Criterion | TARGET | How measured |
+|-----------|--------|--------------|
+| Telemetry packets received on the ground | ≥ 90% of packets transmitted during ascent, ≥ 80% across the whole flight | Transmit counter in each packet vs. ground-station receive log |
+| Maximum slant range with successful decode | ≥ 100 km **[estimated basis: line-of-sight from 30 km altitude is ~600 km to the horizon [typical — geometric horizon formula]; 100 km is a deliberately conservative decode target]** | GPS position in payload telemetry vs. logged ground-station position, per received packet |
+| Packet content integrity | 100% of accepted packets pass CRC; 0 corrupted packets counted as valid | CRC field in packet format; ground logger rejects and counts failures separately |
+| Link continuity at float/burst altitude | No gap > 5 minutes in received telemetry while payload is above 25 km, excluding the burst transient (≤ 2 min) | Timestamped ground receive log |
+| Two-way proof (stretch) | ≥ 1 uplink command sent from ground and acknowledged by payload (e.g., change beacon rate) | Command ID echoed in subsequent downlink packet |
+
+### 3.2 Guaranteed link — Iridium SBD (RockBLOCK-class modem)
+
+| Criterion | TARGET | How measured |
+|-----------|--------|--------------|
+| Position reports delivered via satellite | ≥ 10 Iridium messages received by the ground inbox during flight, including ≥ 1 above 25 km | Iridium delivery timestamps vs. payload GPS log (reconciled after recovery) |
+| End-to-end latency | Median delivery ≤ 5 minutes **[estimated basis: Iridium SBD delivery is typically tens of seconds to a few minutes [typical]]** | Message transmit timestamp (payload log) vs. inbox receipt timestamp |
+| Independence | Iridium path demonstrated working with the LoRa ground station deliberately off for a 15-minute window | Flight ops log + Iridium inbox |
+
+### 3.3 Timestamp experiment (O3)
+
+| Criterion | TARGET | How measured |
+|-----------|--------|--------------|
+| Clock-drift dataset | Continuous paired samples (GPS PPS time vs. FPGA free-running counter) for ≥ 90% of flight duration | Onboard SD/flash log, post-flight analysis |
+| Temperature correlation | Drift samples paired with onboard temperature over the full flight temperature range (expected down to about −60 °C **[typical — standard-atmosphere temperature near 30 km is ≈ −46 °C; HAB payload exteriors commonly see −50 to −60 °C]**) | Onboard temperature sensor logged with each sample |
+| Publishable output | One drift-vs-temperature chart + raw CSV released with the flight video | Post-flight analysis deliverable |
+
+### 3.4 Mission-level success / failure definitions
+
+- **Full success:** Flight 1 reaches ≥ 30 km, all of §3.1 (except stretch), §3.2, and §3.3 met, payload recovered with onboard log intact.
+- **Partial success:** Payload recovered and at least one link (LoRa *or* Iridium) meets its criteria — link proof achieved on one path, the other path's failure is documented data.
+- **Failure (must be published as such):** Payload lost, or no link meets criteria. The video series documents the failure and the diagnosis; sponsor deliverables are still owed an honest flight report. A second flight attempt uses the contingency + reserve allocations only if the funding gate (§5, Phase 0) is re-cleared for it.
+
+---
+
+## 4. System architecture
+
+### 4.1 Flight segment (the "satellite")
+
+- **Structure:** lightweight insulated gondola (foam/composite), single-point or bridle suspension under the balloon train: balloon → parachute → gondola (standard HAB train order).
+- **Compute:** flight FPGA board (§2.1) + a small microcontroller/supervisor for housekeeping, watchdog, and log management. FPGA owns the timestamp core and packet formatting — that is the experiment.
+- **Sensors:** GPS receiver (position/altitude/PPS time), temperature (internal + external), barometric pressure, IMU (accel/gyro), battery voltage/current.
+  - *GPS note:* consumer GPS receivers commonly enforce COCOM-style limits (~1,000 knots / ~18 km) **[typical]**; the selected receiver must be a HAB-proven model/config that continues reporting above 18 km in balloon mode. This is a parts-list selection criterion, not an assumption.
+- **Power:** primary lithium cells sized for cold (lithium primary cells are the **[typical]** HAB choice because Li-ion capacity collapses at −40 °C and below), plus insulation and, if mass allows, a small chemical/electrical heater for the battery pack. Full power budget (watts per subsystem, hours of endurance with ≥ 50% margin **TARGET**) is a Phase 0 design deliverable.
+- **Comms (flight side):** LoRa 915 MHz transmitter (primary), Iridium SBD modem (guaranteed path), and an independent, self-contained backup GPS tracker (separate battery, separate antenna) whose only job is recovery.
+- **Imaging:** at least one outward camera (curvature/horizon shots — the sponsor-logo and YouTube money shots) and, mass permitting, one downward camera.
+- **Data storage:** onboard non-volatile log of *everything* transmitted plus the full-rate timestamp dataset — the ground link is the proof, the onboard log is the audit trail.
+- **Mass target:** total flight train payload packages each < 6 lb and total payload < 12 lb — see §6.1 (FAA Part 101). Design mass budget **TARGET: ≤ 4 lb (1.8 kg) [estimated]** for the gondola, leaving regulatory margin.
+
+### 4.2 Ground station
+
+- LoRa receiver with directional/high-gain antenna on a mast, logging every packet with receive timestamp, RSSI/SNR, and CRC status.
+- SDR receiver (for APRS/backup beacon monitoring and spectrum awareness) — receive only in this plan.
+- Laptop running the ground dashboard: live map, altitude/range, link statistics vs. the §3 targets in real time (this screen is filmed — it is the video's proof shot).
+- **Starlink terminal — ground only.** A Starlink terminal is the ground station's and chase vehicle's internet backhaul: it uploads the live dashboard / stream from a remote desert launch site. It is **not** flown: the terminal is far too large and power-hungry (~40–75 W **[typical — published Starlink terminal draw range]**) for a gram-budget balloon payload, its phased array must track satellites from a stable platform (a spinning, swinging gondola is the opposite), and its service is not rated for that altitude/velocity profile. Starlink's role in the story is explicit and honest: *"Starlink is our ground station's link to the world; LoRa + Iridium are the satellite's link to us."*
+
+### 4.3 Chase / recovery segment
+
+- Chase vehicle with: Starlink backhaul, LoRa mobile receiver, backup-tracker receiver (ham/APRS or cellular tracker app as applicable), recovery kit (gloves, cutting tools, land-access courtesy kit, water).
+- Pre-flight trajectory prediction (standard HAB predictors using forecast winds) run the morning of flight; chase positions pre-planned against the predicted landing ellipse.
+- Two-person minimum ground crew roles **TARGET**: Flight Director (calls go/no-go, owns the checklist), Ground Station Operator, Chase Lead. One person may hold two roles only if Flight Director is not one of them.
+
+---
+
+## 5. Phase plan with gates
+
+### Phase 0 — Design + Funding (no spend)
+**Work:** this plan; priced parts list (separate document); sponsor package and payload-slot offer (separate documents); launch-site shortlist; partner outreach list for Phase 2 (drafted, not sent under this plan); full power/mass/link budgets; bitstream port started on the Nexys A7 (already owned — $0).
+**GATE G0 — Funding gate (hard):** ≥ $3,000 in *received or contractually committed* sponsor/payload-slot funds, **and** the parts list priced within the allocations in §7. **No purchase of any kind before G0 clears.** If funding stalls below $3,000, the options are (a) descope to a single flight within the raised amount, re-approved by the owner, or (b) stay at $0 and keep building the free parts (software, bitstream, ground dashboard). The owner decides; the plan does not silently spend.
+
+### Phase 1 — Build, Test, Fly the Balloon Satellite
+**Work:** procure parts (post-G0 only); bench build; environmental and range tests (§8); Flight 1; recovery; data analysis; video release.
+**GATE G1 — Flight readiness (hard):** all §8 tests passed or formally waived in writing by the Flight Director with the risk noted; regulatory checklist (§6) complete including NOTAM filed; weather within limits on the day (surface winds and predicted trajectory acceptable — limits set in the ops checklist); backup tracker independently verified live that morning.
+**GATE G2 — Post-flight:** onboard log + ground log reconciled against §3 criteria; verdict (full / partial / failure per §3.4) published with the data, whatever it is.
+
+### Phase 2 — Rockoon Test (partner-led rocket segment)
+**Work:** partner selection (established amateur/experimental rocket organisation or rockoon group with existing FAA waiver/range history); joint flight design in which the *partner* owns the rocket motor, ignition system, and range safety; our side owns the same FPGA payload, flown again.
+**GATE G3 — Partner gate (hard):** no rocket is bought, built, or ignited under this project except under the partner's waivers, insurance, and safety officer. If no qualified partner agrees, Phase 2 does not happen and its preparation allocation returns to contingency. Balloon-only flight remains the deliverable.
+
+### Phase 3 — Orbit Pathway Assessment (paper only)
+**Work:** written assessment of real orbital options (CubeSat rideshare/deployer pricing, licensing, timelines) grounded in Phase 1/2 measured data; sponsor-facing report closing the series.
+**GATE G4:** none — paper deliverable. Any orbital spend is a new, separate owner decision with new funding.
+
+---
+
+## 6. Regulatory & safety
+
+*This section is a planning checklist, not legal advice. Each item must be verified against the current regulation / with the relevant authority before flight.*
+
+### 6.1 FAA — unmanned free balloons (14 CFR Part 101, Subpart D)
+
+Key operating rules for unmanned free balloons (verify current text of §§101.33–101.39 before flight):
+
+- **Payload weight limits:** no single payload package may exceed **6 lb**, and packages over 4 lb are subject to a weight-to-size (density) limit; total payload may not exceed **12 lb** **[measured — regulatory limits stated in 14 CFR 101.35(a)]**. This plan's design target (≤ 4 lb gondola, §4.1) sits inside those limits with margin.
+- **No flight** over congested areas / open-air assemblies, within controlled airspace without required ATC authorisation/coordination, or in a manner creating a hazard to persons/property (§101.33 operating limitations).
+- **NOTAM / notice:** advance notice to the FAA (via the nearest Flight Service / ATC facility) is required with launch time, location, expected trajectory, altitude, and duration — file per §101.37 timelines (generally at least 24 hours before launch for balloons subject to the notice requirement) **[measured — 14 CFR 101.37]**. Confirm applicability and file regardless as best practice.
+- **Tracking & termination:** balloon must carry required position-reporting / be trackable per Part 101 and must have a reliable cut-down/termination capability; radar-reflective device requirements (§101.35) checked for our train configuration.
+- **Two independent tracking means** are carried regardless (§4.1 backup tracker) — regulatory compliance and recovery insurance in one.
+
+### 6.2 FCC / amateur radio considerations
+
+- **LoRa 915 MHz (902–928 MHz ISM band):** operation under FCC Part 15 unlicensed rules (power, duty, and antenna limits as applicable to the module's grant) *or* under an amateur (Part 97) allocation if operated by a licensed control operator — the two regimes have different power/telemetry/encryption rules and **must not be mixed up**. Plan decision (Phase 0): default to the module's Part 15 grant conditions; if higher power or APRS integration is wanted, a licensed amateur operator (Technician class or higher) is added to the crew and that link operates under Part 97, including station identification and the prohibition on encryption and on transmissions for pecuniary interest. **[Regulatory basis: FCC Parts 15 and 97 — verify module grant and current rules.]**
+- **APRS (144.39 MHz, 2 m amateur band):** Part 97 only — requires a licensed amateur control operator, callsign identification, and no commercial use. APRS is a *backup/recovery* aid in this plan, never a sponsor-delivery channel.
+- **Iridium SBD:** operates under the modem vendor's existing FCC authorisation and Iridium's network licensing — user obligation is to use a certified, unmodified modem and an active airtime plan. No separate licence for the operator. **[Typical for certified satellite IoT modems.]**
+- **Starlink (ground):** standard consumer service terms; ground use only in this plan (§4.2).
+
+### 6.3 Rocket segment — why a partner is non-negotiable
+
+Rocket ignition at altitude from a balloon platform implicates: FAA commercial space / experimental permit or waiver regimes (14 CFR Parts 400-series) or, for amateur-class rockets, the Part 101 Subpart C model/amateur rocket rules and any required waivers; airspace authorisation for the launch column; range safety (flight termination, dispersion analysis, populated-area overflight); and explosives/motor handling rules for high-power motors. None of this is obtainable on this budget or timeline by a first-time team, and an unpermitted attempt risks lives, property, criminal/civil liability, and the project's sponsors. **Hence Gate G3 (§5): the rocket segment exists only inside a qualified partner's existing waivers, insurance, and safety organisation.** This plan contains no motor design, no propellant formulation, and no ignition-system design — deliberately.
+
+### 6.4 Launch site criteria
+
+Selection criteria (Phase 0 shortlist scored against these):
+
+1. Open, flat, sparsely populated terrain downrange of the predicted trajectory for the full flight duration; predicted landing ellipse avoids towns, highways, water, and restricted airspace.
+2. Outside controlled airspace requiring authorisation, or with a cooperative ATC facility; clear of MOAs / restricted areas on the flight path (large areas of open desert can be military airspace — chart check is mandatory).
+3. Landowner / land-manager permission for launch and for recovery access (much of the candidate terrain is BLM land — confirm current permit/notification requirements for the specific district).
+4. Vehicle access for chase on maintained roads within the predicted ellipse; cellular *or* Starlink coverage for the ground station (Starlink removes this as a constraint — a reason it is in the kit).
+5. Candidate regions are not listed in this public copy. Each one must pass the chart, land and ATC checks above before selection.
+
+### 6.5 Recovery & lithium battery safety
+
+- **Lithium cells:** undamaged, manufacturer cells only; terminals taped/insulated in transport; carried in a fire-resistant (LiPo-safe) bag/box, never loose with tools; no charging unattended; any cell that is punctured, swollen, or was in a hard-impact landing is quarantined in a metal container outdoors and disposed of via a household-hazardous-waste / battery recycling programme — never in household trash, never re-flown.
+- **Cold note:** cells are selected for low-temperature discharge (lithium primary) **[typical HAB practice]**; Li-ion, if used for any subsystem, is kept inside the insulated core with the heater budget (§4.1) and is load-tested cold in §8 before flight.
+- **Recovery conduct:** landowner permission before entering private land; if the payload lands somewhere inaccessible or hazardous (water, cliff, private property without permission, military land), recovery is abandoned and authorities/landowner are contacted — **no payload is worth an injury or a trespass.** The backup tracker and Iridium last-position give us the best legal recovery chance; the onboard log is insured by the fact that the *link proof* (§3) is measured on the ground, live, not only from the recovered card.
+- **Balloon train handling:** cut-down device tested on the ground; parachute sized for a descent rate target of ≤ 5 m/s at landing **[TARGET — set for payload survival and ground safety]**; no person positions themselves under the flight train during launch.
+
+---
+
+## 7. Budget — $3,000 allocation table
+
+**Rules:** allocations only (not vendor quotes); procurement happens only after Gate G0; any line that prices over allocation in the separate parts list must be offset by an under-run elsewhere or by owner-approved descope — the $3,000 cap does not move. Contingency is spent only on Flight Director approval for a named failure/replacement, and is reported line-by-line post-flight.
+
+| # | Line | Allocation (USD) | Basis / notes |
+|---|------|-----------------:|---------------|
+| 1 | Balloon consumables — balloons + lifting gas, 2 flights' worth | 850.00 | [estimated] Helium is the single largest cost driver in HAB flight; two flights' consumables budgeted so a Flight 1 failure does not end the project. Hydrogen is cheaper but is **not** assumed — flammability handling changes the safety case; any switch needs a written safety review. |
+| 2 | Flight payload electronics — flight FPGA board, supervisor MCU, GPS, sensors, PCB, storage | 450.00 | [estimated] Allocation for the §4.1 electronics set. Nexys A7 ground twin already owned ($0). |
+| 3 | Iridium SBD modem + airtime credits | 350.00 | [estimated] RockBLOCK-class modem + activation + message credits sufficient for §3.2 targets across test + 2 flights. |
+| 4 | LoRa link — flight modules, ground receiver, antennas, feedline | 150.00 | [estimated] Both ends of the §3.1 primary link plus a spare flight module. |
+| 5 | Cameras — outward + downward, mounts, cards | 200.00 | [estimated] Imaging per §4.1; sponsor-logo and series footage. |
+| 6 | Ground station — SDR, mast, laptop accessories, Starlink ground accessories (cables/mount; terminal already owned) | 250.00 | [estimated] Excludes the Starlink terminal itself ($0 — already owned). |
+| 7 | Structure & recovery — gondola materials, parachute, rigging, backup GPS tracker + its service | 250.00 | [estimated] Includes the independent backup tracker (§4.1) and its subscription for the flight window. |
+| 8 | Power — flight cells, battery holders, heater, transport/storage safety kit | 150.00 | [estimated] Lithium primaries per §6.5 + LiPo-safe transport kit. |
+| 9 | Launch operations — travel/fuel for test + flight days, site fees if any, NOTAM/admin incidentals | 150.00 | [estimated] Desert site within driving range assumed. |
+| 10 | Content & documentation — storage media, printed checklists/boards, sponsor logo printing for gondola | 50.00 | [estimated] The series is a deliverable; its direct costs are budgeted, not wished for. |
+| 11 | **Contingency** | **150.00** | [estimated] 5% of cap. Named-use only (see rules above). |
+| | **TOTAL** | **3,000.00** | **Sums exactly to the $3,000.00 cap.** |
+
+**Check:** 850 + 450 + 350 + 150 + 200 + 250 + 250 + 150 + 150 + 50 + 150 = **$3,000.00** ✓
+
+**Explicitly $0 / not in this budget:** Nexys A7-100T (owned), Starlink terminal (owned), team time, launch-vehicle/rocket hardware (partner's, Phase 2, Gate G3), any orbital hardware (Phase 3 is paper only).
+
+---
+
+## 8. Test plan — nothing flies untested
+
+All tests are pass/fail against written criteria, logged, and filmed (test footage is series content). A failed test loops back to design; Gate G1 (§5) requires this table complete.
+
+| # | Test | Method | Pass criterion |
+|---|------|--------|----------------|
+| T1 | Bench end-to-end link | Full payload + ground station on the bench, 24 h soak, packet counters running | ≥ 99% packets received, 0 CRC-accepted corruptions **TARGET**; no watchdog resets |
+| T2 | Thermal (cold) | Payload (powered, transmitting) in a freezer / dry-ice cold box stepped down toward −60 °C **[typical stratosphere target, §3.3]**, ≥ 2 h at the coldest achievable point | Continuous telemetry + timestamp logging throughout; battery voltage stays within operating spec; no resets |
+| T3 | Low-pressure ("vacuum-ish") | Payload in a vacuum chamber / bell jar pumped toward ~1 kPa **[typical — standard-atmosphere pressure at ~30 km is ≈ 1.2 kPa]** if a chamber is accessible (maker-space/university), otherwise a documented pressure-bag partial test + component rating review | No component failure, no outgassing damage, GPS/LoRa still function after re-pressurisation. *Note: HAB is low-pressure, not hard vacuum — the test matches the actual environment rather than over-testing.* |
+| T4 | Drop / shock | Gondola (mass-equivalent dummy electronics) dropped from ~3 m onto hard ground, 3 drops, orientations varied **[estimated test severity]** | Structure intact, no battery displacement/damage, electronics (real set, one drop at reduced height) still pass T1 spot-check |
+| T5 | Parachute descent | Full train mass under the flight parachute, dropped from a safe height / drone or tower if available | Descent rate ≤ 5 m/s **TARGET** (§6.5), stable descent, no line tangles in 3/3 trials |
+| T6 | LoRa range test (ground) | Payload transmitter on a hilltop/high point, ground station driven away; then a short-range *airborne* test if a legal platform (e.g., light HAB tether or small preliminary balloon flight within budget) is available | Successful decode at ≥ 10 km ground-to-ground with margin in RSSI/SNR **TARGET [estimated basis: validates the link budget trend toward the 100 km flight target, §3.1]**; measured RSSI vs. distance logged and compared to the link budget |
+| T7 | Iridium end-to-end | Modem activated, messages sent from indoors-with-sky-view and from the launch-site candidate area | Messages delivered to inbox, latency measured and consistent with §3.2 target |
+| T8 | GPS high-altitude behaviour | Receiver configuration verified against manufacturer HAB/balloon-mode documentation; simulated or prior-flight data reviewed; PPS output verified against the FPGA counter on the bench | Receiver specified to report above 18 km in balloon mode; PPS-to-counter logging demonstrated on the bench for ≥ 1 h with zero dropped samples **TARGET** |
+| T9 | Cut-down / termination | Ground test of the flight-termination/cut-down device, 3 actuations | 3/3 successful separations |
+| T10 | Full dress rehearsal | Complete flight train assembled, crew runs the real checklist and a simulated flight day (no balloon release), including a mock recovery drive | Checklist completes with no unresolved red items; all roles staffed; comms check on every link |
+
+---
+
+## 9. Week-by-week timeline to Flight 1
+
+Assumes Gate G0 (funding) is the pacing item; the clock below starts at **W1 = the week G0 clears**. Work that costs $0 (software, bitstream, sponsor materials) proceeds before G0 in parallel and is not on this clock.
+
+| Week | Focus | Deliverables / gate |
+|------|-------|---------------------|
+| W1 | Procurement + design freeze | Parts ordered against the priced parts list (post-G0 only); mass & power budgets frozen v1 |
+| W2 | Bench build | Flight payload and ground station assembled; T1 bench link test started |
+| W3 | Software + timestamp core | Bitstream port verified against the Nexys A7 ground twin (identical packets); ground dashboard live; T8 GPS/PPS test |
+| W4 | Environmental tests I | T2 thermal test; battery cold load test; fixes loop |
+| W5 | Environmental tests II + structure | T3 low-pressure, T4 drop, T5 parachute, T9 cut-down |
+| W6 | Field tests | T6 LoRa range test; T7 Iridium end-to-end at the candidate site; site survey finalised; trajectory-prediction workflow practised |
+| W7 | Dress rehearsal + regulatory | T10 full rehearsal; NOTAM filed for the flight window; crew roles confirmed; sponsor logos fitted; **Gate G1 flight-readiness review** |
+| W8 | **Flight 1 window** | Fly on the first day in the window meeting weather/trajectory criteria; recovery; same-day data reconciliation vs. §3 |
+| W9 (buffer) | Analysis + release | If W8 weathered out, W9 is the backup flight week. Otherwise: §3 verdict published, timestamp dataset + chart released, flight episode published, sponsor report sent, Phase 2 partner decision taken with evidence in hand |
+
+---
+
+## 10. Risk register
+
+| # | Risk | Likelihood / impact | Mitigation (in this plan) | Residual |
+|---|------|--------------------|---------------------------|----------|
+| R1 | **Payload lost / not recovered** (tracker failure, inaccessible landing) | Medium / High | Two independent trackers + Iridium last-position (§4.1); link proof is measured live on the ground, so the core deliverable survives even a lost payload (§6.5); landing-ellipse prediction and chase pre-positioning (§4.3); abandon-recovery rule prevents injury/trespass | Medium — loss possible, mission proof and story survive it |
+| R2 | **Funding never reaches $3,000** → project stalls at $0 | Medium / High | Gate G0 makes the stall explicit and costless ($0 spent); descope option (single flight) pre-defined; free work (software, bitstream, content) continues and is itself publishable | Low financial risk by design; schedule risk remains |
+| R3 | **Helium cost/availability blows Line 1** | Medium / Medium | Two-flight consumables already the largest line; price confirmed in the parts-list document *before* G0 is declared clear; hydrogen switch only via written safety review (§7, Line 1) | Low–Medium |
+| R4 | **Link fails at altitude** (antenna pattern null, cold-induced failure, GPS lock loss breaking position-tagged telemetry) | Medium / High | T2/T6/T8 tests target exactly these failure modes; dual independent links (LoRa + Iridium) with independent antennas/batteries where mass allows; antenna placement reviewed for gondola swing/rotation; onboard log preserves the data even if both links fail | Medium — this is the experiment; failure is measured, publishable data, not an invisible loss |
+| R5 | Regulatory non-compliance (Part 101 notice/weight, Part 97 misuse, airspace) | Low / High | §6 checklist as a Gate G1 hard item; mass target holds margin under the 6 lb / 12 lb limits; APRS treated as licensed-amateur-only from the start; chart check for military airspace in site selection (§6.4) | Low if the gate is honoured |
+| R6 | Phase 2 partner not found / partner withdraws | Medium / Medium | Gate G3: Phase 2 is optional to mission success — Phase 1 alone meets O1–O5; Phase 2 prep allocation is small and returns to contingency | Low |
+| R7 | Lithium incident (transport, storage, or post-crash damage) | Low / High | §6.5 handling rules; primary lithium cells (no in-field charging); quarantine procedure; LiPo-safe transport kit in Line 8 | Low |
+| R8 | Weather scrubs eat the flight window | High / Low | Two-week window (W8 + W9 buffer); consumables budgeted for 2 flights; no sponsor deliverable is promised against a single named date — the series format absorbs slips | Low |
+| R9 | Video/documentation gaps (the flight happens but the proof isn't on camera) | Medium / Medium | §11 checkpoints assign a camera/owner to every proof moment; ground dashboard screen is recorded continuously, not just filmed; onboard log is the backup evidence | Low |
+| R10 | Scope creep toward a DIY orbital attempt | Low / Very High | §1 scope statement + Gate G3 + §6.3: no motor/propellant/ignition design exists in this project; any such proposal is a new plan requiring new funding, licensing, and the owner's explicit separate approval | Low if gates hold |
+
+**Top 3 risks (summary):** R1 payload loss, R4 link failure at altitude, R2 funding shortfall — in that order of mission consequence. R2 is the only one that can stop the project at $0, which is precisely why it is gated first.
+
+---
+
+## 11. Video documentation checkpoints
+
+Every checkpoint names the shot that *proves* something, not just content for content's sake. Minimum kit: outward payload camera, ground-station screen recording, one ground camera, one phone per crew lead.
+
+| Phase / moment | Required documentation |
+|----------------|------------------------|
+| Phase 0 — funding | "The deal" episode: the $3,000 challenge, sponsor/payload-slot tally board updated on camera; the honest §1 scope statement delivered to camera (this is the credibility asset) |
+| Build (W2–W3) | Time-lapse bench build; the moment the flight FPGA and the Nexys A7 ground twin exchange identical packets (O6/§2.1 proof shot) |
+| Tests (W4–W6) | Every §8 test filmed with its pass/fail result stated on camera, including failures and fixes; freezer-test temperature readout in frame; range-test map graphic from logged data |
+| Pre-flight (W7–W8) | Checklist run, NOTAM confirmation, trajectory prediction on screen, tracker live-check — filmed as the "no shortcuts" sequence |
+| Launch | Multi-angle launch; ground dashboard in frame from T+0; a crew member calls altitude/link milestones aloud for the edit |
+| Flight | Continuous ground-station screen recording (the §3 data being born); chase-cam with Starlink backhaul live — the "ground station in the desert" sequence |
+| Burst / descent / landing | Payload camera footage (curvature + burst); chase arrival; first-touch of the recovered gondola filmed before anything is opened |
+| Post-flight | On-camera opening of the payload and reading of the onboard log; the §3 verdict — full / partial / failure — delivered with the charts on screen, whichever verdict it is; sponsor thank-you with their logo's flight footage |
+| Phase 2 (if it proceeds) | Partner introduction and *their* safety organisation on camera; same proof-shot discipline as Flight 1 |
+
+**Documentation rule:** if a §3 criterion is claimed met in a video, the underlying log/chart must be published (description link / community post) with that video. Claims without data are not published — that rule is itself part of the channel's brand.
+
+---
+
+## 12. What this plan deliberately does not do
+
+- No purchases, orders, or deposits (Gate G0).
+- No sponsor outreach, payload-slot sales, or partner contact — those are separate documents/actions requiring their own go-ahead.
+- No vendor price claims — §7 figures are allocations; verified prices live only in the separate parts-list document.
+- No rocket motor, propellant, or ignition-system design (§6.3).
+- No orbital flight claim, to sponsors or viewers, at any point (§1).
+
+---
+
+*End of plan v1. Companion documents (separate): priced parts list; sponsor + payload-slot package; Phase 2 partner shortlist.*
