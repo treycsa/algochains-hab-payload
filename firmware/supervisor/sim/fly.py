@@ -33,6 +33,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent), str(HERE.parents[2] / "analysis")]
 import flight_budget as budget  # noqa: E402
 import rig  # noqa: E402  it also makes ground/ known
+from number import number  # noqa: E402
 import beacon  # noqa: E402
 import motion  # noqa: E402
 import packets  # noqa: E402
@@ -64,14 +65,15 @@ class World(C.Structure):
 
 @functools.lru_cache
 def program(satellite):
-    """Compile the flight program. As build.sh and the Arduino builder do, this changes one line and adds one."""
+    """Compile the flight program. As build.sh and the Arduino builder do, this changes two lines and adds one."""
     to = pathlib.Path(folder.name, f"build{satellite:d}")
     to.mkdir()
     for name in ("Arduino", "SPI", "SdFat", "SparkFunBME280", "WDT", "Wire"):
         (to / f"{name}.h").write_text('#include "board.h"\n')
     text = (HERE.parent / "flight" / "flight.ino").read_text(encoding="utf-8")
-    assert "\n#define SATELLITE 0\n" in text
-    text = text.replace("\n#define SATELLITE 0\n", f"\n#define SATELLITE {satellite:d}\n")
+    for old, new in (("SATELLITE 0", f"SATELLITE {satellite:d}"), ('PROGRAM "00000000"', f'PROGRAM "{number(satellite)}"')):
+        assert f"\n#define {old}\n" in text
+        text = text.replace(f"\n#define {old}\n", f"\n#define {new}\n")
     (to / "flight.cpp").write_text("#include <Arduino.h>\n" + text)
     # The board's compiler takes a plain char as unsigned.
     same = ["-O2", "-fPIC", "-funsigned-char", "-fvisibility=hidden", "-fsanitize=undefined", "-fsanitize-trap=undefined",

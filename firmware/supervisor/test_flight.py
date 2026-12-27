@@ -54,7 +54,8 @@ class TestFlight(unittest.TestCase):
         self.assertLess(f.world.longest, 500_000)                                # us without feeding the watchdog, which waits for 8 s
         self.assertLess(f.world.dog, fly.NEVER)                                  # and it does run
         self.assertLess(f.world.waiting, 64)                                     # bytes: the serial buffer holds 256
-        self.assertEqual(sorted(f.card), ["B00000.BIN", "F00000.BIN", "M00000.BIN"])
+        self.assertEqual(sorted(f.card), ["B00000.BIN", "F00000.BIN", "M00000.BIN", "P00000.BIN"])
+        self.assertEqual(f.card["P00000.BIN"].decode(), fly.number(satellite))
         sent = b"".join(raw for _, raw in f.raw)
         self.assertEqual(f.card["B00000.BIN"], sent)
         kept, made = fly.packets.decode(f.card["F00000.BIN"])[0], [r for t, r in f.fpga.sent if t < f.end - 11]
@@ -137,7 +138,7 @@ class TestFlight(unittest.TestCase):
     def test_card_out(self):
         """L3. Out for 10 minutes, then back. Lost: that time, up to 10 s before and up to a minute until the next try."""
         f = self.fly("card-out", card=(600, 680), pulses=(600, 680), motion=(600, 680), **LATE)
-        self.assertEqual(len(f.card), 6)
+        self.assertEqual(len(f.card), 8)
 
     def test_card_never(self):
         """No card at all, and each try to start it takes 3 s. All goes on by radio, some beacons up to 3 s late."""
@@ -161,7 +162,7 @@ class TestFlight(unittest.TestCase):
     def test_card_pauses(self):
         """One pause of 400 ms. An SDXC card may take 500 ms, SdFat gives up after 300. Lost: one record, and new files begin."""
         f = self.fly("card-pauses", pulses=(0, 1), motion=(0, 1), card=(9.9, 21))
-        self.assertEqual(len(f.card), 6)
+        self.assertEqual(len(f.card), 8)
 
     def test_card_with_5000_old_files(self):
         """5000 sets of files from earlier starts, more than there will ever be. The search for a free name takes longer than the watchdog

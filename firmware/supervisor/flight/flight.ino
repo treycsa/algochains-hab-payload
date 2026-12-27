@@ -17,7 +17,7 @@
 // Each start makes a new set of files. A restart in flight loses at most the last
 // 10 s, and the position until the GPS receiver has a fix again:
 //   Bnnnnn.BIN  beacons (ground/beacon.py)    Fnnnnn.BIN  raw FPGA bytes (ground/packets.py)
-//   Mnnnnn.BIN  motion readings (ground/motion.py)
+//   Mnnnnn.BIN  motion readings (ground/motion.py)     Pnnnnn.BIN  the number of this program (../number.py)
 #include <SPI.h>
 #include <SdFat.h>
 #include <SparkFunBME280.h>
@@ -31,6 +31,7 @@
 #ifndef SATELLITE
 #define SATELLITE 0
 #endif
+#define PROGRAM "00000000"
 
 const uint8_t PIN_SD_CS = 23, PIN_SD_POWER = 15, PIN_IMU_CS = 44, PIN_QWIIC_POWER = 18;
 const uint8_t PIN_FPGA_POWER = 32, PIN_BATTERY = 11;
@@ -41,7 +42,7 @@ const uint32_t FPGA_OFF_MS = 500, WIRES_OFF_MS = 2000, SD_RETRY_MS = 60000;
 TwoWire qwiic(9, 8);
 BME280 bme;
 SdFs sd;
-FsFile beacons, packets, motions;
+FsFile beacons, packets, motions, program;
 supervisor_t sup;
 motion_t motion;
 probe_t probe;
@@ -122,6 +123,7 @@ void open_files() {
   beacons.close();
   packets.close();
   motions.close();
+  program.close();
   sd_ok = false;
   if (!sd.begin(SdSpiConfig(PIN_SD_CS, SHARED_SPI, SD_SCK_MHZ(12)))) return;
   uint32_t sets = 0, step = 1;                 // sets of files on the card. In steps that double, then halve, 500 take 18 looks
@@ -133,7 +135,9 @@ void open_files() {
   name[0] = 'F';
   if (!packets.open(name, O_WRONLY | O_CREAT | O_EXCL)) return;
   name[0] = 'M';
-  sd_ok = motions.open(name, O_WRONLY | O_CREAT | O_EXCL);
+  if (!motions.open(name, O_WRONLY | O_CREAT | O_EXCL)) return;
+  name[0] = 'P';
+  sd_ok = program.open(name, O_WRONLY | O_CREAT | O_EXCL) && program.write(PROGRAM, 8) == 8 && program.close();
 }
 
 int set_register(uint8_t device, uint8_t reg, uint8_t value) {
