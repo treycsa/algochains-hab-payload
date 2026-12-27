@@ -35,13 +35,13 @@
 
 | Item / exact spec | Qty | Price (ea) | Line total | Retailer | Stock (as shown) | Flag | Source |
 |---|---|---:|---:|---|---|---|---|
-| FPGA (flight) — iCEBreaker FPGA, Lattice iCE40UP5K, DEV-16440 | 1 | $84.95 | $84.95 | SparkFun | In stock (1BitSquared direct lists the same board $79.95 but OutOfStock — buy via SparkFun) | ESSENTIAL · SPONSOR-ABLE | https://www.sparkfun.com/icebreaker-fpga.html |
+| FPGA (flight) — iCEBreaker FPGA, Lattice iCE40UP5K, DEV-16440 | 1 | $84.95 | $84.95 | SparkFun | **Not available.** Rechecked 2026-12-27: SparkFun has retired it, the maker is out of stock at $79.95, and Mouser expects the next ones on 20 August 2027. See `PART_LIMITS.md` | ESSENTIAL · SPONSOR-ABLE | https://www.sparkfun.com/icebreaker-fpga.html |
 | GPS — SparkFun GNSS Receiver Breakout MAX-M10S (Qwiic), u-blox MAX-M10S, max altitude 80,000 m, <25 mW tracking | 1 | $45.95 | $45.95 | SparkFun | Not stated on listing snippet | ESSENTIAL | https://www.sparkfun.com/sparkfun-gnss-receiver-breakout-max-m10s-qwiic.html |
 | Temp/pressure/humidity — SparkFun Atmospheric Sensor Breakout BME280 (Qwiic). Box temperature, and pressure only down to 300 hPa (about 9 km). It cannot measure pressure at balloon altitude. GPS altitude is primary. | 1 | $16.95 | $16.95 | SparkFun | In stock / Backorder (listing pages disagreed — verify at order) | ESSENTIAL | https://www.sparkfun.com/special-categories/qwiic.html?sf_ecosystem=3136&sf_global_micropython_libraries=1&sf_qwiic_product_type=8291%2C8300%2C8273&sf_qwiic_sensor_type=8345%2C8354%2C8369 |
 | IMU — SparkFun 9DoF IMU Breakout ICM-20948 (Qwiic) | 1 | $21.95 | $21.95 | SparkFun | In stock | ESSENTIAL | https://www.sparkfun.com/special-categories/qwiic.html?sf_ecosystem=3136&sf_global_micropython_libraries=1&sf_qwiic_product_type=8291%2C8300%2C8273&sf_qwiic_sensor_type=8345%2C8354%2C8369 |
 | Data logger — SparkFun OpenLog Artemis (without IMU) | 1 | $48.95 | $48.95 | SparkFun | In stock (the with-IMU version at $59.95 is Backorder — not needed, ICM-20948 above covers IMU) | ESSENTIAL | https://www.sparkfun.com/sparkfun-openlog-artemis-without-imu.html |
 | Camera — GoPro HERO (CHDHF-131), 4K, Black | 1 | $219.99 | $219.99 | Best Buy | In Stock | ESSENTIAL (the YouTube product) · SPONSOR-ABLE | https://www.bestbuy.com/product/gopro-hero-action-camera-black/J3GW35FPVK/sku/6579901?utm_source=meta&utm_medium=feed&fs=tpn12g |
-| Storage — SanDisk 128 GB microSDXC UHS-I (U1), 190 MB/s read | 1 | $38.48 | $38.48 | Best Buy (Marketplace seller) | In Stock | ESSENTIAL | https://www.bestbuy.com/product/sandisk-128-gb-class-10-uhs-i-u1-microsdxc-190-mb-s-read/JXJ62CQ65G/sku/13160226?loc=marketplace |
+| Storage — SanDisk 128 GB microSDXC UHS-I (U1), 190 MB/s read. **Does not fit:** two cards are needed, one V30 for the camera and one rated to −40 °C for the logger (`PART_LIMITS.md`) | 1 | $38.48 | $38.48 | Best Buy (Marketplace seller) | In Stock | ESSENTIAL | https://www.bestbuy.com/product/sandisk-128-gb-class-10-uhs-i-u1-microsdxc-190-mb-s-read/JXJ62CQ65G/sku/13160226?loc=marketplace |
 | Outside-air temperature probe, amplifier board — Adafruit MCP9601 thermocouple amplifier (PID 5165). It stays in the warm inner box | 1 | $14.95 | $14.95 | Adafruit | In stock | ESSENTIAL · OPEN | https://www.adafruit.com/product/5165 The BME280 stops at −40 °C, and two real flights met −76 and −77 °C. |
 | Outside-air temperature probe, sensor wire — Adafruit type K thermocouple (PID 270) | 1 | $9.95 | $9.95 | Adafruit | In stock | ESSENTIAL · OPEN | https://www.adafruit.com/product/270 The amplifier's page rates type K down to −200 °C. This wire's own cold rating is not stated. |
 | I2C-to-serial adapter for the Iridium modem — Sandbox Electronics SC16IS750 module | 1 | $16.50 | $16.50 | Sandbox Electronics | In stock | ESSENTIAL · OPEN | https://sandboxelectronics.com/?product=sc16is750-i2cspi-to-uart-bridge-module The logger's one serial port is taken by the FPGA. Check the board's clock crystal and address against the program. |
@@ -115,6 +115,7 @@
 - a thermostat for the heater, and a thermal cut-off with a DC rating
 - if the heater gets its own cells (OPEN): one more 8-pack ($17.49), a second pad ($7.95), a second switch ($3.95) and a holder for four cells
 - the cells that T2 empties. The two payload packs cover only the main string for two flights
+- a second memory card, and a converter for the experiment bays ($6.95) if both keep their 500 mA cap (`PART_LIMITS.md`)
 - two resistors, a programming cable, wire and connectors
 - a low-pressure sensor, if pressure is wanted above 9 km
 

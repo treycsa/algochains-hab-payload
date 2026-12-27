@@ -123,7 +123,7 @@ This allows 0.4 V for the diode and 0.5 V for a step-down converter [estimated].
 | RockBLOCK 9603 | [−40 °C](https://www.groundcontrol.com/wp-content/uploads/2026/07/RockBLOCK-9603-Data-Sheet.pdf) | Needs the inner box |
 | SPOT Trace | [−30 °C](https://www.manualslib.com/manual/866245/Spot-Trace.html?page=8) | Too cold on the avionics deck. Its manual also limits it to **6,500 m**, so it must not be counted on for tracking at altitude, only near the ground |
 | GoPro HERO | [−10 °C](https://cliftoncameras.co.uk/uploads/downloads/Product%20Specifications/GoPro/GoPro%20Hero%20Full%20Spec.pdf) | Too cold in every case here. It needs its own foam pocket and a cold test |
-| Other boards | not checked here | |
+| Other boards | see [PART_LIMITS.md](PART_LIMITS.md) | The logger's memory card is probably rated to −25 °C only |
 
 ## 9. How far to trust the heat model
 
