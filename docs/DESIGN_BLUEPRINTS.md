@@ -1,7 +1,7 @@
 # Rockoon FPGA Satellite — Engineering Design + Blueprint Package
 
 **Project:** Balloon-launched (rockoon-concept) miniature FPGA satellite — Phase 1 HAB flight to 30–35 km, Phase 2 partner-led rockoon test
-**Companion documents (source of truth — this package uses ONLY their parts, prices, and limits):** MISSION_PLAN.md · PARTS_LIST.md ($2,491.38 priced total, purchases ZERO) · FLIGHT_BUDGET.md · POWER_HEATING_BUDGET.md · RADIO_LINK_BUDGET.md · LINK_BUDGET.md · DRIFT_STUDY.md
+**Companion documents (source of truth — this package uses ONLY their parts, prices, and limits):** MISSION_PLAN.md · PARTS_LIST.md ($2,925.25 priced total, purchases ZERO) · FLIGHT_BUDGET.md · POWER_HEATING_BUDGET.md · RADIO_LINK_BUDGET.md · LINK_BUDGET.md · DRIFT_STUDY.md
 **As-of:** Dec 26, 2026 (design v1 — paper design; **zero spend until Gate G0 funding clears**, per MISSION_PLAN §5)
 **Status:** DESIGN ONLY — nothing bought, nothing built, no outreach sent under this document.
 
@@ -452,4 +452,4 @@ Photoreal style block applies to all five: *shot on a full-frame camera, natural
 15. **Heating may close with an inner box** — a minute-by-minute model puts the batteries at −58 to −73 °C as drawn. An inner foam box with a 6 W electric heater holds −30 °C for 4 to 8 Wh, on paper and unvalidated. See [POWER_HEATING_BUDGET.md](POWER_HEATING_BUDGET.md) sections 5 to 10. **Decided 2026-12-27:** build the inner box. Fit both the hand warmers and the heater for test T2 at −78 °C. The result decides which one is the main heating.
 16. **SPOT Trace and the camera are outside their ratings** — SPOT Trace is specified only up to 6,500 m, so it is a landing tracker and not a third link at altitude. The GoPro is rated to −10 °C.
 
-*End of design v1, with the 2026-12-26 paper flight revision. Companion documents: MISSION_PLAN.md · PARTS_LIST.md (priced parts, $2,491.38, purchases ZERO).*
+*End of design v1, with the 2026-12-26 paper flight revision. Companion documents: MISSION_PLAN.md · PARTS_LIST.md (priced parts, $2,925.25, purchases ZERO).*

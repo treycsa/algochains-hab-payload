@@ -131,7 +131,9 @@ The product page says this cutdown can satisfy an alternate termination requirem
 
 The Rocketman parachute chute release deploys a parachute. It does not cut the payload from the balloon. Scientific Sales showed $140.00 and “Unavailable” on 2026-12-26: https://scientificsales.com/products/rocketman-weather-balloon-parachute-chute-release. A Kaymont or other balloon connector is not a cut-down.
 
-### 3.6 A cheaper second unit, on paper
+### 3.6 The chosen pair: one HAB Bounder and a home-made second unit
+
+**Decided 2026-12-27.** This pair is the plan, on three conditions: the home-made unit makes a full cut at −78 °C in test T2, on its flight cells at that temperature; the budget states what losing the Bounder would cost; and what is left of the budget is assigned by name. If the home-made unit fails T2, the plan goes back to two bought units.
 
 Two HAB Bounders and a $25 reflector would put two flights near $3,212, over the $3,000 limit. This compares one Bounder plus a home-made hot-wire cutter with its own battery and its own timer. Pages were read on 2026-12-26. No unit has been built or tested, and nothing is bought.
 
@@ -145,20 +147,22 @@ Two HAB Bounders and a $25 reflector would put two flights near $3,212, over the
 
 | Two-flight budget | Amount |
 |---|---:|
-| Priced lines in PARTS_LIST.md | $2,264.89 |
+| Priced lines in PARTS_LIST.md before this choice | $2,264.89 |
 | One Bounder at $315.00, the reflector at $25.00 and the second unit | $376.94 |
-| Shipping and tax, 10% | $264.18 |
-| **Total** | **$2,906.01** |
-| Left under $3,000 for every other unpriced part | $93.99 |
+| L91 cells for the Bounder, two for each flight, sold as a pack of eight | $17.49 |
+| Shipping and tax, 10% | $265.93 |
+| **Total** | **$2,925.25** |
+| Left under $3,000 for every other unpriced part | $74.75 |
 
 - **It is tight.** The temperature probe, flight radio, modem adapter, regulators and FPGA power switch must fit in what is left. The total also counts on getting both cut-downs back after the first flight.
 - **Evidence:** one hobby flight set a [hot-wire cutter](https://balloonnews.wordpress.com/feature/cut-down-mechanisms/) with 30 gauge wire and 4 AA cells for 20,000 m, and it cut at 20,082 m. That is one flight. It says nothing about −80 °C.
 - **Why not a servo:** a [published servo design](https://github.com/PaulZC/Balloon_Cut-Down_Device) exists, but its archery release alone was listed at about $58 to $80, mostly sold out. One shop rates its servo only to −20 °C, and the design needs the servo modified for altitude.
+- **Timer program:** `firmware/cutter/`, tested on a computer only. It starts when a pull pin comes out and carries on after a restart. The cut time has to be set for each flight.
 - **Unknown:** the wire current, whether the driver board can carry it, the cut time in thin cold air, the mass, and whether the pair counts as independent under 14 CFR 101.35.
 
 ### 3.7 What is still open for the two cut-downs
 
-- No pair has been chosen.
+- The pair in section 3.6 is chosen on paper. It has not been bought, built or tested.
 - Flown mass of a chosen pair is unknown. The 35 g second-cut-down line is an estimate and is below several published unit masses.
 - Cold behaviour of a chosen pair on this flight is unknown. The HAB Cutter published floor is −60 °C. SkyGuard and the Leeman PCB have no published temperature on the pages read. The HAB Bounder published floor is −80 °C, untested here.
 - Price of two units is known only where a public page stated a unit price. Battery, line, tax, and shipping prices are unknown. HAB Cutter price is unknown. A two-Bounder total at $315.00 each would be $630.00 [estimated arithmetic from the stated unit price], before batteries, line, tax, and shipping. That arithmetic is not a quote and not a choice.
@@ -196,14 +200,25 @@ No reflector is chosen. The 2.383 kg design load does not include one.
 | Printables 254 mm printed frame | printed parts about 153 g [typical] slicer estimate. Ready to fly roughly 180–230 g [typical] | the listing is a free file, not a finished part. Filament and foil price unknown | not a finished-part stock | Publisher says the figures are theoretical, not measured, and not certified. The published table starts at 2.8 GHz. Return at 200 MHz is unknown. Listing: https://www.printables.com/model/1930892-octahedral-radar-reflector-for-hab-flight-lines-25 |
 | Plastimo octahedral reflector, 3 m², part 27015 | 450 g [typical] | $24.90 on Nootica | Nootica page said “In stock” | Marine part. Page states a 3 m² reflection surface. It does not state an echo from 200 MHz to 2700 MHz on a balloon. Cold, wind, and hang on this train are unmeasured. https://www.nootica.com/radar-reflector-plastimo-octahedron-type.html |
 
-A 450 g [typical] reflector would raise the design load from 2.383 kg to 2.833 kg [estimated arithmetic]. A 180–230 g [typical] reflector would raise it to about 2.563–2.613 kg [estimated arithmetic]. Neither case has been put back through the flight budget. Lift, climb, and landing with a reflector are unknown.
+A 450 g [typical] reflector would raise the design load from 2.383 kg to 2.833 kg [estimated arithmetic]. A 180–230 g [typical] reflector would raise it to about 2.563–2.613 kg [estimated arithmetic].
+
+With full bays, `analysis/flight_budget.py` gives these results. All are [estimated].
+
+| Train | Load | Helium | Burst | Chance of 30 km | Landing at 1,500 m |
+|---|---:|---:|---:|---:|---:|
+| As budgeted, no reflector | 2.38 kg | 180 cu ft | 31.9 km | 77% | 4.5 m/s |
+| 115 g more for heavier cut-downs | 2.50 kg | 184 cu ft | 31.7 km | 75% | 4.6 m/s |
+| The same, with a 200 g reflector | 2.70 kg | 193 cu ft | 31.4 km | 71% | 4.8 m/s |
+| The same, with the 450 g reflector | 2.95 kg | 203 cu ft | 31.1 km | 66% | 5.0 m/s |
+
+The 115 g allows 85 g for the Bounder and a guess of 100 g for the home-made unit, against 35 g each in the budget. **The 450 g reflector uses up the whole landing margin** (the limit is 5 m/s), so a lighter one is needed.
 
 ## 6. Later buy
 
 A later buy of cut-downs, envelope-termination hardware, or a radar reflector stays blocked.
 
 - Spend stays ZERO until funded. This study is not a purchase list.
-- No cut-down pair, envelope method, or reflector has been chosen.
+- No envelope method has been chosen, and no reflector is settled.
 - HAB Cutter price, HAB Venter price, Leeman PCB price, battery prices, and line prices are unknown.
 - Several stocks are unconfirmed, including the balloon page that showed both in-stock and unavailable.
 - Cold behaviour is unmeasured. HAB Cutter and HAB Venter do not cover −80 °C. SkyGuard and the Leeman PCB have no published temperature, so they remain unknown rather than rated short of −80 °C.

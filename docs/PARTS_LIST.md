@@ -15,15 +15,16 @@
 
 ---
 
-## 1. FLIGHT — subtotal $889.50
+## 1. FLIGHT — subtotal $1,248.95
 
 | Item / exact spec | Qty | Price (ea) | Line total | Retailer | Stock (as shown) | Flag | Source |
 |---|---|---:|---:|---|---|---|---|
 | Weather balloon — 1500 g natural latex, HAB-1500, shop burst 105,000–115,000 ft with a 4 lb payload | 2 | $115.00 | $230.00 | Scientific Sales | Stock unknown. Rechecked 2026-12-26: the page showed sale price $115 against $160, “In Stock Now: Ships Immediately,” and “Unavailable.” | ESSENTIAL · SPONSOR-ABLE | https://scientificsales.com/products/1500g-weather-balloon-natural-latex-8245 |
 | Helium — 219 cu ft rental tank: gas $207 + balloon filler $60 + rental $10/day × 3 days | 2 tanks (1 per flight) | $297.00 | $594.00 | Phoenix Welding Supply (published Feb-2026 rental pricing) | By location — local quote still needed, see note | ESSENTIAL · SPONSOR-ABLE | https://phxwelding.com/helium-tank-rentals-in-arizona/ |
 | Parachute — Rocketman 6 ft High Altitude Balloon Parachute (6.5 lb @ 15 ft/s, 11.5 lb @ 20 ft/s, 6.0 oz) | 1 | $65.50 | $65.50 | Scientific Sales 6 ft variant; maker ratings from the Rocketman page | Stock unknown. Rechecked 2026-12-26: Scientific Sales SKU RMP-HABP-06 showed $65.50, “6 Ft is backordered,” and “Unavailable,” and the same page also said “In Stock, Ships Immediately.” The maker page showed 6 ft ratings and no 6 ft stock flag. | ESSENTIAL | https://scientificsales.com/products/rocketman-parachutes-high-altitude-balloon-parachute?variant=43141020876836 |
-| Cut-down, first independent payload release | 1 | unknown | unknown | not chosen | n/a | ESSENTIAL | Price unknown. No vendor contacted. Candidate pages are in `CUTDOWN_PART101_STUDY.md`. |
-| Cut-down, second independent payload release, also used after burst | 1 | unknown | unknown | not chosen | n/a | ESSENTIAL | Price unknown. 14 CFR 101.35 asks for two independent payload cut-downs. |
+| Cut-down, first independent payload release — HAB Bounder | 1 | $315.00 | $315.00 | Loonatec | Marked in stock on the page | ESSENTIAL | https://loonatec.com/product/balloon-cut-down-system/ Decided 2026-12-27. Batteries and line are not included. |
+| Cut-down, second independent payload release — home-made hot-wire cutter with its own timer and cells: Arduino Pro Mini 3.3 V $11.25, MOSFET driver board $3.95, 30 gauge Nichrome 80 $4.25 | 1 | $19.45 | $19.45 | SparkFun, Adafruit, Jacobs | See study | ESSENTIAL | `CUTDOWN_PART101_STUDY.md` section 3.6. Decided 2026-12-27, but it may not fly until it makes a full cut at −78 °C in test T2. 14 CFR 101.35 asks for two independent payload cut-downs. |
+| Radar reflector — octahedral, 3 m² | 1 | $25.00 | $25.00 | Nootica listing $24.90 | In stock on the page | ESSENTIAL | It weighs 450 g and its echo on a balloon is unproven. A lighter one is wanted: `CUTDOWN_PART101_STUDY.md` section 5. |
 
 **Helium note (the known budget risk):** Helium is the single most volatile line. The $297 figure is a published rental example (gas + filler + 3 rental days, Phoenix Welding Supply, AZ), not a local quote. A local supplier will quote differently, may require a refundable cylinder deposit (one published example: $450), and 219 cu ft pricing at several suppliers is "call for quote" only. Two tanks are listed because one tank does not cover two full-payload flights. Get the local quote BEFORE the sponsor ask goes out. This is also the #1 sponsor-ask item.
 **Neck lift:** the full-bay fill target is 3.76 kg of neck lift [estimated]. The scale reading at filling is unknown until that fill. See `FLIGHT_BUDGET.md`.
@@ -45,6 +46,7 @@
 | Outside-air temperature probe — rated to −85 °C or colder, with an interface the logger can read | 1 | unknown | unknown | not chosen | n/a | ESSENTIAL · OPEN | The BME280 stops at −40 °C, and two real flights met −76 and −77 °C. |
 | I2C-to-serial adapter for the Iridium modem — SC16IS750 type | 1 | about $15, unverified | not in the total | not chosen | n/a | ESSENTIAL · OPEN | The logger's one serial port is taken by the FPGA. Exact part and price at selection. |
 
+**Battery-voltage wire, unpriced:** two resistors, 100 kohm and 10 kohm (logger pin 11).
 **Power path, all OPEN and unpriced:** the supply (decided: 8 cells in series into a step-down converter that accepts about 15 V, `POWER_HEATING_BUDGET.md` section 7; a cold load test of the full string is still owed), the voltage regulators, and the switch that lets the logger turn the FPGA off and on. Do not order these until the cold test.
 
 **Design note:** The Nexys A7 is deliberately NOT on this list — it is the ground twin running the identical bitstream. The iCEBreaker stays the flight board. The Tang Nano 9K is the cheap bench spare so a dead board never scrubs a launch window. No board has been bought.
@@ -77,11 +79,11 @@
 
 **Recovery logic:** LoRa + Iridium give position in flight, but LoRa does not count for long-range recovery; SPOT Trace is independent of both (different satellite network, own batteries) if the payload dies; AirTag only helps once the chase team is within Bluetooth/Find My range of the landing site. Do not cut the SPOT — a lost payload loses the FPGA, the RockBLOCK, and the camera (~$600 of reusable hardware) to save $253.
 
-## 6. CONSUMABLES — subtotal $117.46
+## 6. CONSUMABLES — subtotal $152.44
 
 | Item / exact spec | Qty | Price (ea) | Line total | Retailer | Stock (as shown) | Flag | Source |
 |---|---|---:|---:|---|---|---|---|
-| Flight batteries — Energizer Ultimate Lithium AA, 8-pack (L91, rated −40 °F to 140 °F — the HAB-standard cold-proof cell) | 2 | $17.49 | $34.98 | Best Buy | Not stated | ESSENTIAL | https://www.bestbuy.com/product/energizer-ultimate-aa-lithium-battery-8-pack/J78676YG66/sku/6672977?utm_source=meta&utm_medium=feed&fs=tqabfm |
+| Flight batteries — Energizer Ultimate Lithium AA, 8-pack (L91, rated −40 °F to 140 °F — the HAB-standard cold-proof cell). Two packs for the payload, one for the hot-wire cutter, one for the Bounder | 4 | $17.49 | $69.96 | Best Buy | Not stated | ESSENTIAL | https://www.bestbuy.com/product/energizer-ultimate-aa-lithium-battery-8-pack/J78676YG66/sku/6672977?utm_source=meta&utm_medium=feed&fs=tqabfm |
 | Battery heaters — HotHands Hand Warmers, 10-pair value pack (up to 10 hrs) | 1 | $7.48 | $7.48 | Walmart | Low stock (as shown) | ESSENTIAL | https://www.walmart.com/ip/HotHands-10-Hour-Hand-Warmer-10-Pair-Pack/17808715 |
 | Gondola basket — EPS foam cooler/box, braided cord, swivels, tape, zip ties, nitrile gloves, labels | 1 lot | $75.00 | $75.00 | ESTIMATE — hardware store basket | n/a | ESSENTIAL · SPONSOR-ABLE | **ESTIMATE:** no single SKU exists for this basket of commodity hardware items, so no single retailer page can verify it; $75 is a deliberately padded allowance, receipts to replace it at purchase time. |
 
@@ -91,37 +93,48 @@
 
 | Group | Subtotal |
 |---|---:|
-| 1. Flight | $889.50 plus two cut-downs at unknown price |
+| 1. Flight | $1,248.95 |
 | 2. Payload | $505.21 |
 | 3. Comms | $388.45 |
 | 4. Ground | $81.93 |
 | 5. Recovery | $282.34 |
-| 6. Consumables | $117.46 |
-| **Merchandise + services subtotal, priced lines only** | **$2,264.89** |
-| Shipping + sales tax buffer (10% — covers multi-retailer shipping and sales tax) | $226.49 |
-| **PRICED TOTAL** | **$2,491.38** |
+| 6. Consumables | $152.44 |
+| **Merchandise + services subtotal, priced lines only** | **$2,659.32** |
+| Shipping + sales tax buffer (10% — covers multi-retailer shipping and sales tax) | $265.93 |
+| **PRICED TOTAL** | **$2,925.25** |
 | **Budget** | **$3,000.00** |
-| **HEADROOM on priced lines** | **$508.62** |
+| **HEADROOM on priced lines** | **$74.75** |
 
-**Status: priced lines UNDER budget by $508.62. Purchases: ZERO.** Two cut-downs, a radar reflector if the balloon does not already provide one, and every line marked OPEN are unpriced. Their cost is unknown, so the true headroom is unknown. `CUTDOWN_PART101_STUDY.md` records public candidate pages. It does not choose a part or add those lines to the priced total.
+**Status: priced lines UNDER budget by $74.75. Purchases: ZERO.** Every line marked OPEN is still unpriced, and they have first claim on the $74.75:
+
+| First claim on what is left | Price before 10% buffer |
+|---|---:|
+| I2C-to-serial adapter | about $15, unverified |
+| LoRa flight module | $9.90 for the candidate, not cleared |
+| Outside-air temperature probe | unknown |
+| Voltage regulators | unknown |
+| FPGA power switch | unknown |
+
+The two known ones take about $27 with the buffer. That leaves about $47 for the other three, before the fill scale, the resistors and the programming cable.
+
+**Assumption:** both cut-downs come back from Flight 1. If the Bounder is lost, Flight 2 needs another $315 plus the buffer. That breaks the $3,000 limit, so Flight 2 would wait for more sponsor money.
 
 Suggested uses for the priced headroom, in priority order (none spent without owner approval / sponsor funding):
-1. **Two cut-downs and a fill scale** — required for lift, termination and the neck-lift measurement. Price unknown.
-2. **Helium swing reserve (~$200)** — absorbs a higher local helium quote or a deposit-adjacent fee.
-3. **Spare 1500 g balloon ($115)** — a balloon damaged in handling or a scrubbed first inflation does not end the project.
-4. **Remainder** — launch-day fuel/food, replacement consumables for Flight 2, and true contingency. A second GoPro is no longer the first use of headroom.
+1. **The OPEN parts above and a fill scale** — required for flight and for the neck-lift measurement.
+
+There is no longer room for a helium reserve (about $200), a spare balloon ($115) or launch-day fuel and food. Those need sponsor money or gifts in kind.
 
 **If a sponsor funds only part of it, cut in this order:** Tang Nano 9K spare ($27.99) → AirTag ($29.00) → second month of Iridium line rental held until flight month ($17.00). Never cut: SPOT Trace + service, parachute, the two cut-downs, lithium batteries, or the RockBLOCK — those are the recovery, termination and link-proof core.
 
 ## Sponsor-ask summary (what to put in front of sponsors)
 
-- **Cash-equivalent ask on priced lines: $2,491.38** for the two-flight program as priced above. Cut-downs are extra and unpriced. Nothing is bought until funded.
+- **Cash-equivalent ask on priced lines: $2,925.25** for the two-flight program as priced above, cut-downs included. The parts marked OPEN are extra. Nothing is bought until funded.
 - **In-kind asks that map 1:1 to real lines:** two helium tanks (gas supplier, $297 each) · GoPro HERO (electronics retailer, $219.99) · RockBLOCK 9603 (Ground Control / satcom reseller, $302) · iCEBreaker + Adafruit/SparkFun boards (maker-electronics sponsor, ~$137) · 1500 g balloons ×2 (Scientific Sales, $230).
 - **Every SPONSOR-ABLE line above is a logo-on-the-gondola / logo-in-frame-at-100,000-ft placement.**
 
 ## Verification notes
 
-- Unchanged priced lines still carry the 2026-12-25 retailer prices. The 1500 g balloon ($115) and 6 ft parachute ($65.50) were read from retailer/maker pages on 2026-12-26. The 6 ft chute stock is unknown: Scientific Sales showed backordered, Unavailable, and an in-stock banner on the same page. The gondola basket remains an ESTIMATE. The two cut-downs are unpriced: price unknown. On 2026-12-26 the HAB-1500 page also showed both “In Stock Now: Ships Immediately” and “Unavailable”, and it stated no radar-reflective material. See `CUTDOWN_PART101_STUDY.md`.
+- Unchanged priced lines still carry the 2026-12-25 retailer prices. The 1500 g balloon ($115) and 6 ft parachute ($65.50) were read from retailer/maker pages on 2026-12-26. The 6 ft chute stock is unknown: Scientific Sales showed backordered, Unavailable, and an in-stock banner on the same page. The gondola basket remains an ESTIMATE. On 2026-12-26 the HAB-1500 page also showed both “In Stock Now: Ships Immediately” and “Unavailable”, and it stated no radar-reflective material. See `CUTDOWN_PART101_STUDY.md`.
 - Lift, landing, neck lift and helium volume are the paper figures in `FLIGHT_BUDGET.md`. They are estimates. No fill, weighing or drop test has been done.
 - Stock flags are "as shown" on the search-result listing at check time, not a live inventory guarantee. Two watch items: RockBLOCK 9603 (showed sold out on one variant) and RTL-SDR Blog V4 (limited-edition production) — confirm both before any sponsor money moves.
 - Helium pricing is a published rental example, used because Airgas and most welding suppliers are quote-only online; the local quote is a pre-purchase gate, not an afterthought.

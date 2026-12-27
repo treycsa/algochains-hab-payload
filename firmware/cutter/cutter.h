@@ -1,0 +1,38 @@
+// Timer for a second, independent payload cut-down. No board code, so that it can
+// be tested on a computer. It shares nothing with the flight computer.
+//
+// A pull pin keeps it safe. When the pin has been out for 10 s the time starts, and
+// putting the pin back no longer stops it. Progress is kept in permanent memory, so
+// a restart in flight (cold cells, or the load of the hot wire) carries on where it
+// was. To start over on the ground: pin in, switch on, wait 10 s.
+#ifndef CUTTER_H
+#define CUTTER_H
+#include <stdint.h>
+
+#define CUTTER_MAX_MINUTES 240          // one byte of memory for each, then one for each pulse
+#define CUTTER_PULSES      6
+#define CUTTER_ON_MS       10000u       // a guess until the wire has been tested cold
+#define CUTTER_OFF_MS      20000u
+#define CUTTER_PIN_MS      10000u
+
+enum { CUTTER_SAFE, CUTTER_COUNTING, CUTTER_CUTTING, CUTTER_DONE };
+
+typedef struct {
+    uint8_t (*get)(uint16_t address);
+    void (*set)(uint16_t address, uint8_t value);
+    uint32_t at;
+    uint8_t minutes, cut_after, pulses, state, pin_was, wire, started_up;
+} cutter_t;
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+// cut_after: minutes from pulling the pin to the cut, 1 to CUTTER_MAX_MINUTES.
+// Returns 0, and never cuts, if it is out of range.
+int cutter_init(cutter_t *c, uint8_t (*get)(uint16_t), void (*set)(uint16_t, uint8_t), uint16_t cut_after, uint8_t pin_in, uint32_t now_ms);
+// Call often. Returns 1 while the wire must be on.
+int cutter_poll(cutter_t *c, uint8_t pin_in, uint32_t now_ms);
+#ifdef __cplusplus
+}
+#endif
+#endif
