@@ -11,14 +11,14 @@ Payload and ground station code for an FPGA balloon flight to about 100,000 ft. 
 
 | Folder | Contents |
 |---|---|
-| `docs/` | Mission plan, design blueprints, priced parts list, flight budget, power and heating paper study, radio paper study, cut-down and Part 101 paper study, link budget, wind drift study, failure modes table, requirements matched to tests, bench test sheets, rated limits of the parts, iCEBreaker port note |
+| `docs/` | Mission plan, design blueprints, priced parts list, flight budget, power and heating paper study, radio paper study, cut-down and Part 101 paper study, link budget, wind drift study, failure modes table, requirements matched to tests, bench test sheets, rated limits of the parts, iCEBreaker and UPduino port notes |
 | `firmware/timestamp/` | Timestamp and packet core, with its simulation and its proof |
-| `firmware/boards/` | Top level and pins for each board. The flight board is the iCEBreaker |
+| `firmware/boards/` | Top level and pins for each board. The flight board is the iCEBreaker, and the UPduino v3.1 is its fallback |
 | `firmware/supervisor/` | The logger board's flight program, its logic and radio beacon in C, and a simulator that flies the program on a computer |
 | `analysis/` | Mass, lift, climb, burst and landing budget, power and radio paper arithmetic, radio link budget, and a wind drift study, with their tests. Also a check of the landing estimate on real flights |
 | `ground/` | Packet and beacon decoders, serial recorder, radio receiver, satellite inbox, statistics, dashboard, launch-day countdown with its flight record, landing estimate |
 
-Both boards run the same core with the same parameters at a nominal 12 MHz. Their tick counts will still differ, because each has its own crystal and start time. Compare clock error in parts per million, not raw packets.
+All three boards run the same core with the same parameters at a nominal 12 MHz. Their tick counts will still differ, because each has its own crystal and start time. Compare clock error in parts per million, not raw packets.
 
 Packets begin less than 1.51 s apart, with or without a GPS pulse. That also covers the 10 s heartbeat that the supervisor expects.
 
@@ -37,7 +37,7 @@ python dashboard.py --demo      # made-up data, marked as simulated
 - `ground/countdown.py NAME --radio LOG --inbox LOG --site-height METRES --battery-min VOLTS` asks the launch-day list and polls go or no-go. Run it on the computer that writes the receive log. `--paper` prints the list for the helpers. `--check NAME.jsonl [SEAL]` checks a flight record.
 - `ground/predict.py NAME.bin SATELLITE.bin --burst METRES --land M_S` estimates where the payload will land, from the beacons heard so far. It needs no internet. It says why when it has no estimate.
 - `ground/bench.py B00000.BIN --heard NAME.bin` compares the logger's card with what the ground station heard, for the bench tests.
-- `firmware/boards/icebreaker/build.sh` builds the flight board's bitstream and proves that it has the same logic as the source. It needs yosys, nextpnr-ice40 and icestorm.
+- `firmware/boards/icebreaker/build.sh` builds the flight board's bitstream and proves that it has the same logic as the source. It needs yosys, nextpnr-ice40 and icestorm. `firmware/boards/upduino/build.sh` does the same for the fallback board.
 - `python3 firmware/timestamp/formal/prove.py` proves what the timestamp core does. It needs yosys and takes about two minutes.
 - `firmware/timestamp/sim/run_sim.ps1` runs the simulations. It needs Windows and AMD Vivado.
 - `firmware/supervisor/build.sh` compiles the logger board's program. It needs arduino-cli.

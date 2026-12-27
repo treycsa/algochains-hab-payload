@@ -1,4 +1,4 @@
-"""Run every test in this repo, build the flight FPGA's file, and look for private things in what would be published.
+"""Run every test in this repo, build the files for the flight FPGA and its fallback, and look for private things in what would be published.
 
     python check.py [--strict] [FOLDER or FILE ...]
 
@@ -22,7 +22,7 @@ ROOT = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "ground"))
 from beacon import FIX, decode
 
-BOARD = "firmware/boards/icebreaker/build.sh"
+BOARDS = "firmware/boards/icebreaker/build.sh", "firmware/boards/upduino/build.sh"
 PROOFS = "firmware/timestamp/formal/prove.py"
 ALLOWED = {("ground/test_inbox.py", "a modem number"): "the maker's own example"}  # false alarms of the search
 
@@ -204,7 +204,7 @@ def main():
     a.add_argument("--limit", type=int, default=900, help="seconds for one test file (default 900: the proofs are the longest)")
     a = a.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
-    jobs = [n for n in files() if re.fullmatch(r"(.*/)?test_[^/]*\.py", n) or n in (PROOFS, BOARD)]
+    jobs = [n for n in files() if re.fullmatch(r"(.*/)?test_[^/]*\.py", n) or n in (PROOFS, *BOARDS)]
     if a.path:
         chosen = {p: [n for n in jobs if (ROOT / n).is_relative_to(pathlib.Path(p).resolve())] for p in a.path}
         for p, found in chosen.items():
@@ -216,7 +216,7 @@ def main():
     count = dict.fromkeys(("passed", "partly", "failed", "skipped"), 0)
     for name in jobs:
         start = time.monotonic()
-        state, note, out = (flight_file if name == BOARD else test)(ROOT / name, a.limit)
+        state, note, out = (flight_file if name in BOARDS else test)(ROOT / name, a.limit)
         count[state] += 1
         print(f"{state:7} {time.monotonic() - start:4.0f} s  {name}: {note}", flush=True)
         if state == "failed":

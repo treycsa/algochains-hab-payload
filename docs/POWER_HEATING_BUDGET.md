@@ -147,7 +147,7 @@ Ruled on 2026-12-27. Nothing may be ordered yet.
 | 6. Keep hand warmers out of the inner box (section 11) | **No.** The heat model is not validated, and warmers have worked on a real flight up to about 26 km. T2 gets a ground hold instead: warmers in the closed inner box at room temperature for the whole wait, hottest cell measured |
 | 7. Probe board's alarm as thermostat (section 11) | **Bench trial only.** It must sense the pack, its idle state is measured first, a separate cut-off is still required, and it has to hold −30 °C in T2. Otherwise a thermostat goes on the overage list |
 | 8. Pass mark for the pack | Was 22.1 Wh for one shared string. **Now per string, measured** at −30 °C on flight cells: section 11, "Pass marks" |
-| 9. The heater gets four cells of its own, two pads and two switches (section 11) | **Yes.** It replaces the earlier demand for a voltage floor or an energy count. An independent thermal cut-off in the heater circuit is still required, and no part with a DC rating has been found: **open** |
+| 9. The heater gets four cells of its own, two pads and two switches (section 11) | **Yes.** It replaces the earlier demand for a voltage floor or an energy count. An independent thermal cut-off in the heater circuit is still required: **open**, a candidate is in section 11 |
 | 10. Cells that T2 empties | **Yes**, as an open candidate over the budget: up to two more packs, $34.98 |
 | 11. Converters, heater switches, serial adapter, box sensor and motion sensor | **All in the inner box.** The layout and the weight split have to be checked again, and T2 records the hottest air in the closed box |
 | 12. A converter of its own for the experiment bays | **Yes**, as an open candidate, $6.95. The 500 mA for each bay stays |
@@ -221,7 +221,7 @@ These are read from the charts in Energizer's [handbook](https://data.energizer.
 | Inner box, 20 mm foam, about 0.16 m² | Offcut of the foam sheet already listed | none |
 | Two heater pads, two switches, four cells and a holder | One pad and one switch are on the parts list. **The pad cannot run from the 12 V string.** See below | $29.39 more, plus the holder |
 | Heater thermostat | None on the list. See below | none, if it works |
-| Cut-off against a heater stuck on | Not chosen | unknown |
+| Cut-off against a heater stuck on | Candidate below, with two more switch boards | $18.85 |
 
 **A thermostat may already be on the list.** The outside-probe board, an MCP9601, has four alarm outputs of its own. Its [datasheet](https://www.microchip.com/content/dam/mchp/documents/OTH/ProductDocuments/DataSheets/MCP960X-Data-Sheet-20005426.pdf) says an alarm can follow the chip's own temperature instead of the wire's, trip on falling temperature, and use a set hysteresis (register 5-11). The [board](https://learn.adafruit.com/adafruit-mcp9601?view=all) brings them out as pins A1 to A4, and the listed heater switch accepts a 2.5 to 20 V signal. The board sits in the inner box, so one alarm could switch the heater at −30 °C without using a logger pin.
 
@@ -251,6 +251,12 @@ Its polyester softens at 70 °C. The table is for the fabric, not for our exact 
 - The main string then needs 7.2 Wh of its 23.1 Wh.
 - **What it does not fix:** with the heater stuck on from switch-on, the model empties the four cells in about 1.4 hours, warms the box to 46 to 49 °C on the ground, and then leaves it without heat. The main cells pass −40 °C 1.5 to 2 hours after launch and stay below it for 79 minutes in the cold case (down to −58 °C) and 37 minutes in the middle case (−45 °C). They still hold their energy, but they are outside their rating for that time, the same as with a heater that never starts (P3).
 - Weight: about 60 g of cells, counted in the landing figures (`FLIGHT_BUDGET.md` section 2). The holder and the second pad come on top and have no known weight.
-- **The thermal cut-off stays**, in the heater's own circuit. A switch that opens at 40 to 45 °C stops overheating. **Open: no part with a DC rating has been found.**
+- **The thermal cut-off stays**, in the heater's own circuit. A switch that opens at 40 to 45 °C stops overheating. **Candidate, OPEN, accepted 2026-12-27:** Sensata Airpax 67L045. T2 still runs the stuck-heater case with the cut-offs watched.
+  - It is closed when cold and [opens at 45 °C, give or take 5](https://www.sensata.com/sites/default/files/media/documents/ourproducts_6700_TO220_Subminiture_Thermostat_datasheet.pdf). It closes again by itself, at 20 °C or above. That is under the cells' 60 °C and the fabric's 70 °C.
+  - Its DC rating is **0.5 A** at 48 V. One pad draws about 0.8 A, so **it must not carry the heater's current.** It has to work the signal of a switch.
+  - The switch that it works must be a second one in series with the first, for each pad. In the signal of the first switch it would do nothing if that switch itself fails on. That takes two more switch boards ($3.95 each).
+  - Put it on the cells, not on the pads: the pads reach 40 to 46 °C in normal use.
+  - Price: [$10.95](https://www.digikey.com/en/products/detail/sensata-airpax/67L045/5082091), 190 in stock on a page stored in October 2026. The 40 °C version is [$11.34](https://www.mouser.com/ProductDetail/AIRPAX/67L040?qs=FESYatJ8odItLdhCp8BqiQ%3D%3D), but could open at 35 °C.
+  - **Not known:** its maker states no rating below 40 °C, so T2 must show that it stays closed at −30 °C. Check also that the switch board turns off when its signal wire is open.
 
 All of this is **[estimated]**. T2 decides.
