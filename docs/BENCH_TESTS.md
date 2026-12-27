@@ -16,6 +16,14 @@ Written 2026-12-27. **None of these tests has been run, and nothing for them has
 
 `python ground/bench.py B00000.BIN --heard NAME.bin` compares the card with what the ground station heard. It counts a beacon as lost if it is on the card and was not heard, also at the start and the end. The dashboard does not.
 
+## Meters
+
+**The project owns no multimeter and no power meter that we can count on** (2026-12-27). Three checks need one: B rows 9 and 10, and T2.
+
+- **The two INA228 candidates can serve all three.** Each measures voltage as well as current and energy. Until they are here, those checks do not count as passed, and nobody guesses the result.
+- **An INA228 has no display.** A second small board has to read it and write the values down. That is never the flight logger, because it is part of what is tested. The reading program is not written, and the reading board is not chosen.
+- **What needs no meter can go first:** W, and the other B rows with the logger on USB power. T1 uses the whole payload, so it waits for row 9. A run to empty with a clock shows how long a pack lasts, and it does not show the energy. It cannot pass T2.
+
 ## Stop at once
 
 | When | Do |
@@ -79,7 +87,7 @@ The first five are mistakes that the simulated board found in the flight program
 | 6 | Pull the card out for 2 minutes and put it back | Beacons go on, the card flag goes off and comes back |
 | 7 | Take the FPGA's data wire off | Ten resets at most, then the FPGA stays on |
 | 8 | Time the FPGA from power-on to its first packet | Well under 30 s |
-| 9 | Measure the voltage on pins that the 12 V side could reach, before connecting the logger | At most 3.3 V |
+| 9 | Measure the voltage on pins that the 12 V side could reach, before connecting the logger. Without a meter, the logger is not connected to the 12 V side | At most 3.3 V |
 | 10 | Measure the 3.3 V supply of the sensor wires during the 2 s that the logger switches it off, all parts connected | Below 0.3 V (proposed). The two data lines keep their pull-ups while the supply is off and may feed the parts, which then do not restart. The simulator cannot show this |
 | 11 | Hold the sensor clock wire to ground through 100 ohm, first for 3 s, then for 70 s | After 3 s: all readings are back at once. After 70 s: they are back once the logger has switched the wires off and on. No restart of the logger in either |
 | 12 | Time the GPS from power-on to its first report and to its first position, cold and warm, under open sky | First report in less than 60 s. If it takes longer, the logger cuts its power too early and the program has to wait longer. The time to a position is written down |
