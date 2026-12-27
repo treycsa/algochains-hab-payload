@@ -28,7 +28,8 @@ extern "C" {
 void supervisor_init(supervisor_t *s, uint32_t now_ms);
 void supervisor_fpga_byte(supervisor_t *s, uint8_t byte, uint32_t now_ms);
 void supervisor_gps_byte(supervisor_t *s, uint8_t byte, uint32_t now_ms);   // UBX NAV-PVT
-// Readings outside the sensor's rated range are ignored, not sent.
+// Readings outside the sensor's rated range are ignored, not sent. The outside
+// probe is allowed down to -120 C. A BME280 stops at -40 C: check before calling.
 void supervisor_outside(supervisor_t *s, float celsius, uint32_t now_ms);
 void supervisor_board(supervisor_t *s, float celsius, uint32_t now_ms);
 void supervisor_pressure(supervisor_t *s, float pascal, uint32_t now_ms);

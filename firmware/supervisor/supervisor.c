@@ -101,7 +101,7 @@ static int32_t scaled(float v) { return (int32_t)(v < 0 ? v - 0.5f : v + 0.5f); 
 
 // The comparisons are false for NaN, so a failed reading is dropped too.
 void supervisor_outside(supervisor_t *s, float c, uint32_t now) {
-    if (c >= -40 && c <= 85) { s->now.outside_cc = (int16_t)scaled(c * 100); mark(&s->outside, now); }
+    if (c >= -120 && c <= 85) { s->now.outside_cc = (int16_t)scaled(c * 100); mark(&s->outside, now); }
 }
 void supervisor_board(supervisor_t *s, float c, uint32_t now) {
     if (c >= -40 && c <= 85) { s->now.board_cc = (int16_t)scaled(c * 100); mark(&s->board, now); }

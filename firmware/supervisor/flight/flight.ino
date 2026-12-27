@@ -10,6 +10,8 @@
 //   Pin 11          battery voltage, through 100 kohm from the battery's + side and
 //                   10 kohm to ground: 22 V at most
 //   Qwiic           GPS (MAX-M10S, 0x42), BME280 (0x77) and ICM-20948 (0x69)
+//                   MCP9601 (0x67) with a type K wire for the outside air. Once it
+//                   has answered, the BME280 no longer stands in for it.
 //                   With --satellite: SC16IS750 serial adapter (0x4D) to the modem
 //
 // Each start makes a new set of files, so a restart in flight loses nothing:
@@ -21,6 +23,7 @@
 #include <WDT.h>
 #include <Wire.h>
 #include "motion.h"
+#include "probe.h"
 #include "satellite.h"
 #include "supervisor.h"
 
@@ -40,6 +43,7 @@ SdFs sd;
 FsFile beacons, packets, motions;
 supervisor_t sup;
 motion_t motion;
+probe_t probe;
 bool bme_ok, sd_ok, fpga_off;
 uint32_t second, sd_tried, fpga_off_at;
 
@@ -124,20 +128,25 @@ void open_files() {
   }
 }
 
-int motion_write(uint8_t reg, uint8_t value) {
-  qwiic.beginTransmission(MOTION);
+int set_register(uint8_t device, uint8_t reg, uint8_t value) {
+  qwiic.beginTransmission(device);
   qwiic.write(reg);
   qwiic.write(value);
   return qwiic.endTransmission() == 0;
 }
 
-int motion_read(uint8_t reg, uint8_t *data, uint8_t size) {
-  qwiic.beginTransmission(MOTION);
+int get_registers(uint8_t device, uint8_t reg, uint8_t *data, uint8_t size) {
+  qwiic.beginTransmission(device);
   qwiic.write(reg);
-  if (qwiic.endTransmission(false) != 0 || qwiic.requestFrom(MOTION, size) != size) return 0;
+  if (qwiic.endTransmission(false) != 0 || qwiic.requestFrom(device, size) != size) return 0;
   for (uint8_t i = 0; i < size; i++) data[i] = qwiic.read();
   return 1;
 }
+
+int motion_write(uint8_t reg, uint8_t value) { return set_register(MOTION, reg, value); }
+int motion_read(uint8_t reg, uint8_t *data, uint8_t size) { return get_registers(MOTION, reg, data, size); }
+int probe_write(uint8_t reg, uint8_t value) { return set_register(PROBE_ADDRESS, reg, value); }
+int probe_read(uint8_t reg, uint8_t *data, uint8_t size) { return get_registers(PROBE_ADDRESS, reg, data, size); }
 
 void gps_send(const uint8_t *data, uint8_t size) {
   qwiic.beginTransmission(GPS);
@@ -182,6 +191,7 @@ void setup() {
   analogReadResolution(14);
   supervisor_init(&sup, millis());
   motion_init(&motion, motion_write, motion_read, millis());
+  probe_init(&probe, probe_write, probe_read);
 #if SATELLITE
   satellite_init(&sat, millis());
 #endif
@@ -201,9 +211,12 @@ void loop() {
   if (now - second >= 1000) {
     second = now;
     gps_read(now);
+    float outside;
+    if (probe_poll(&probe, &outside)) supervisor_outside(&sup, outside, now);
     if (!bme_ok) bme_ok = bme.beginI2C(qwiic);
     if (bme_ok) {
-      supervisor_outside(&sup, bme.readTempC(), now);
+      float near_vent = bme.readTempC();       // it is rated only down to -40 C
+      if (!probe.found && near_vent >= -40) supervisor_outside(&sup, near_vent, now);
       supervisor_pressure(&sup, bme.readFloatPressure(), now);
     }
     supervisor_board(&sup, getTempDegC(), now);          // the logger's own chip: a rough reading

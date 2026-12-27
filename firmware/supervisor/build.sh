@@ -7,6 +7,6 @@ cd "$(dirname "$0")"
 SATELLITE=0
 if [ "$1" = --satellite ]; then SATELLITE=1; shift; fi
 rm -f build/flight/*; mkdir -p build/flight
-cp flight/flight.ino supervisor.c supervisor.h beacon.c beacon.h motion.c motion.h satellite.c satellite.h build/flight/
+cp flight/flight.ino supervisor.c supervisor.h beacon.c beacon.h motion.c motion.h probe.c probe.h satellite.c satellite.h build/flight/
 sed -i.bak "s/^#define SATELLITE 0$/#define SATELLITE $SATELLITE/" build/flight/flight.ino && rm build/flight/flight.ino.bak
 arduino-cli compile --fqbn SparkFun:apollo3:sfe_artemis_atp --warnings all --output-dir build "$@" build/flight
