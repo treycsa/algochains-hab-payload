@@ -12,7 +12,7 @@ Payload and ground station code for an FPGA balloon flight to about 100,000 ft. 
 | Folder | Contents |
 |---|---|
 | `docs/` | Mission plan, design blueprints, priced parts list, flight budget, power and heating paper study, radio paper study, cut-down and Part 101 paper study, link budget, wind drift study, iCEBreaker port note |
-| `firmware/timestamp/` | Timestamp and packet core, with its simulation |
+| `firmware/timestamp/` | Timestamp and packet core, with its simulation and its proof |
 | `firmware/boards/` | Top level and pins for each board. The flight board is the iCEBreaker |
 | `firmware/supervisor/` | Flight supervisor logic and radio beacon in C, for the logger board |
 | `analysis/` | Mass, lift, climb, burst and landing budget, power and radio paper arithmetic, radio link budget, and a wind drift study, with their tests |
@@ -20,7 +20,7 @@ Payload and ground station code for an FPGA balloon flight to about 100,000 ft. 
 
 Both boards run the same core with the same parameters at a nominal 12 MHz. Their tick counts will still differ, because each has its own crystal and start time. Compare clock error in parts per million, not raw packets.
 
-A packet leaves at least every 1.5 s, with or without a GPS pulse. That also covers the 10 s heartbeat that the supervisor expects.
+Packets begin less than 1.51 s apart, with or without a GPS pulse. That also covers the 10 s heartbeat that the supervisor expects.
 
 ## Try it
 
@@ -35,7 +35,8 @@ python dashboard.py --demo      # made-up data, marked as simulated
 - `ground/receiver.py --hz FREQUENCY NAME` listens for beacons on a Raspberry Pi with an Adafruit LoRa Radio Bonnet (RFM95W, 900 MHz). It adds the good ones to `NAME.bin`, which `dashboard.py --beacons NAME.bin` shows, and every packet heard to `NAME.csv`. It ends when its terminal closes, so over ssh start it with `nohup` and stop it with `kill -INT`. One of its tests needs a C compiler.
 - `ground/inbox.py --imei NUMBER --mail SERVER USER NAME` records the satellite messages that the modem's maker sends to a mailbox. With `--listen PORT` it takes the maker's web deliveries. It writes `NAME.bin` and `NAME.csv` like the receiver, so give it another NAME. Git ignores what both programs record, because it holds real positions.
 - `ground/countdown.py NAME --radio LOG --inbox LOG --site-height METRES --battery-min VOLTS` asks the launch-day list and polls go or no-go. Run it on the computer that writes the receive log. `--paper` prints the list for the helpers. `--check NAME.jsonl [SEAL]` checks a flight record.
-- `firmware/boards/icebreaker/build.sh` builds the flight board's bitstream. It needs yosys, nextpnr-ice40 and icestorm.
+- `firmware/boards/icebreaker/build.sh` builds the flight board's bitstream and proves that it has the same logic as the source. It needs yosys, nextpnr-ice40 and icestorm.
+- `python3 firmware/timestamp/formal/prove.py` proves what the timestamp core does. It needs yosys and takes about two minutes.
 - `firmware/timestamp/sim/run_sim.ps1` runs the simulations. It needs Windows and AMD Vivado.
 - `firmware/supervisor/build.sh` compiles the logger board's program. It needs arduino-cli.
 - `firmware/cutter/build.sh MINUTES` compiles the second cut-down's timer. It needs arduino-cli with the arduino:avr boards.
@@ -43,9 +44,10 @@ python dashboard.py --demo      # made-up data, marked as simulated
 
 ## Tested so far
 
-- **Core, in simulation:** 12 of 12 packets match an independent model. The cases are drift, dropped records, a lost GPS signal and an interval too long for its field.
+- **Core, proved:** a solver shows that the core's output line is right at every clock, for every possible pulse input and for ever. "Right" is a second description of the core in `firmware/timestamp/formal/properties.v`. A pulse is reported only if the input really went from low to high. Records that are lost because the line is busy are marked, unless the FPGA restarts in between. From any state of its registers, for example after a bit flipped by radiation, the core sends whole packets again within 1.51 s, but the numbers in them can be wrong. A flipped bit in the FPGA's configuration can do anything. We planted 36 errors, one at a time, and each one was caught. By calculation, the pulse that returns after a GPS outage of up to 10 minutes is not lost, if it comes a whole number of seconds after the last one, the clock is right to 100 ppm and the FPGA has not restarted. The proof does not cover a pulse that arrives just as the clock ticks, the crystal, the wiring or the top-level file of each board.
+- **Core, in simulation:** 12 of 12 packets match an independent model. The cases are an input that is high at the start, drift, dropped records, a lost GPS signal and an interval too long for its field.
 - **Both boards on one shared pulse, in simulation:** same sequence and flags, intervals within 2 ticks of the true value. This also passes with the flight board's synthesised netlist.
-- **Flight board build:** 697 of 5,280 logic cells (13%). The tools estimate a top speed of 27 to 28 MHz over three placement seeds. It needs 12 MHz.
+- **Flight board build:** 697 of 5,280 logic cells (13%). The tools estimate a top speed of 26 to 28 MHz over three placement seeds. It needs 12 MHz. The build takes the finished file apart again and proves that its logic does the same as the source. It does not check the pin numbers, the settings of the pins or the clock buffers. No board has been loaded with it.
 - **Beacon:** the C and Python encoders give identical bytes for 2,002 test beacons.
 - **Flight supervisor logic:** reads the GPS and FPGA data, builds a beacon every 10 seconds and asks for an FPGA reset after 30 seconds of silence. After ten resets without an answer it leaves the FPGA on, because a broken data wire is then more likely. If nothing on the shared Qwiic wires answers for 60 seconds, it asks for their power to be switched off and on. The beacon reports the number of FPGA resets and whether the memory card is taking data. Tested on a computer with damaged, missing, stale and out-of-range data, and through a simulated three-hour flight with a GPS power loss and a hung FPGA.
 - **Real balloon flights:** `firmware/supervisor/replay.py` runs a public weather balloon record through the flight logic. In two flights to 31 and 33 km, every beacon after the first carried the right position and altitude. Data from [SondeHub](https://sondehub.org).
