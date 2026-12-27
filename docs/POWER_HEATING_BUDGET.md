@@ -143,8 +143,84 @@ Ruled on 2026-12-27. Nothing may be ordered yet.
 | 2. Electric heating first | **Test pending.** T2 carries the inner box, the hand warmers and the 6 W heater set to −30 °C. If the warmers let the cells fall below their limit, electric heating becomes the main one. If they hold, they stay first and the heater is the backup. The heater's energy stays in the budget either way |
 | 3. Eight cells in series | **Yes**, on condition that a cold load test of the full string replaces the 55% capacity guess before flight |
 | 4. Logging thermometers in T2 | Not ruled on |
+| 5. Guarantee −30 °C for the coldest cell (section 11) | **Yes**, as a design requirement that T2 proves on the full string. If the design cannot hold it, the design changes, not the number |
+| 6. Keep hand warmers out of the inner box (section 11) | **No.** The heat model is not validated, and warmers have worked on a real flight up to about 26 km. T2 gets a ground hold instead: warmers in the closed inner box at room temperature for the whole wait, hottest cell measured |
+| 7. Probe board's alarm as thermostat (section 11) | **Bench trial only.** It must sense the pack, its idle state is measured first, a separate cut-off is still required, and it has to hold −30 °C in T2. Otherwise a thermostat goes on the overage list |
+| 8. Pass mark for the pack | **At least 22.1 Wh, measured**, at −30 °C with the heater cycling. The 24 Wh below is an upper estimate, not a result |
 
 1. Put the batteries and flight electronics in an inner foam box. The foam list leaves about 0.26 m² of its one sheet, against roughly 0.16 m² for the box. Check that it fits beside the experiment bays, and that GPS and Iridium still see the sky.
 2. Make electric heating the first choice, set to −30 °C, with a cut-off so it can never drain the flight electronics. The 2026-12-27 decision had warmers first and left this budget to settle it.
 3. Wire the cells 8 in series.
 4. Run test T2 with logging thermometers on the batteries, both decks and the camera. Log one run with no heat at all, because that is what will prove or correct this model.
+
+## 11. Follow-up on the four open points, 2026-12-27
+
+All figures are **[estimated]** with `heat_model.py` unless marked. Pairs are cold case / middle case.
+
+### Warmer heat against heat loss
+
+No maker or lab figure in watts was found for these packs, so their heat is still unknown. The model shows why it matters, with four warmers in the inner box that fade with oxygen, and no heater:
+
+| Heat of each pack at sea level | Hottest cells, before launch | Coldest cells, in flight |
+|---:|---:|---:|
+| 1 W (the guess used so far) | 22 °C | −59 °C |
+| 2 W | 44 °C | −55 °C |
+| 3 W | 70 °C | −52 °C |
+| 5 W | 121 °C | −45 °C |
+
+**No strength works in both places.** A pack weak enough to be safe on the ground is too weak at altitude, and none of these holds −40 °C in the cold case. The cells are rated to 60 °C. Air-activated packs are reported to reach [74 °C](https://en.wikipedia.org/wiki/Hand_warmer). The model lets the packs use all the oxygen they want, which a closed box would not, so the hot figures are upper limits.
+
+The proposal to keep warmers out of the inner box was turned down (section 10). The ground hold in T2 now measures how hot they make the cells.
+
+### Lowest cell temperature to guarantee
+
+| Heater set to | Heater energy | Margin above the cells' and modem's −40 °C limit |
+|---:|---:|---|
+| −20 °C | 10.4 / 6.9 Wh | 20 °C |
+| **−30 °C** | **7.5 / 3.9 Wh** | **10 °C** |
+| −40 °C | 4.5 / 1.4 Wh | none |
+
+**Decided: guarantee −30 °C.** Holding −40 °C saves 3 Wh of heat, but the cells then deliver about half as much (next heading), and nothing is left for a wrong model, a cold corner or a thermostat that is a few degrees off.
+
+### Battery count and the 5 V supply
+
+These are read from the charts in Energizer's [handbook](https://data.energizer.com/pdfs/lithiuml91l92_appman.pdf), figures 2 and 3, by measuring the picture. They are good to a few percent at best, and are **[typical]** for a fresh cell, not guaranteed.
+
+| One cell at −30 °C (figure 2) | 50 mA | 250 mA | 500 mA | 1,000 mA |
+|---|---:|---:|---:|---:|
+| Capacity, mAh | 3,350 | 2,900 | 2,490 | 1,990 |
+
+| All 8 cells | Energy | Share of the 42.0 Wh nameplate |
+|---|---:|---:|
+| −30 °C, 250 mA, down to 0.8 V a cell (figure 3) | 28 Wh | 67% |
+| −30 °C, about 500 mA | 24 Wh at the most [estimated]: the handbook has no voltage curve there | 57% |
+| −40 °C, 250 mA (figure 3) | 14.8 Wh | 35% |
+
+**Eight cells are enough on paper at −30 °C, and not at −40 °C.** At −40 °C they would deliver about the 14.7 Wh of section 6 with no margin, although a −40 °C setting would also need 3 Wh less heat. With the heater on, the load is about 0.6 A, and the margin over 22.1 Wh is thin. The cold load test still decides, against these limits:
+
+| The 8-cell string, held at −30 °C, must | Figure | Basis |
+|---|---:|---|
+| Deliver, at the least | 14.7 Wh, 35% of the 42.0 Wh nameplate | Section 6, cold case |
+| Deliver, with the plan's 50% margin | 22.1 Wh, 53% | 14.7 × 1.5 |
+| Stay above, at 0.6 A with a transmit burst on top | 5.9 V, 0.74 V a cell | Section 7 |
+
+The load is about 60 mA with the heater off and 0.6 A more with it on. If the string delivers less than 53%, take the experiment bays' 3.5 Wh out first. That brings the need, with margin, down to 16.8 Wh, or 40%.
+
+### Parts that change
+
+| Change | Part | Cost |
+|---|---|---|
+| Inner box, 20 mm foam, about 0.16 m² | Offcut of the foam sheet already listed | none |
+| Heater pad and its switch | Already in the parts list | none |
+| Heater thermostat | None on the list. See below | none, if it works |
+| Cut-off against a heater stuck on | Not chosen | unknown |
+
+**A thermostat may already be on the list.** The outside-probe board, an MCP9601, has four alarm outputs of its own. Its [datasheet](https://www.microchip.com/content/dam/mchp/documents/OTH/ProductDocuments/DataSheets/MCP960X-Data-Sheet-20005426.pdf) says an alarm can follow the chip's own temperature instead of the wire's, trip on falling temperature, and use a set hysteresis (register 5-11). The [board](https://learn.adafruit.com/adafruit-mcp9601?view=all) brings them out as pins A1 to A4, and the listed heater switch accepts a 2.5 to 20 V signal. The board sits in the inner box, so one alarm could switch the heater at −30 °C without using a logger pin.
+
+Check these before relying on it:
+
+- The logger has to set the alarm at each start, over the same Qwiic wires that can lock up (`FAILURE_MODES.md` L2).
+- What the pin does before it is set is not stated. If it idles high, the heater is on. Measure it, and add a resistor to ground at the switch.
+- It senses the chip, not the cells. Mount the board against them.
+- The chip is rated to −40 °C, so if the box ever gets colder, the thermostat is outside its rating too.
+- It is no protection against a switch that fails on. That still needs its own cut-off.

@@ -152,6 +152,8 @@ All masses **[estimated]** unless marked — hobby-component masses vary by brea
 
 ### 2.2 Payload bays (the 900 g)
 
+**Flight 1 carries at most 450 g in all bays together** (interim, until T5; MISSION_PLAN section 4.1). The 900 g below is the full design.
+
 Placement follows the internal slot spec (2 × 250 g + 4 × 100 g = **900 g**):
 
 | Slot | Type / spec | Mass cap | Placement (fixed) |
