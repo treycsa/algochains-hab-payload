@@ -42,7 +42,7 @@ def beacons(seconds: int, loss=0.05, blackout=(9000, 9180), seed=3) -> bytes:
         board = 20 - 28 * math.sin(math.pi * t / seconds)
         interval = round(HZ * (1 + (4 + 0.012 * (board - 25) * abs(board - 25) / 10) / 1e6))
         pressure = round(101325 * math.exp(-alt / 7200))
-        b = beacon.Beacon(beacon.FIX | beacon.OUTSIDE | beacon.BOARD | beacon.BATTERY | beacon.FPGA
+        b = beacon.Beacon(beacon.FIX | beacon.OUTSIDE | beacon.BOARD | beacon.BATTERY | beacon.FPGA | beacon.CARD
                           | (beacon.PRESSURE if pressure >= 30000 else 0),
                           n, 1_800_000_000 + t, t * 300, t * 900, int(alt * 100), int(outside * 100),
                           int(board * 100), pressure if pressure >= 30000 else 0, int(6300 - 0.05 * t),

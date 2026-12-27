@@ -11,15 +11,15 @@ from beacon import Beacon, decode, encode
 
 MAIN = """#include <stdio.h>
 #include "beacon.h"
-int main(void) { beacon_t b; long long v[13]; uint8_t o[BEACON_SIZE];
- while (scanf("%lld %lld %lld %lld %lld %lld %lld %lld %lld %lld %lld %lld %lld", v, v+1, v+2, v+3, v+4, v+5, v+6, v+7, v+8, v+9, v+10, v+11, v+12) == 13) {
+int main(void) { beacon_t b; long long v[14]; uint8_t o[BEACON_SIZE];
+ while (scanf("%lld %lld %lld %lld %lld %lld %lld %lld %lld %lld %lld %lld %lld %lld", v, v+1, v+2, v+3, v+4, v+5, v+6, v+7, v+8, v+9, v+10, v+11, v+12, v+13) == 14) {
   b.valid=v[0]; b.counter=v[1]; b.time=v[2]; b.lat_e7=v[3]; b.lon_e7=v[4]; b.alt_cm=v[5]; b.outside_cc=v[6]; b.board_cc=v[7];
-  b.pressure_pa=v[8]; b.battery_mv=v[9]; b.fpga_flags=v[10]; b.fpga_seq=v[11]; b.fpga_interval=v[12];
+  b.pressure_pa=v[8]; b.battery_mv=v[9]; b.fpga_flags=v[10]; b.fpga_seq=v[11]; b.fpga_interval=v[12]; b.fpga_resets=v[13];
   beacon_encode(&b, o); for (int i = 0; i < BEACON_SIZE; i++) printf("%02x", o[i]); puts(""); } return 0; }
 """
 U32, I32, I16 = (0, 2**32 - 1), (-(2**31), 2**31 - 1), (-(2**15), 2**15 - 1)
-RANGES = [(0, 63), U32, U32, I32, I32, I32, I16, I16, U32, (0, 65535), (0, 255), U32, U32]
-FIELD_BIT = [0, 0, 1, 1, 1, 1, 2, 4, 8, 16, 32, 32, 32]
+RANGES = [(0, 127), U32, U32, I32, I32, I32, I16, I16, U32, (0, 65535), (0, 15), U32, U32, (0, 15)]
+FIELD_BIT = [0, 0, 1, 1, 1, 1, 2, 4, 8, 16, 32, 32, 32, 0]
 rng = random.Random(7)
 rows = [[r[0] for r in RANGES], [r[1] for r in RANGES]]
 rows += [[rng.randint(*r) for r in RANGES] for _ in range(2000)]

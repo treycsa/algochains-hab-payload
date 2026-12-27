@@ -97,6 +97,8 @@ def summarise_beacons(data: bytes, points: int = 400) -> dict:
                 (beacon.PRESSURE, "pressure_hpa", b.pressure_pa / 100), (beacon.BATTERY, "battery_v", b.battery_mv / 1000)):
             if b.valid & bit:
                 out["last"][name] = value
+        out["last"]["card_ok"] = bool(b.valid & beacon.CARD)
+        out["last"]["fpga_resets"] = b.fpga_resets
     if out["altitude"]:
         out["peak_m"] = max(a for _, a in out["altitude"])
     for name in ("altitude", "drift"):

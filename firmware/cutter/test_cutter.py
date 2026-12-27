@@ -82,7 +82,40 @@ class TestCutter(unittest.TestCase):
         b.run(60)
         self.assertEqual(len(b.on), 6)
         self.assertGreaterEqual(b.on[0], 150 * 60)
-        self.assertLess(b.on[0], (150 + 1 + 30) * 60)     # at most a minute lost each time
+        self.assertLess(b.on[0], (150 + 1 + 30 / 4) * 60 + 10)     # at most 15 s lost each time
+
+    def test_a_board_that_restarts_every_59_s_still_cuts(self):
+        b = Board()
+        b.pin = False
+        b.run(1)
+        while not b.on and b.t < 10 * 3_600_000:
+            b.run(59 / 60)
+            b.power_up()
+        b.run(5)
+        self.assertEqual(len(b.on), 6)
+        self.assertLess(b.on[0], 150 * 60 * 59 / 45 + 60)
+
+    def test_a_pin_wire_that_shorts_as_the_board_restarts_does_not_clear_it(self):
+        b = Board()
+        b.pin = False
+        b.run(100)
+        b.pin = True
+        b.power_up()
+        b.run(0.9)
+        b.pin = False
+        b.run(60)
+        self.assertEqual(len(b.on), 6)
+        self.assertAlmostEqual(b.on[0], 150 * 60 + 10, delta=16)
+
+    def test_no_cut_while_a_crew_clears_it(self):
+        b = Board(cut_after=5)
+        b.pin = False
+        b.run(4.9)
+        b.pin = True
+        b.power_up()
+        b.run(100)
+        self.assertEqual(b.on, [])
+        self.assertEqual(set(b.memory), {0xFF})
 
     def test_a_shorted_pin_wire_in_flight_does_not_stop_it(self):
         b = Board()

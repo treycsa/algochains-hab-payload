@@ -5,7 +5,8 @@
 
 #define BEACON_SIZE 45
 enum { BEACON_FIX = 1, BEACON_OUTSIDE = 2, BEACON_BOARD = 4, BEACON_PRESSURE = 8,
-       BEACON_BATTERY = 16, BEACON_FPGA = 32 };
+       BEACON_BATTERY = 16, BEACON_FPGA = 32,
+       BEACON_CARD = 64 };                    // the memory card is taking data
 
 typedef struct {
     uint8_t valid;
@@ -14,7 +15,7 @@ typedef struct {
     int16_t outside_cc, board_cc;
     uint32_t pressure_pa;
     uint16_t battery_mv;
-    uint8_t fpga_flags;
+    uint8_t fpga_flags, fpga_resets;         // 0 to 15 each. The resets are always sent
     uint32_t fpga_seq, fpga_interval;
 } beacon_t;
 
