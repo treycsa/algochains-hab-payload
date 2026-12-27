@@ -16,7 +16,7 @@ Payload and ground station code for an FPGA balloon flight to about 100,000 ft. 
 | `firmware/boards/` | Top level and pins for each board. The flight board is the iCEBreaker |
 | `firmware/supervisor/` | Flight supervisor logic and radio beacon in C, for the logger board |
 | `analysis/` | Mass, lift, climb, burst and landing budget, power and radio paper arithmetic, radio link budget, and a wind drift study, with their tests |
-| `ground/` | Packet and beacon decoders, serial recorder, radio receiver, statistics, dashboard |
+| `ground/` | Packet and beacon decoders, serial recorder, radio receiver, satellite inbox, statistics, dashboard |
 
 Both boards run the same core with the same parameters at a nominal 12 MHz. Their tick counts will still differ, because each has its own crystal and start time. Compare clock error in parts per million, not raw packets.
 
@@ -27,12 +27,13 @@ A packet leaves at least every 1.5 s, with or without a GPS pulse. That also cov
 ```
 cd ground
 python dashboard.py --demo      # made-up data, marked as simulated
-python -m unittest test_ground test_receiver
+python -m unittest test_ground test_receiver test_inbox
 ```
 
 From `analysis/`, `python -m unittest test_flight_budget test_power_budget test_radio_budget test_link_budget test_drift_study test_reflector` checks the paper budgets and studies.
 
 - `ground/receiver.py --hz FREQUENCY NAME` listens for beacons on a Raspberry Pi with an Adafruit LoRa Radio Bonnet (RFM95W, 900 MHz). It adds the good ones to `NAME.bin`, which `dashboard.py --beacons NAME.bin` shows, and every packet heard to `NAME.csv`. It ends when its terminal closes, so over ssh start it with `nohup` and stop it with `kill -INT`. One of its tests needs a C compiler.
+- `ground/inbox.py --imei NUMBER --mail SERVER USER NAME` records the satellite messages that the modem's maker sends to a mailbox. With `--listen PORT` it takes the maker's web deliveries. It writes `NAME.bin` and `NAME.csv` like the receiver, so give it another NAME.
 - `firmware/boards/icebreaker/build.sh` builds the flight board's bitstream. It needs yosys, nextpnr-ice40 and icestorm.
 - `firmware/timestamp/sim/run_sim.ps1` runs the simulations. It needs Windows and AMD Vivado.
 - `firmware/supervisor/build.sh` compiles the logger board's program. It needs arduino-cli.
@@ -50,6 +51,7 @@ From `analysis/`, `python -m unittest test_flight_budget test_power_budget test_
 - **Satellite messages:** `firmware/supervisor/satellite.c` sends beacons through a RockBLOCK 9603, waits after failures and stops after 150 paid messages (a restart starts the count again). Tested only against a simulated modem written from the maker's documents.
 - **Radio beacon code (study):** `firmware/supervisor/radio.c` drives an SX1262 LoRa chip at the link budget's settings (SF12, 500 kHz). Tested only against a simulated chip written from the datasheet. The flight program does not include it, and no frequency is set. It checks the beacon inside the chip before sending, but it does not read back the frequency or power. An amplified module sends more power than the chip's setting.
 - **Ground radio receiver:** `ground/receiver.py` listens with the settings that `radio.c` sends with, and refuses every chip mode that could transmit. If the radio chip loses its settings, it sets the chip up again. Tested only against a simulated SX1276 chip written from the datasheet, with beacons from the real `radio.c`. That shows only that the settings of the two sides agree on paper.
+- **Satellite inbox:** `ground/inbox.py` records each message once, also when it is stopped in the middle of one and started again. It cannot tell who sent a message. Tested only against a made-up mail server and made-up messages in the form that the maker's pages describe. No real message has been read.
 - **Logger board program:** compiles for the OpenLog Artemis and uses about 16% of its storage. It reads the GPS, BME280, ICM-20948 motion sensor and MCP9601 outside air probe, the temperature of its own chip and the battery voltage. It saves beacons, FPGA packets and motion readings to the card, and restarts itself or the FPGA if either hangs. It has not run on a board.
 - **Motion sensor code:** takes 10 readings a second and sets the sensor up again after a power loss. `ground/motion.py` turns the file into a table. Tested only against a simulated sensor written from the register list in SparkFun's library.
 - **Outside air probe code:** `firmware/supervisor/probe.c` reads a type K wire through an MCP9601 amplifier once a second. It leaves out a reading when the chip reports a broken or shorted wire, when the chip has nothing new, or when the number is outside -120 to 60 °C. Until the chip has answered once, the BME280 stands in, down to -40 °C. Tested only against a simulated chip written from the register list in Adafruit's library, and compiled into the logger board program. Not checked: a real chip, its accuracy in the cold, and Microchip's published fault notice that some chips can miss a broken wire.
