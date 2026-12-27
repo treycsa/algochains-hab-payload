@@ -3,6 +3,7 @@
 Then show that the proof is worth something. A fixed run of pulses goes through a small-scale copy of the core, and every
 kind of packet has to appear in it. After that the core is broken in many ways, one at a time, and each time the proof has
 to fail. Needs yosys (0.72 was used) and about two minutes. Changes nothing in the repo."""
+import itertools
 import math
 import pathlib
 import re
@@ -26,6 +27,7 @@ PULSES = [(0, 10),        # high at power-up, so it is no pulse
           (7800, 8010),   # is still high when the reset ends
           (8100, 9999)]
 CLOCKS, RESET = 9700, 8000
+PPM = 100  # assumed
 TRIAL = f"""
 module trial(input wire clk);
     reg [15:0] t = 16'd0;
@@ -134,6 +136,15 @@ def trial(changes=(), extra=""):
     return failed
 
 
+def lost_after(timeout, packet):
+    """The shortest GPS outage, in whole seconds, after which the pulse that returns can meet a packet of the time-out. It is lost then."""
+    for s in itertools.count(2):
+        early, late = 12 * s * (10**6 - PPM), 12 * s * (10**6 + PPM)     # clocks since the last pulse
+        last = (late - 1) // timeout * timeout
+        if last and last + packet > early:
+            return s
+
+
 def main():
     try:
         print(subprocess.run([YOSYS, "-V"], capture_output=True, text=True).stdout.strip())
@@ -161,6 +172,10 @@ def main():
             sys.exit("FAILED")
         print(f"At 12 MHz: a packet takes {packet:,} clocks ({packet / 12e3:.1f} ms), packets begin less than {math.ceil((timeout + packet) / 12e3) / 1e3} s "
               f"apart, and from any state the next one begins within {math.ceil(stuck / 12e3) / 1e3} s.")
+        outage = lost_after(timeout, packet)
+        bad += outage <= 600
+        print(f"If the clock is right to {PPM} ppm, the pulse that returns after a GPS outage is {'NOT SAFE' if outage <= 600 else 'never lost'}, for outages of up to "
+              f"{outage - 1} s. With a time-out of 1.5 s that would be {lost_after(18_000_000, packet) - 1} s.")
     unbroken = set(names) - {"line"} - {claim for _, claim, *_ in BREAKS_BOTH + BREAKS_ANY}
     assert not unbroken, f"no planted error for {unbroken}"
 

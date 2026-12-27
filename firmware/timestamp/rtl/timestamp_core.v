@@ -14,7 +14,9 @@
 `timescale 1ns/1ps
 module timestamp_core #(
     parameter integer CLKS_PER_BIT  = 104,        // 12 MHz / 115200
-    parameter [31:0]  TIMEOUT_TICKS = 32'd18_000_000 // 1.5 s at 12 MHz
+    // 1.501 s at 12 MHz. With 1.5 s, a PPS that comes back 3 s after the last one could
+    // meet the second heartbeat and be lost.
+    parameter [31:0]  TIMEOUT_TICKS = 32'd18_012_000
 ) (
     input  wire clk,
     input  wire rst,     // synchronous, active high
