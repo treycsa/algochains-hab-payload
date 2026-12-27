@@ -9,6 +9,7 @@ The question was whether the no-launch limit in Gate G1 should stay at 400 km fo
 - From May to September, 3 of 600 went past 200 km. In the other months, 77 of 840 did.
 - From the best area, A, no May to September flight went past 200 km in the normal case. The longest went 180 km.
 - Tested on 107 real flights, the simulation did not come out short. On average it put the landing slightly too far away.
+- A forecast from the evening before launch put the landing within 10 km on 9 of 10 summer days, and the 200 km rule would have stopped every flight that went past 200 km.
 
 ## Results
 
@@ -35,8 +36,7 @@ The six areas are not named, because this repository is public. The project owne
 ## What the percentile means
 
 The 90th percentile here is taken over launch days: on 9 of 10 of the days tested, the flight landed closer than this.
-It is **not** the 90th percentile wind that Gate G1 asks for. That one describes how unsure the forecast is for a single day, and this study does not measure it.
-On launch day it has to come from the forecast itself, for example from the spread between the runs of an ensemble forecast.
+It is **not** the 90th percentile wind that Gate G1 asks for. That one describes how unsure the forecast is for a single day, and has to come from the spread between the runs of an ensemble forecast. It is measured under "How uncertain one day's forecast is" below.
 
 ## Method
 
@@ -68,14 +68,32 @@ What this does not show:
 
 - The planned numbers are the middle values of these same flights (burst 28.7 km, climb 6.0 m/s, landing 4.9 m/s), so a real plan would do a little worse. Ours is higher and slower: 32 km, 5 m/s and 4.5 m/s.
 - Weather balloons go up near Denver every day and feed the wind record. Winds may be less well known where stations are further apart.
-- These winds are the record, not a forecast.
+- These winds are the record, not a forecast. The next section covers forecasts.
 
 Eight more flights in the source were left out: two outside the wind grid, two with gaps over 10 minutes, three without a recorded launch or landing, and one that never reached 15 km.
 `analysis/drift_check.csv` holds the result for each flight. Rebuild it with `python analysis/drift_check.py FLIGHTS`, where FLIGHTS is `output/csv` in a clone of the source.
 
+## How uncertain one day's forecast is
+
+[NOAA's ensemble forecast](https://registry.opendata.aws/noaa-gefs/) (GEFS) is run 30 times for the same hour with slightly different starts. The normal flight was flown through all 30 runs from each of the six areas, for the same 240 days as above, and compared with the flight through the wind record.
+"Miss" is the distance between the middle of the 30 landings and the landing in the wind record.
+
+| Forecast made | Months | Flights | Median miss | 90th percentile miss | Largest miss | Went past the forecast's 90th percentile |
+|---|---|---:|---:|---:|---:|---:|
+| 18 hours ahead | May to Sept | 600 | 5 km | 10 km | 21 km | 12% |
+| 18 hours ahead | Other | 840 | 6 km | 12 km | 26 km | 17% |
+| 66 hours ahead | May to Sept | 600 | 11 km | 23 km | 65 km | 11% |
+
+- **The 200 km rule works on a forecast.** From May to September, 3 of 600 flights went past 200 km. The rule would have stopped all 3, and no others, with the 18-hour forecast. With the 66-hour one it would have stopped the same 3 and 1 more.
+- **The 90th percentile is honest in summer.** It should be passed about 10% of the time, and was passed 11 to 12% of the time. In the other months it is a little too narrow.
+- **Decide on the evening before.** Use the 66-hour forecast only to decide whether to prepare and travel.
+- **The balloon is less certain than the wind.** Not knowing the burst height, climb and fall in advance cost a median of 13.6 km on the real flights above, against 5 km for the forecast. So the launch-day forecast must also be run with a late burst and slow fall, not only with the 30 wind runs.
+
+The six areas share the same weather, so 600 flights are 100 separate days. Only 3 of them test the 200 km rule itself.
+Only the summary is published, because daily drifts could be matched to a place. Rebuild it with `python analysis/forecast_check.py sites.csv`; it downloads about 100 GB.
+
 ## Limits
 
-- **Open: how uncertain is one day's forecast?** Every number here uses winds worked out after the day. A forecast made before launch is less exact, and this study does not say by how much.
 - **Partly open: comparison with real flights.** The check above covers Colorado, drifts up to 208 km and bursts mostly below ours. It has not been done for our launch area, or for the 411 km flight in [DESIGN_BLUEPRINTS.md](DESIGN_BLUEPRINTS.md) section 8 item 12, which was over northern Germany in December and fell very slowly.
 - A failed parachute release or a balloon that floats is not modelled here.
 - Winds stay fixed during each flight.
