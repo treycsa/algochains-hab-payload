@@ -140,4 +140,4 @@ On 11 June 2019 a French team flew small LoRa radios to 31 km and [published the
 - Measure the noise at the launch site at 902 to 928 MHz. This only needs a receiver.
 - Measure the whip on the real gondola, with the batteries and boards in place.
 - Clear the replacement radio: its use beside the Iridium modem and SPOT tracker, its antenna, and whether our setting was tested (section 2). Nothing transmits until then.
-- Decide whether the mission plan's 80 to 90% packet target applies out to 400 km. This budget supports it to about 200 km. In the [wind drift study](DRIFT_STUDY.md), 3 of 600 simulated normal flights from May to September went past 200 km, and 83 of 840 in other months.
+- Decide whether the mission plan's 80 to 90% packet target applies out to 400 km. This budget supports it to about 200 km. In the [wind drift study](DRIFT_STUDY.md), the earlier 4.4 m/s landing run had 3 of 600 simulated normal flights from May to September go past 200 km, and 83 of 840 in other months. Those counts are not a 4.5 m/s result. The launch list and wind cache are not in this public repository, so the distances were not recomputed at the script's 4.5 m/s.
