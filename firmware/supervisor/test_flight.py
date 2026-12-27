@@ -48,6 +48,12 @@ class TestFlight(unittest.TestCase):
         """The times of the satellite messages that have a position."""
         return [t for t, data in f.messages if fly.beacon.decode(data)[0][0].valid & fly.beacon.FIX]
 
+    def stamped(self, f):
+        """Each motion record has the time at which it was read, to 2 ms. The simulated sensor says that time too."""
+        start = f.clock["M00000.BIN"] - 2
+        rows = fly.motion.decode(f.card["M00000.BIN"])[0]
+        self.assertEqual([ms for ms, _, turn in rows if (round(turn[2] * 16.4) - ms - start) % 1000 > 4], [])
+
     # The perfect flight
 
     def perfect(self, satellite):
@@ -66,8 +72,7 @@ class TestFlight(unittest.TestCase):
         self.assertEqual(kept[:len(made)], made)
         rows, skipped = fly.motion.decode(f.card["M00000.BIN"])
         self.assertEqual((skipped, {b[0] - a[0] for a, b in zip(rows, rows[1:])} - set(range(90, 111))), (0, set()))
-        start = f.clock["M00000.BIN"] - 2                                        # what the sensor said just then, to 2 ms
-        self.assertTrue(all((round(turn[2] * 16.4) - ms - start) % 1000 <= 4 for ms, _, turn in rows))
+        self.stamped(f)
         return f
 
     def test_perfect(self):
@@ -182,7 +187,7 @@ class TestFlight(unittest.TestCase):
     def test_card_with_an_old_file_alone(self):
         """Somebody has deleted the first set but for its motion file. So the first try fails, and the next one comes after a minute."""
         f = self.fly("old-file-alone", card=(9.9, 21), pulses=(0, 10), motion=(50, 60))
-        self.assertEqual(sorted(name for name, data in f.card.items() if data), ["B00001.BIN", "F00001.BIN", "M00001.BIN"])
+        self.assertEqual(sorted(name for name, data in f.card.items() if data), [f"{kind}00001.BIN" for kind in "BFMP"])
 
     # The GPS receiver. Two rules of gps_read() have no case here: 0xFFFF is not a length, and a pass reads at most 512 bytes.
 

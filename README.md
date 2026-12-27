@@ -40,7 +40,7 @@ python dashboard.py --demo      # made-up data, marked as simulated
 - `firmware/boards/icebreaker/build.sh` builds the flight board's bitstream and proves that it has the same logic as the source. It needs yosys, nextpnr-ice40 and icestorm.
 - `python3 firmware/timestamp/formal/prove.py` proves what the timestamp core does. It needs yosys and takes about two minutes.
 - `firmware/timestamp/sim/run_sim.ps1` runs the simulations. It needs Windows and AMD Vivado.
-- `firmware/supervisor/build.sh` compiles the logger board's program. It needs arduino-cli.
+- `firmware/supervisor/build.sh` compiles the logger board's program and gives it a number, worked out from its source files. It needs arduino-cli. The logger writes its number to the card at each start, into `Pnnnnn.BIN`. `python firmware/supervisor/number.py` prints the number of the program in this folder (with `1` behind it that of the version with satellite messages). If the two are equal, the logger runs exactly what was tested.
 - `python firmware/supervisor/sim/fly.py` flies that program through a made-up flight of 3.7 hours in a few seconds and prints what was lost. `--fault NAME` adds one of 55 faults, `--all` tries each of them, and `--card FOLDER` saves the memory card's files for the programs in `ground/`. It needs a C and a C++ compiler.
 - `firmware/cutter/build.sh MINUTES` compiles the second cut-down's timer. It needs arduino-cli with the arduino:avr boards.
 - The tests in `firmware/` call the C code from Python. They need a C compiler, and `test_flight.py` also a C++ compiler.

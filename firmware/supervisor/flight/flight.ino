@@ -269,7 +269,9 @@ void loop() {
   }
 
   uint8_t record[MOTION_SIZE];
-  if (!wires_off && motion_poll(&motion, now, record) && sd_ok) sd_ok = motions.write(record, sizeof record) == sizeof record;
+  if (!wires_off && motion_poll(&motion, millis(), record) && sd_ok) {   // the time of the reading, not of the pass
+    sd_ok = motions.write(record, sizeof record) == sizeof record;
+  }
 
   uint8_t beacon[BEACON_SIZE], setup_message[GPS_SETUP_SIZE];
   supervisor_card(&sup, sd_ok);

@@ -532,7 +532,7 @@ def restarts(every):
     return lambda f: [f.at(t + 0.3, f.restart) for t in range(300, END, every)]
 
 
-def old_files(*sets, kinds=b"BFM"):
+def old_files(*sets, kinds=b"BFMP"):
     return lambda f: [f.save(b"%c%05d.BIN" % (kind, n), None, 0, 1) for n in sets for kind in kinds]
 
 
