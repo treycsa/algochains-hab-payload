@@ -18,7 +18,7 @@ Payload and ground station code for an FPGA balloon flight to about 100,000 ft. 
 | `analysis/` | Mass, lift, climb, burst and landing budget, power and radio paper arithmetic, radio link budget, and a wind drift study, with their tests. Also a check of the landing estimate on real flights |
 | `ground/` | Packet and beacon decoders, serial recorder, radio receiver, satellite inbox, statistics, dashboard, launch-day countdown with its flight record, landing estimate |
 
-Both boards run the same core with the same parameters at a nominal 12 MHz. Their tick counts will still differ, because each has its own crystal and start time. Compare clock error in parts per million, not raw packets.
+All three boards run the same core with the same parameters at a nominal 12 MHz. Their tick counts will still differ, because each has its own crystal and start time. Compare clock error in parts per million, not raw packets.
 
 Packets begin less than 1.51 s apart, with or without a GPS pulse. That also covers the 10 s heartbeat that the supervisor expects.
 
