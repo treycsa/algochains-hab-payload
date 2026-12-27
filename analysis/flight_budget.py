@@ -136,7 +136,8 @@ AS_WRITTEN = {"full bays": 1.852, "empty bays": 0.952}
 # Current blueprint table counts two pairs of warmers at 119 g. See DESIGN_BLUEPRINTS section 2.
 BLUEPRINT = {"full bays": 1.926, "empty bays": 1.026}
 # Items the current blueprint table still leaves out. See docs/FLIGHT_BUDGET.md section 2.
-CORRECTIONS = {"printed parts": 0.162, "electronics bag and drying agent": 0.030}
+CORRECTIONS = {"printed parts": 0.057, "electronics bag and drying agent": 0.030, "inner foam box": 0.059,
+               "main cell holders": 0.012, "heater cells": 0.060, "heater holder, second pad and switch": 0.020}
 GROUND = 1500.0  # m, landing site height used for the second landing speed
 CLIMB = 5.0  # m/s at launch
 LAND_LIMIT = 5.0  # m/s, mission-plan target

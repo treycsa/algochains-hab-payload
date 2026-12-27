@@ -22,7 +22,6 @@ HIGH = 25000.0  # m, MISSION_PLAN.md section 3.1
 WINDOW = 15 * 60.0  # s with the radio ground station off, section 3.2
 LIMIT = 5.0  # m/s at landing, section 6.5
 BAYS_KG, BAY_LIMIT_KG = 0.9, 0.45  # full bays, and the interim limit for flight 1, section 4.1
-HEATER_CELLS_KG = 0.060  # four L91 for the heater, ruled 2026-12-27, POWER_HEATING_BUDGET.md section 11 [estimated], without holder and second pad
 LAND_AT = 1500.0  # m, the high landing place in FLIGHT_BUDGET.md
 
 
@@ -80,7 +79,7 @@ def thinner(celsius, height=LAND_AT):
 
 def load(bays=BAYS_KG):
     """Train under the parachute, kg."""
-    return failure_modes.load() + HEATER_CELLS_KG - BAYS_KG + bays
+    return failure_modes.load() - BAYS_KG + bays
 
 
 def expected(height, bays=BAYS_KG):
