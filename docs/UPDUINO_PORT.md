@@ -37,4 +37,4 @@ The FPGA's pin numbers and the header's positions are different numbers. Both co
 
 ## Found on the way: the iCEBreaker's data pin
 
-Our iCEBreaker file sends the packets on pin 9. In the [pin list](https://foss-fpga-tools.googlesource.com/third_party/icestorm/+/refs/heads/master/examples/icebreaker/icebreaker.pcf) that pin is not on any Pmod connector. The maker speaks only of [test points](https://docs.icebreaker-fpga.org/hardware/icebreaker) for it. The harness needs a connector there. **Proposed, OPEN:** send the packets on a free Pmod pin as well, next to the pulse input. The flight file is unchanged here.
+The iCEBreaker file sent its packets only on pin 9, which reaches no connector. Fixed on 2026-12-27: they also leave on Pmod connector 1A, pin 2 ([ICEBREAKER_PORT.md](ICEBREAKER_PORT.md)). The UPduino's TX is on its header, so it needs no second output.
