@@ -1066,6 +1066,14 @@ class Disorder(unittest.TestCase):
         self.assertEqual((line(s, WHOLE).value, s.intact, line(s, CLOCK).state), ("87.7%", False, PASS))
         self.assertEqual(s.flight.landing, T0 + 7790)
 
+    def test_card_ends_at_the_landing(self):
+        """The impact can stop the card. What the station heard after that does not show that the card is whole. A beacon on it does."""
+        for last, intact in (7790, False), (7800, True):
+            s = judge(flight(lambda f: f.unsaved.update(range(last + 10, LAST + 1, 10))))
+            self.assertEqual((s.intact, "nothing from after the landing" in s.report()), (intact, not intact))
+        s = judge(flight(dead(7830)))                                    # it lay still for 30 s, which is too short to be sure
+        self.assertEqual((s.flight.landing, s.flight.cut, s.intact), (T0 + 7790, True, False))
+
     def test_damaged_files(self):
         def damage(files):
             for name, size, at in ("B00000.BIN", 45, 300), ("F00000.BIN", 20, 4000):
