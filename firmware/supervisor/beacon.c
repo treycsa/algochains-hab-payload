@@ -29,7 +29,7 @@ void beacon_encode(const beacon_t *b, uint8_t out[BEACON_SIZE]) {
     p = put(p, IF(BEACON_BOARD, b->board_cc), 2);
     p = put(p, IF(BEACON_PRESSURE, b->pressure_pa), 4);
     p = put(p, IF(BEACON_BATTERY, b->battery_mv), 2);
-    p = put(p, IF(BEACON_FPGA, b->fpga_flags), 1);
+    p = put(p, (uint32_t)(b->fpga_resets < 15 ? b->fpga_resets : 15) << 4 | IF(BEACON_FPGA, b->fpga_flags & 15), 1);
     p = put(p, IF(BEACON_FPGA, b->fpga_seq), 4);
     p = put(p, IF(BEACON_FPGA, b->fpga_interval), 4);
     put(p, beacon_crc16(out, BEACON_SIZE - 2), 2);
