@@ -1,6 +1,6 @@
 # Power and heating budget
 
-Paper study, 2026-12-26. Nothing on this payload has been powered, cooled or measured. Reproduce the arithmetic with `python analysis/power_budget.py`.
+Paper study, 2026-12-26. Nothing on this payload has been powered, cooled or measured. Reproduce the arithmetic with `python analysis/power_budget.py`, and sections 5 to 8 with `python analysis/heat_model.py`.
 
 Labels: **[typical]** is a published characteristic. **[estimated]** is a planning figure. **unknown** means it has not been measured or chosen. No row is **[measured]** on this hardware.
 
@@ -63,3 +63,79 @@ The paper conduction estimate is tens of watts. Electronics heat is half a watt.
 - Measure warmer heat, including after a low-pressure soak.
 - Choose the 5 V supply. Do not buy it before funding.
 - GPS altitude is primary. BME280 pressure is not an altitude measurement above about 9 km.
+
+## 5. Independent check of section 3
+
+Section 3 is arithmetically right, but it answers a harder question than the flight asks. It heats the whole box forever, with the outside of the foam held at −80 °C. A flight is short, thin air carries less heat away, and only the batteries and flight electronics must be kept warm.
+
+`analysis/heat_model.py` steps through a flight every 5 seconds: 60 minutes outdoors, a climb at 5 m/s to 32 km, a parachute descent and 2 hours on the ground. Bays are empty, which cools fastest. Outside air follows one of the real balloon flights in DESIGN_BLUEPRINTS section 8 item 11, shifted 6 °C colder so it bottoms out at −80 °C.
+
+Each cell shows the **cold case / middle case**. The cold case has no sunlight, weak infrared from the ground and no camera heat. The middle case has some of each. All results are **[estimated]**.
+
+| Option | Coldest batteries, C | Coldest avionics deck, C | Heater energy, Wh |
+|---|---:|---:|---:|
+| As drawn, no heat | -73 / -58 | -72 / -56 | 0.0 / 0.0 |
+| As drawn, 4 warmers that fade with oxygen | -72 / -57 | -72 / -56 | 0.0 / 0.0 |
+| As drawn, 4 warmers that never fade | -55 / -40 | -69 / -53 | 0.0 / 0.0 |
+| Inner box, no heat | -62 / -49 | -73 / -59 | 0.0 / 0.0 |
+| Inner box, 4 warmers that fade | -59 / -44 | -72 / -58 | 0.0 / 0.0 |
+| Inner box, electric heat, -30 C | -30 / -30 | -70 / -57 | 7.5 / 3.9 |
+| Inner box, electric heat, -30 C, and 4 warmers that fade | -30 / -30 | -70 / -57 | 5.8 / 2.5 |
+
+"Inner box" is a 20 mm foam box, 180 × 130 × 70 mm inside, that holds the batteries and the flight electronics. "4 warmers" assumes 1 W each at sea level, which is a guess.
+
+**What this says**
+- **As drawn, the batteries fall below their −40 °C limit** in both cases. Even with warmers that fade, they cross it 45 to 53 minutes after launch and stay below it for about an hour and a half or more.
+- **Hand warmers alone do not fix it if they fade with oxygen.** Even warmers that never faded would leave the cold case at −55 °C.
+- **An inner box with an electric heater does fix it on paper.** Holding −30 °C takes 7.5 Wh in the cold case and 3.9 Wh in the middle one. A 6 W heater is enough.
+- **The avionics deck still gets to about −57 to −70 °C.** Anything left outside the inner box must survive that.
+
+## 6. Energy with the heater
+
+| Use, cold case | Energy | Basis |
+|---|---:|---|
+| Flight electronics, 0.52 W for 6 h, through a converter | 3.7 Wh | [estimated] 85% efficient |
+| Experiment bays | 3.5 Wh | [estimated] 3.0 Wh through the same converter |
+| Heater, straight from the batteries | 7.5 Wh | [estimated] section 5 |
+| **Total** | **14.7 Wh** | |
+| Usable, from section 2 | 23.1 Wh | [estimated] |
+
+That is 57% more than needed, against a target of 50%. It is thin, and it rests on the 55% figure, which nobody has measured. Energizer's [handbook](https://data.energizer.com/pdfs/lithiuml91l92_appman.pdf) says these cells give about full capacity at −40 °C at 25 mA. Ours would supply about 60 mA on average, and about 0.6 A with the heater on. A cold load test must settle it.
+
+## 7. The 5 V supply can be fixed by rewiring
+
+| Wiring of the same 8 cells | Volts each cell must hold for a 5 V output |
+|---|---:|
+| 4 in series, 2 strings (as drawn) | 1.48 V |
+| 8 in series, 1 string | 0.74 V |
+
+This allows 0.4 V for the diode and 0.5 V for a step-down converter [estimated]. A cell holds about 1.4 to 1.5 V at a light load and 1.2 to 1.35 V at 1 A (DESIGN_BLUEPRINTS section 8 item 9), so four in series fall short and eight have room to spare. The load on each cell stays about the same.
+
+- **Cost:** no extra cells. The converter must accept about 15 V, because fresh cells sit above 1.5 V.
+- **Trade-off:** one failed cell or contact stops the whole pack, where two strings might have carried on. SPOT Trace has its own cells.
+- **Modem:** the RockBLOCK 9603 accepts [3.0 to 5.4 V](https://docs.groundcontrol.com/iot/rockblock/electrical/power-supply), so it does not itself need 5 V. The experiment bays do.
+
+## 8. Rated limits against these temperatures
+
+| Part | Rated down to | Problem |
+|---|---:|---|
+| L91 batteries | −40 °C | Needs the inner box and heater |
+| RockBLOCK 9603 | [−40 °C](https://www.groundcontrol.com/wp-content/uploads/2026/07/RockBLOCK-9603-Data-Sheet.pdf) | Needs the inner box |
+| SPOT Trace | [−30 °C](https://www.manualslib.com/manual/866245/Spot-Trace.html?page=8) | Too cold on the avionics deck. Its manual also limits it to **6,500 m**, so it must not be counted on for tracking at altitude, only near the ground |
+| GoPro HERO | [−10 °C](https://cliftoncameras.co.uk/uploads/downloads/Product%20Specifications/GoPro/GoPro%20Hero%20Full%20Spec.pdf) | Too cold in every case here. It needs its own foam pocket and a cold test |
+| Other boards | not checked here | |
+
+## 9. How far to trust the heat model
+
+- **It has not been validated.** The one flight with published inside temperatures is the student payload in section 3, which stayed about 21 °C warmer than the outside air. As drawn, our middle case ends up about 22 °C warmer than the coldest air. That agrees, but their box, warmers and outside air were different.
+- **A freezer result could not test it.** The same students reported −3.8 °C inside after 20 minutes in a −80 °C freezer. Their box size and contents are not published, and reasonable guesses give anything from −62 to +9 °C.
+- **The weight inside matters most.** Halving it raises the cold-case heater energy to 8.6 Wh, and doubling it lowers it to 4.5 Wh.
+- **Warmers fading in step with oxygen is an assumption.** Real ones may do better or worse.
+- Air leaking through the vent is left out, and so is heat stored in the foam.
+
+## 10. Proposal, for approval before any order
+
+1. Put the batteries and flight electronics in an inner foam box. The foam list leaves about 0.26 m² of its one sheet, against roughly 0.16 m² for the box. Check that it fits beside the experiment bays, and that GPS and Iridium still see the sky.
+2. Make electric heating the first choice, set to −30 °C, with a cut-off so it can never drain the flight electronics. The 2026-12-27 decision had warmers first and left this budget to settle it.
+3. Wire the cells 8 in series.
+4. Run test T2 with logging thermometers on the batteries, both decks and the camera. Log one run with no heat at all, because that is what will prove or correct this model.
