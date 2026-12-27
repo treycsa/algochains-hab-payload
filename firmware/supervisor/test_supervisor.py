@@ -113,11 +113,54 @@ class Supervisor(unittest.TestCase):
             r.t += 1000
             if s <= 100:
                 lib.supervisor_wires(r.s, C.c_uint32(r.t))
+                r.bytes("gps", nav_pvt())
             if lib.supervisor_poll(r.s, C.c_uint32(r.t), r.out) & 8:
                 asked.append(s)
         self.assertEqual(asked, [160, 220, 280, 340])
         lib.supervisor_wires(r.s, C.c_uint32(r.t + 5))        # answered later in the same pass
         self.assertFalse(lib.supervisor_poll(r.s, C.c_uint32(r.t), r.out) & 8)
+
+    def test_silent_gps_receiver_has_its_power_cut_less_and_less_often(self):
+        def asks(r, seconds, data=b""):
+            got = []
+            for s in range(1, seconds + 1):
+                r.t += 1000
+                lib.supervisor_wires(r.s, C.c_uint32(r.t))            # all other parts answer
+                r.bytes("gps", data)
+                if lib.supervisor_poll(r.s, C.c_uint32(r.t), r.out) & 8:
+                    got.append(s)
+            return got
+        r = Rig()
+        self.assertEqual(asks(r, 500, nav_pvt(fix=0)), [])            # without a fix it still reports
+        self.assertEqual(asks(r, 2000, b"\xff"), [60, 180, 420, 900, 1380, 1860])
+        self.assertEqual(asks(r, 1, nav_pvt(fix=0)), [])              # it speaks again, but the cuts have not brought a position
+        self.assertEqual(asks(r, 500), [480])
+        self.assertEqual(asks(r, 1, nav_pvt()), [])                   # now there is one: guarded as at first
+        self.assertEqual(asks(r, 200), [60, 180])
+        self.assertEqual(asks(Rig(50_000), 70), [60])                 # the minute begins when the set-up has ended
+
+    def test_gps_receiver_that_starts_slowly(self):
+        """From power-on to its first report it needs 130 s. Each cut lets it begin again, but soon the wait is longer than that."""
+        r, start, cuts = Rig(), 0, []
+        for s in range(1, 1000):
+            r.t += 1000
+            lib.supervisor_wires(r.s, C.c_uint32(r.t))
+            if s - start >= 130:
+                r.bytes("gps", nav_pvt())
+            if lib.supervisor_poll(r.s, C.c_uint32(r.t), r.out) & 8:
+                cuts.append(s)
+                start = s
+        self.assertEqual(cuts, [60, 180])
+
+    def test_silent_wires_do_not_count_for_the_gps_receiver(self):
+        r = Rig()
+        asked = 0
+        for s in range(2000):
+            r.t += 1000
+            if s >= 1000:
+                lib.supervisor_wires(r.s, C.c_uint32(r.t))
+            asked += bool(lib.supervisor_poll(r.s, C.c_uint32(r.t), r.out) & 8)
+        self.assertEqual(asked, 16 + 4)               # the last of 16 at 960 s, then after 1, 2, 4 and 8 minutes
 
     def test_card_flag_follows_the_card(self):
         r, seen = Rig(), []

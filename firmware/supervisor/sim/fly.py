@@ -54,7 +54,7 @@ close = getattr(_ctypes, "dlclose", None) or _ctypes.FreeLibrary              # 
 class World(C.Structure):
     """As in board.cpp."""
     _fields_ = [*((n, C.c_uint64) for n in ("now", "wake", "dog", "boot", "busy_to", "byte_at")), ("bytes", C.c_char_p),
-                *((n, C.c_uint32) for n in ("coming", "clock")), *((n, C.c_int32) for n in ("leave", "wires", "card")),
+                *((n, C.c_uint32) for n in ("coming", "clock")), *((n, C.c_int32) for n in ("leave", "wires", "card", "jams")),
                 *((n, C.c_uint32) for n in ("busy", "pause", "room", "files")), ("battery", C.c_int32), ("board", C.c_float),
                 *((n, C.c_uint32) for n in ("longest", "waiting", "lost")), ("data", C.c_uint8 * 256),
                 ("tick", C.CFUNCTYPE(None)), ("transfer", C.CFUNCTYPE(C.c_int, C.c_int, C.c_int, C.c_int)),
@@ -63,18 +63,15 @@ class World(C.Structure):
 
 
 @functools.lru_cache
-def program(satellite, repaired):
-    """Compile the flight program. As build.sh and the Arduino builder do, this changes one line and adds one. `repaired` is not
-    the program as it is: it lacks the crash after the Qwiic wires were off, which hides what the program does next."""
-    to = pathlib.Path(folder.name, f"build{satellite:d}{repaired:d}")
+def program(satellite):
+    """Compile the flight program. As build.sh and the Arduino builder do, this changes one line and adds one."""
+    to = pathlib.Path(folder.name, f"build{satellite:d}")
     to.mkdir()
     for name in ("Arduino", "SPI", "SdFat", "SparkFunBME280", "WDT", "Wire"):
         (to / f"{name}.h").write_text('#include "board.h"\n')
     text = (HERE.parent / "flight" / "flight.ino").read_text(encoding="utf-8")
     assert "\n#define SATELLITE 0\n" in text
     text = text.replace("\n#define SATELLITE 0\n", f"\n#define SATELLITE {satellite:d}\n")
-    if repaired:                                                             # no part has address 8: its refusal empties the buffer
-        text = text.replace("    qwiic.end();\n", "").replace("    qwiic.begin();\n", "    set_register(8, 0, 0);\n")
     (to / "flight.cpp").write_text("#include <Arduino.h>\n" + text)
     # The board's compiler takes a plain char as unsigned.
     same = ["-O2", "-fPIC", "-funsigned-char", "-fvisibility=hidden", "-fsanitize=undefined", "-fsanitize-trap=undefined",
@@ -149,6 +146,7 @@ class Gps:
 
     def __init__(self, flight):
         self.flight, self.there, self.silent, self.noisy, self.blind = flight, True, False, False, False
+        self.lasts = math.inf                                                # s from a start until it hangs
 
     def power_on(self):
         self.out, self.reg, self.read_at, self.since = bytearray(), 0xFF, self.flight.t, self.flight.t
@@ -161,6 +159,7 @@ class Gps:
     def second(self, t):
         """A second begins. Returns whether there is a position."""
         fix = self.there and t - self.since >= 30 and not self.blind and (self.airborne or HEIGHT[t] <= 12000)
+        self.silent |= t - self.since >= self.lasts
         if t - self.read_at > 1.5:                                           # nobody reads, so it adds nothing
             return fix
         if self.noisy:
@@ -196,24 +195,31 @@ class Gps:
 
 
 class Bme:
-    """BME280. T1, T2 and P1 are from the example in its data sheet. The other calibration words are 0 here."""
+    """BME280. T1, T2 and P1 are from the example in its data sheet. The other calibration words are 0 here. After a start its first
+    result takes 8 ms. Until then, and while it sleeps, it gives the number 0x80000, which reads as the pressure near the ground."""
 
     def __init__(self):
-        self.there, self.celsius, self.pascal = True, 0, 0
+        self.there, self.refuses, self.celsius, self.pascal, self.t = True, None, 0, 0, 0
         self.power_on()
 
     def power_on(self):
+        self.ready_at = None                                                 # ms
         self.regs = {0xD0: 0x60, **dict(enumerate(struct.pack("<HHHH", 27504, 26435, 0, 36477), 0x88))}
 
     def write(self, reg, value):
         self.regs[reg] = value
+        if (reg, value, self.ready_at) == (0xF4, 0x27, None):
+            self.ready_at = self.t + 8
         return self.there
 
     def read(self, reg, out, size):
         data = bytes(self.regs.get(reg + i, 0) for i in range(size))
+        if reg == self.refuses:
+            self.refuses = None                                              # only once
+            return 0
         if reg in (0xF7, 0xFA):
-            raw = 0x80000                                                    # asleep, as after each start
-            if self.regs.get(0xF4, 0) == 0x27:
+            raw = 0x80000
+            if self.ready_at is not None and self.t >= self.ready_at:
                 raw = 1048576 - self.pascal * 36477 / 6250 if reg == 0xF7 else (self.celsius * 5120 / 26435 + 27504 / 1024) * 16384
             data = (round(raw) << 4).to_bytes(3, "big")
         out[:size] = data[:size]
@@ -268,6 +274,7 @@ class Adapter:
         self.flight, self.there, self.no_sky, self.modem = flight, True, False, Modem()
 
     def power_on(self):
+        self.modem.read(self.flight.world.now // 1000)                       # what it said while the adapter was off is lost
         self.regs, self.reg, self.room, self.coming, self.free_at = {}, 0, bytearray(), collections.deque(), 0
 
     def ready(self):
@@ -300,8 +307,8 @@ class Adapter:
 
 
 class Flight:
-    def __init__(self, satellite, repaired=False):
-        self.satellite, self.program = satellite, str(program(satellite, repaired))
+    def __init__(self, satellite):
+        self.satellite, self.program = satellite, str(program(satellite))
         self.random, self.end, self.events, self.order = random.Random(1), END, [], itertools.count()
         self.world, self.error, self.why = World(byte_at=NEVER, busy=2000, room=10**6), None, None           # 2 ms a write: assumed
         for name in ("tick", "transfer", "pin", "said", "find", "save"):
@@ -315,7 +322,8 @@ class Flight:
                       "battery": [12 - 2 * t / END for t in range(len(HEIGHT))]}                              # assumed
         self.wired, self.off_at, self.battery_wire, self.pulse_wire, self.in_the_box = False, -1, True, True, False
         self.grabs, self.held_again, self.stops = None, False, None
-        self.raw, self.beacons, self.restarts, self.fpga_cuts, self.wire_cuts = [], [], [], [], []
+        self.raw, self.beacons, self.restarts = [], [], []
+        self.fpga_cuts, self.wire_cuts = {}, {}                              # when the program cut their power: for how long
         self.card, self.unsaved, self.place, self.clock, self.saved = {}, {}, {}, {}, []
 
     t = property(lambda self: self.world.now / 1e6)
@@ -373,12 +381,12 @@ class Flight:
     # What the program does
 
     def transfer(self, address, sent, wanted):
-        part, self.sensor.t = self.parts.get(address), self.world.now // 1000
+        part, self.sensor.t, self.bme.t = self.parts.get(address), self.world.now // 1000, self.world.now // 1000
         if not self.wired or not part:
             return 0
         if not wanted:
             return part.write(C.string_at(self.data, sent))
-        if self.grabs == address:                                            # it takes the clock wire low and keeps it
+        if self.grabs in (address, (address, part.reg)):                     # it takes the clock wire low and keeps it
             self.grabs, self.world.wires = None, CLOCK_HELD
         if self.stops == (address, part.reg):                                # It loses contact as it answers. Only the board confirms
             part.part.there, self.data[:wanted] = False, b"\xff" * wanted    # the bytes of an answer, so nobody sees an error.
@@ -386,11 +394,16 @@ class Flight:
         return part.read(self.data, wanted)
 
     def pin(self, number, level):
+        def note(cuts, off_at):
+            if not level:
+                cuts[self.t] = math.inf
+            elif off_at in cuts:
+                cuts[off_at] = self.t - off_at
         if number == 18 and level != self.wired:
-            self.wire_cuts += [self.t] * (not level)
+            note(self.wire_cuts, self.off_at)
             self.wires_power(level)
         if number == 32 and level != self.fpga.on:
-            self.fpga_cuts += [self.t] * (not level)
+            note(self.fpga_cuts, self.fpga.off_at)
             self.fpga.power(level)
 
     def wires_power(self, on):
@@ -517,8 +530,8 @@ def restarts(every):
     return lambda f: [f.at(t + 0.3, f.restart) for t in range(300, END, every)]
 
 
-def old_files(sets):
-    return lambda f: [f.save(b"%c%05d.BIN" % (kind, n), None, 0, 1) for n in range(sets) for kind in b"BFM"]
+def old_files(*sets, kinds=b"BFM"):
+    return lambda f: [f.save(b"%c%05d.BIN" % (kind, n), None, 0, 1) for n in sets for kind in kinds]
 
 
 # name: (id in analysis/failure_modes.csv, what happens). It lasts 10 minutes or until the end unless it says something else.
@@ -539,23 +552,30 @@ FAULTS = {
     "card-full": ("", lambda f: f.at(0, f.world, room=0)),
     "card-slow": ("", lambda f: f.at(0, f.world, busy=250_000)),
     "card-pauses": ("", lambda f: f.at(MID, f.world, pause=400_000)),
-    "300-old-files": ("", old_files(300)),
-    "500-old-files": ("", old_files(500)),
-    "gps-silent": ("", lambda f: f.during(f.gps, silent=True)),
-    "gps-hangs": ("", lambda f: f.at(MID, f.gps, silent=True)),
+    "5000-old-files": ("", old_files(*range(5000))),
+    "old-files-with-gaps": ("", old_files(*(n for n in range(500) if n * n % 7 != 2))),
+    "old-file-alone": ("", old_files(0, kinds=b"M")),
+    "gps-hangs": ("", lambda f: f.at(reach(15000), f.gps, silent=True)),
+    "gps-hangs-again": ("", lambda f: f.at(MID, f.gps, lasts=5)),
+    "gps-stuck-15-minutes": ("", lambda f: (f.during(f.gps, 1000, there=False), f.at(MID + 1000, f.gps, silent=True))),
+    "gps-dies": ("", lambda f: f.at(MID, f.gps, there=False)),
     "gps-unplugged": ("", lambda f: (f.during(f.gps, there=False), f.at(MID + 600, f.gps.power_on))),
     "gps-restarts": ("G1", lambda f: f.at(reach(20000), f.gps.power_on)),
     "gps-no-fix": ("G2", lambda f: f.during(f.gps, reach(25000) - reach(12000), reach(12000), blind=True)),
     "gps-noise": ("", lambda f: f.during(f.gps, noisy=True)),
     "wires-held": ("L2", lambda f: f.at(MID, f, grabs=0x42)),
     "wires-held-3-seconds": ("L2", lambda f: (f.at(MID, f, grabs=0x69), f.at(MID + 3, f.world, wires=GOOD))),
+    "wires-jammed": ("L2", lambda f: (f.at(0, f.world, jams=1), f.at(MID, f, grabs=0x69), f.at(MID + 3, f.world, wires=GOOD))),
     "wires-data-held": ("L2", lambda f: f.at(MID, f.world, wires=DATA_HELD)),
     "wires-held-again": ("", lambda f: (f.at(MID, f.world, wires=CLOCK_HELD), f.at(MID, f, held_again=True))),
     "wires-dead": ("L2", lambda f: f.during(f.world, start=reach(15000), wires=DEAD)),
-    "wires-slow": ("", lambda f: f.during(f.world, wires=SLOW)),
+    "wires-slow": ("", lambda f: f.during(f.world, start=MID + 5, wires=SLOW)),
+    "wires-break": ("", lambda f: [f.at(MID, part, there=False) for part in (f.gps, f.sensor, f.bme, f.chip)]),
     "motion-silent": ("G5", lambda f: f.during(f.sensor, 120, there=False)),
-    "pressure-gone": ("", lambda f: f.at(MID, f.bme, there=False)),
-    "pressure-restarts": ("", lambda f: f.at(MID, f.bme.power_on)),
+    "pressure-gone": ("", lambda f: f.at(MID + 5, f.bme, there=False)),      # not at a beacon: after each it is set up again
+    "pressure-restarts": ("", lambda f: f.at(MID + 5, f.bme.power_on)),
+    "pressure-holds": ("L2", lambda f: f.at(MID + 5, f, grabs=(0x77, 0xF7))),
+    "pressure-misread": ("", lambda f: f.at(MID, f.bme, refuses=0x8E)),
     "probe-missing": ("G4", lambda f: (f.at(0, f.chip, there=False), f.truth.update(outside=NEAR_VENT))),
     "probe-dies": ("", lambda f: f.at(MID, f.chip, there=False)),
     "probe-stops": ("", lambda f: f.at(MID, f, stops=(0x67, 0))),
@@ -573,13 +593,13 @@ FAULTS = {
     "no-sky-40-minutes": ("R2", lambda f: f.during(f.adapter, 2400, no_sky=True)),
     "no-sky-hour": ("", lambda f: f.during(f.adapter, 3600, no_sky=True))}
 # These say something about messages, so they are flown with the program that sends them.
-WITH_MODEM = {"power-cut", "restart-every-5-minutes", "restart-every-45-seconds", "wires-held", "wires-slow", "adapter-missing",
-              "adapter-restarts", "modem-dead", "no-sky-40-minutes", "no-sky-hour"}
+WITH_MODEM = {"power-cut", "restart-every-5-minutes", "restart-every-45-seconds", "wires-held", "wires-slow", "wires-break",
+              "adapter-missing", "adapter-restarts", "modem-dead", "no-sky-40-minutes", "no-sky-hour"}
 
 
 @functools.lru_cache(4)
-def fly(fault="none", satellite=None, repaired=False):
-    f = Flight(fault in WITH_MODEM if satellite is None else satellite, repaired)
+def fly(fault="none", satellite=None):
+    f = Flight(fault in WITH_MODEM if satellite is None else satellite)
     FAULTS[fault][1](f)
     f.run()
     return f
@@ -612,7 +632,7 @@ def main():
     for name, value in f.lost.items():
         print(f"{value:10} {WHAT[name]}")
     print(f"{len(f.fpga_cuts):10} times the FPGA switched off, {len(f.wire_cuts)} times the Qwiic wires")
-    print(f"{f.world.longest / 1000:10} ms the longest pass of loop(), {f.world.waiting} serial bytes waiting at most, "
+    print(f"{f.world.longest / 1000:10} ms at most without feeding the watchdog, {f.world.waiting} serial bytes waiting at most, "
           f"{f.world.lost} dropped")
     if a.card:
         a.card.mkdir(parents=True, exist_ok=True)
