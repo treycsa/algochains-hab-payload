@@ -18,7 +18,7 @@ RQ16,2,Nothing is bought before the full amount is raised,Check,covered,paper,,,
 RQ17,4.1,GPS keeps reporting above 18 km,T8,covered,software,test_gps_setup_message;test_gps_setup_repeats_until_confirmed_and_after_a_power_loss,"T8 accepts the maker's documents, so the first real proof is the flight",
 RQ18,4.1,"Two independent cut-downs, and either one can end the flight",T9,covered,software,test_cuts_on_time_six_times_and_stops;test_restarts_in_flight_do_not_stop_the_cut,,
 RQ19,4.1,A cut-down releases the torn balloon after burst,T9,covered,paper,,,
-RQ20,4.1,Batteries last the flight with at least 50% to spare,T2,covered,paper,test_energy_margin_with_heater,"The logger measures no current, and no watt-hour meter is on the parts list. Without that measurement T2 has no result","Find a meter, or price one for the overage list"
+RQ20,4.1,Batteries last the flight with at least 50% to spare,T2,covered,paper,test_energy_margin_with_heater,"The logger measures no current. T2 needs a meter on the main string and on the heater string, and none is bought. On paper the heater string has 54% to spare","Fund the INA228 candidate"
 RQ21,4.1,The card holds everything sent and every clock packet,T1;T2,weak test,compiled,test_card_flag_follows_the_card,T1 passes on what the ground receives. Nobody has to open the card,Add to T1: every beacon received is on the card with the same bytes
 RQ22,4.1,The camera films the flight,T2,covered,none,,"It is rated to -10 C, and its running time in the cold is unknown",
 RQ23,4.1,A backup tracker reports the landing place by itself,T2,covered,none,,It is rated to -30 C and 6 500 m,
@@ -30,9 +30,9 @@ RQ28,6.1,"Package under 6 lb, all under 12 lb, and at most 3 oz per square inch"
 RQ29,6.1,The cord parts below 50 lb of pull,T4,covered,none,,"The cord is not chosen. If it is stronger, the balloon rules in Part 101 may apply to the whole flight",
 RQ30,6.1,"Notice to the FAA, airspace and land checks done",Check,covered,paper,,,
 RQ31,6.2,"Every transmitter is approved, also for use next to the others",Check,covered,none,,"No long-range radio is cleared, so T1, T2, T6 and the outdoor test cannot use the antenna yet",Until then run T1 with a cable and attenuators in place of the antennas
-RQ32,6.5,Lands at 5 m/s or less,T5,covered,paper,test_landing_agrees_with_every_maker_rating,With full bays the expected landing on a 35 C day at 1 500 m is 4.99 m/s. With the 450 g limit of flight 1 it is 4.55 m/s,
+RQ32,6.5,Lands at 5 m/s or less,T5,covered,paper,test_landing_agrees_with_every_maker_rating,With full bays the expected landing on a 35 C day at 1 500 m is 5.05 m/s and misses the limit. With the 450 g limit of flight 1 it is 4.61 m/s,
 RQ33,6.5,Lithium cells handled and carried safely,T10,covered,paper,,,
-RQ34,8,Works in the cold of the flight,T2,covered,paper,,The heater still has no thermostat and no cut-off (P3 and P4 in the failure table). The alarm output of the MCP9601 may be tried as thermostat on the bench only,It has to hold -30 C in T2 to earn the job
+RQ34,8,Works in the cold of the flight,T2,covered,paper,,The heater has its own cells on paper but still no thermostat and no cut-off (P3 and P4 in the failure table). The alarm output of the MCP9601 may be tried as thermostat on the bench only,It has to hold -30 C in T2 to earn the job
 RQ35,8,Works in thin air,T3,weak test,none,,"T3 only asks that it works afterwards. Without a chamber it becomes a review on paper. Thin air carries less heat away, so a converter can overheat",Keep it running during T3 and read its beacons through the glass or from the card. Record the converter's temperature
 RQ36,8,Survives the landing,T4,weak test,none,,"The dummy falls 3 m, which is 7.7 m/s and enough. The real electronics fall from a ""reduced height"" that has no number",Drop the real set from at least 1.3 m. That is 5 m/s
 RQ37,11,Every test and every claim is on video with its data,T10,covered,paper,,,

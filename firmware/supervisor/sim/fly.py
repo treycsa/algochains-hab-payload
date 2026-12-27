@@ -534,7 +534,7 @@ FAULTS = {
     "restart-every-5-minutes": ("L4", restarts(300)),
     "restart-every-45-seconds": ("L4", restarts(45)),
     "board-cold": ("P3", lambda f: f.truth.update(board=board_temperature(70))),
-    "battery-fades": ("P4", fade),
+    "battery-fades": ("", fade),
     "battery-wire": ("L5", lambda f: f.at(MID, f, battery_wire=False)),
     "card-out": ("L3", lambda f: f.during(f.world, card=CARD_OUT)),
     "card-never": ("", lambda f: f.at(0, f.world, card=CARD_OUT)),

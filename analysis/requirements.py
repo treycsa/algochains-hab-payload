@@ -22,6 +22,7 @@ HIGH = 25000.0  # m, MISSION_PLAN.md section 3.1
 WINDOW = 15 * 60.0  # s with the radio ground station off, section 3.2
 LIMIT = 5.0  # m/s at landing, section 6.5
 BAYS_KG, BAY_LIMIT_KG = 0.9, 0.45  # full bays, and the interim limit for flight 1, section 4.1
+HEATER_CELLS_KG = 0.060  # four L91 for the heater, ruled 2026-12-27, POWER_HEATING_BUDGET.md section 11 [estimated], without holder and second pad
 LAND_AT = 1500.0  # m, the high landing place in FLIGHT_BUDGET.md
 
 
@@ -77,15 +78,19 @@ def thinner(celsius, height=LAND_AT):
     return math.sqrt((celsius + 273.15) / (288.15 - 0.0065 * height))
 
 
+def load(bays=BAYS_KG):
+    """Train under the parachute, kg."""
+    return failure_modes.load() + HEATER_CELLS_KG - BAYS_KG + bays
+
+
 def expected(height, bays=BAYS_KG):
     """Fall under the 6 ft parachute in standard air (m/s), with this much in the bays (kg)."""
-    return f.landing(6, failure_modes.load() - BAYS_KG + bays, height)
+    return f.landing(6, load(bays), height)
 
 
 def full_bays_again(height, bays=BAY_LIMIT_KG):
     """Fall in T5, tested with this much in the bays, that shows 10% to spare for full bays on a 35 C day."""
-    full = failure_modes.load()
-    return 0.9 * same_parachute(LIMIT, LAND_AT, height) / thinner(35) * math.sqrt((full - BAYS_KG + bays) / full)
+    return 0.9 * same_parachute(LIMIT, LAND_AT, height) / thinner(35) * math.sqrt(load(bays) / load())
 
 
 def drop_height(speed):

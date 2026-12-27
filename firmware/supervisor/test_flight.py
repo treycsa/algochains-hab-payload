@@ -124,7 +124,7 @@ class TestFlight(unittest.TestCase):
         self.assertTrue(cold - 40 <= f.lost["board"] <= cold + 11, cold)
 
     def test_battery_fades(self):
-        """P4. The beacons show the fall to the end. All but the last 10 s is on the card when the supply gives up. The program
+        """The beacons show the fall to the end. All but the last 10 s is on the card when the supply gives up. The program
         does nothing to save power."""
         f = self.fly("battery-fades")
         self.assertLess(f.beacons[-1][1].battery_mv, 6000)
