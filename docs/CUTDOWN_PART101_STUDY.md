@@ -154,6 +154,8 @@ Two HAB Bounders and a $25 reflector would put two flights near $3,212, over the
 | **Total** | **$2,925.25** |
 | Left under $3,000 for every other unpriced part | $74.75 |
 
+This table stops at the cut-downs. `PARTS_LIST.md` has the current total.
+
 - **It is tight.** The temperature probe, flight radio, modem adapter, regulators and FPGA power switch must fit in what is left. The total also counts on getting both cut-downs back after the first flight.
 - **Evidence:** one hobby flight set a [hot-wire cutter](https://balloonnews.wordpress.com/feature/cut-down-mechanisms/) with 30 gauge wire and 4 AA cells for 20,000 m, and it cut at 20,082 m. That is one flight. It says nothing about −80 °C.
 - **Why not a servo:** a [published servo design](https://github.com/PaulZC/Balloon_Cut-Down_Device) exists, but its archery release alone was listed at about $58 to $80, mostly sold out. One shop rates its servo only to −20 °C, and the design needs the servo modified for altitude.

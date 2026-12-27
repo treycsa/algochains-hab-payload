@@ -12,7 +12,7 @@ Paper note, 2026-12-26. The flight board in the plan stays the iCEBreaker (Latti
 | Ground twin | Nexys A7-100T, `firmware/boards/nexys/top.v`. It never flies. The Nexys design has not been synthesised |
 | Build | `firmware/boards/icebreaker/build.sh`. README reports 697 of 5,280 logic cells and 27 to 28 MHz over three seeds. That build has not been repeated for this note |
 
-The mission plan asked for a port of the timestamp logic onto a small flight FPGA. That port is the iCEBreaker top above. The Tang Nano 9K on the parts list is a bench spare only.
+The mission plan asked for a port of the timestamp logic onto a small flight FPGA. That port is the iCEBreaker top above. A Tang Nano 9K was a bench spare on the parts list until 2026-12-27.
 
 ## What this note does not claim
 
