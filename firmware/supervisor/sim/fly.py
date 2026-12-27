@@ -567,7 +567,8 @@ FAULTS = {
     "gps-noise": ("", lambda f: f.during(f.gps, noisy=True)),
     "wires-held": ("L2", lambda f: f.at(MID, f, grabs=0x42)),
     "wires-held-3-seconds": ("L2", lambda f: (f.at(MID, f, grabs=0x69), f.at(MID + 3, f.world, wires=GOOD))),
-    "wires-jammed": ("L2", lambda f: (f.at(0, f.world, jams=1), f.at(MID, f, grabs=0x69), f.at(MID + 3, f.world, wires=GOOD))),
+    # 0.4 s after the others. If it is just at MID, all parts are read right after the cut, and that throws the old bytes away too.
+    "wires-jammed": ("L2", lambda f: (f.at(0, f.world, jams=1), f.at(MID + 0.4, f, grabs=0x69), f.at(MID + 3, f.world, wires=GOOD))),
     "wires-data-held": ("L2", lambda f: f.at(MID, f.world, wires=DATA_HELD)),
     "wires-held-again": ("", lambda f: (f.at(MID, f.world, wires=CLOCK_HELD), f.at(MID, f, held_again=True))),
     "wires-dead": ("L2", lambda f: f.during(f.world, start=reach(15000), wires=DEAD)),
