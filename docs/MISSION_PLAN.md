@@ -65,7 +65,7 @@ The link is "proved" only if the criteria below are met with logged data, not an
 |-----------|--------|--------------|
 | Position reports delivered via satellite | ≥ 10 Iridium messages received by the ground inbox during flight, including ≥ 1 above 25 km | Iridium delivery timestamps vs. payload GPS log (reconciled after recovery) |
 | End-to-end latency | Median delivery ≤ 5 minutes **[estimated basis: Iridium SBD delivery is typically tens of seconds to a few minutes [typical]]** | Message transmit timestamp (payload log) vs. inbox receipt timestamp |
-| Independence | Iridium path demonstrated working with the LoRa ground station deliberately off for a 15-minute window | Flight ops log + Iridium inbox |
+| Independence | Iridium path demonstrated working with the LoRa ground station deliberately off for a 15-minute window. The window is declared before launch and lies in the fall below 25 km. | Flight ops log + Iridium inbox |
 
 ### 3.3 Timestamp experiment (O3)
 
@@ -111,7 +111,7 @@ The link is "proved" only if the criteria below are met with logged data, not an
 - **Crew rule: a Flight Director plus at least one hands-on helper on site, for every flight. Two helpers are preferred.** No helper, no flight.
   - The Flight Director runs the checklist, calls go/no-go, runs the ground station and tracks. The Flight Director does no hands-on work.
   - The helpers move the helium, tie, fill and release the balloon, and recover the payload. They read the checklist back before the fill.
-  - With one helper, the surface wind limit is 5 mph with gusts under 8 mph. With two, it is 10 mph [estimated starting limits, tested at T10]. The balloon is tied to a ground anchor before gas flows and is never held by hand only.
+  - With one helper, the surface wind limit is 5 mph with gusts under 8 mph. With two, it is 10 mph, and gusts may not go over 10 mph either [estimated starting limits, tested at T10]. The balloon is tied to a ground anchor before gas flows and is never held by hand only.
   - Recovery off maintained roads needs two helpers. If only one is there, leave the payload and come back.
   - No chase during the flight. Everyone stays with the ground station until landing, then drives to the last reported position.
   - A contact at home holds the route and raises the alarm if a check-in is missed.
@@ -149,7 +149,8 @@ Key operating rules for unmanned free balloons (verify current text of §§101.3
 
 - **Payload weight limits:** no single payload package may exceed **6 lb**, and packages over 4 lb are subject to a weight-to-size (density) limit; total payload may not exceed **12 lb** **[measured — regulatory limits stated in 14 CFR 101.35(a)]**. The design gondola is 2,118 g ≈ 4.67 lb [estimated], under 6 lb and over the 4 lb trigger. The weight-to-size ratio is unconfirmed.
 - **No flight** over congested areas / open-air assemblies, within controlled airspace without required ATC authorisation/coordination, or in a manner creating a hazard to persons/property (§101.33 operating limitations).
-- **NOTAM / notice:** advance notice to the FAA (via the nearest Flight Service / ATC facility) is required with launch time, location, expected trajectory, altitude, and duration — file per §101.37 timelines (generally at least 24 hours before launch for balloons subject to the notice requirement) **[measured — 14 CFR 101.37]**. Confirm applicability and file regardless as best practice.
+- **NOTAM / notice:** advance notice to the FAA (via the nearest Flight Service / ATC facility) is required with launch time, location, expected trajectory, altitude, and duration — file 6 to 24 hours before launch, and correct the launch time if it moves by more than 30 minutes. Report the launch right after it, any cancellation, the position and the forecast one hour before the descent begins, and the end of the flight **[measured — text of 14 CFR 101.37 and 101.39, read 2026-12-27]**. Confirm applicability and file regardless as best practice.
+- **Weather and daylight:** no launch if clouds cover more than half of the sky or the horizontal visibility is under five miles (§101.33(b), (c)), and none that would still be below 60,000 ft after sunset, because the balloon carries no lights (§101.35(b)).
 - **Tracking & termination:** balloon must carry required position-reporting / be trackable per Part 101 and must have a reliable cut-down/termination capability; radar-reflective device requirements (§101.35) checked for our train configuration.
 - **Two independent tracking means** are carried regardless (§4.1 backup tracker) — regulatory compliance and recovery insurance in one.
 
