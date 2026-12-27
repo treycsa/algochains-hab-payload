@@ -185,9 +185,11 @@ class TestFlight(unittest.TestCase):
         self.assertEqual([len(data) for name, data in f.card.items() if data and name[0] == "B"], [45 * len(f.beacons)])
 
     def test_card_with_an_old_file_alone(self):
-        """Somebody has deleted the first set but for its motion file. So the first try fails, and the next one comes after a minute."""
-        f = self.fly("old-file-alone", card=(9.9, 21), pulses=(0, 10), motion=(50, 60))
-        self.assertEqual(sorted(name for name, data in f.card.items() if data), [f"{kind}00001.BIN" for kind in "BFMP"])
+        """Somebody has deleted the first set but for its motion file, or for the small file with the number of the program. So the first
+        try fails, and the next one comes after a minute. The old number is never beside the new data."""
+        for fault in "old-file-alone", "old-number-alone":
+            f = self.fly(fault, card=(9.9, 21), pulses=(0, 10), motion=(50, 60))
+            self.assertEqual(sorted(name for name, data in f.card.items() if data), [f"{kind}00001.BIN" for kind in "BFMP"])
 
     # The GPS receiver. Two rules of gps_read() have no case here: 0xFFFF is not a length, and a pass reads at most 512 bytes.
 
