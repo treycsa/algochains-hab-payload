@@ -1,14 +1,13 @@
 # Rockoon FPGA Satellite — Engineering Design + Blueprint Package
 
 **Project:** Balloon-launched (rockoon-concept) miniature FPGA satellite — Phase 1 HAB flight to 30–35 km, Phase 2 partner-led rockoon test
-**Companion documents (source of truth — this package uses ONLY their parts, prices, and limits):** MISSION_PLAN.md · PARTS_LIST.md ($2,131.68 verified total)
+**Companion documents (source of truth — this package uses ONLY their parts, prices, and limits):** MISSION_PLAN.md · PARTS_LIST.md ($2,491.38 priced total, purchases ZERO) · FLIGHT_BUDGET.md · POWER_HEATING_BUDGET.md · RADIO_LINK_BUDGET.md · LINK_BUDGET.md · DRIFT_STUDY.md
 **As-of:** Dec 26, 2026 (design v1 — paper design; **zero spend until Gate G0 funding clears**, per MISSION_PLAN §5)
 **Status:** DESIGN ONLY — nothing bought, nothing built, no outreach sent under this document.
 
-> **Labelling convention (used on every dimension and mass in this package):**
-> **[from-parts-list]** = the item, spec, or published characteristic is taken directly from PARTS_LIST.md / MISSION_PLAN.md · **[estimated]** = engineering estimate made for this design, basis stated · **[target]** = a design target we set and will verify in the MISSION_PLAN §8 test plan.
+> **Labelling convention:** every published number is **[measured]**, **[typical]**, or **[estimated]**. If it was not checked, the text says unknown. **[from-parts-list]** and **[target]** may still appear as source notes; they are not a substitute for those three labels. A design target is also marked TARGET or [estimated].
 >
-> **Regulatory frame (from MISSION_PLAN §6.1, 14 CFR Part 101 Subpart D):** no single payload package > **6 lb (2,722 g)**; packages over **4 lb (1,814 g)** trigger the weight-to-size (density) limit; total payload < **12 lb (5,443 g)**. This design holds the gondola package **under the 4 lb density trigger as well as the 6 lb hard limit** — see §2.
+> **Regulatory frame (from MISSION_PLAN §6.1, 14 CFR Part 101 Subpart D):** no single payload package > **6 lb (2,722 g)** [typical of the cited rule text; confirm current eCFR before flight]; packages over **4 lb (1,814 g)** trigger the weight-to-size (density) limit; total payload < **12 lb (5,443 g)**. The design gondola is **2,118 g ≈ 4.67 lb [estimated]**, over the 4 lb trigger and under the 6 lb hard limit — see §2. The weight-to-size ratio is unconfirmed.
 
 ---
 
@@ -23,7 +22,7 @@
 | Internal clear volume | 260 × 260 × 210 mm | [estimated — external minus 2 × 20 mm walls] |
 | Structure concept | Foam-core box, two horizontal internal decks (lower power deck, upper avionics deck), printed mounts/decks (§6) | [estimated — design choice] |
 | Suspension | 4-point bridle to a single top swivel, converging 150 mm above the lid | [estimated — standard HAB practice] |
-| Descent-rate design point | ≤ 5 m/s at landing under the Rocketman 3 ft chute | [target — MISSION_PLAN §6.5; chute rating from-parts-list: 1.7 lb @ 15 ft/s ≈ 4.6 m/s, 2.8 lb @ 20 ft/s ≈ 6.1 m/s — the full gondola is 4.08 lb, heavier than both points, so this chute is too small: see §8 item 6] |
+| Descent-rate design point | ≤ 5 m/s at landing under the Rocketman 6 ft chute, and only if the burst latex is cut away | [target — MISSION_PLAN §6.5; paper landing 4.2 m/s sea level / 4.5 m/s at 1,500 m with full bays, FLIGHT_BUDGET.md] |
 
 **Why a box, why foam:** foam is simultaneously structure, insulation (§1.4), and crash absorption (test T4 drop). It is also the cheapest printable-adjacent structure in the parts list — the printed parts (§6) are mounts and decks *inside* the foam shell, which is exactly the split the in-kind filament asks were written against.
 
@@ -76,22 +75,23 @@ North (N) = Iridium/GPS sky face side. South (S) = GoPro window face. All positi
 ```
                  .- - -.
               .-`       `-.
-             /  1200 g       \        BALLOON [from-parts-list]
+             /  1500 g       \        BALLOON [from-parts-list]
             |   latex balloon  |
              \               /
               `-._       _.-`
                   |  neck |
                   +---+---+
                       |  1.0 m braided cord [estimated]
-                  [ CUTDOWN ]         pyrotechnic-free nichrome/mechanical
-                      |               cut-down device (test T9)
+                  [ CUTDOWN A ]
+                  [ CUTDOWN B ]       two independent cut-downs (test T9);
+                      |               one must also fire after burst
                       |  0.5 m cord [estimated]
                    \  |  /
-                    \ | /             PARACHUTE — Rocketman 3 ft HAB
+                    \ | /             PARACHUTE — Rocketman 6 ft HAB
                      \|/              [from-parts-list] apex
                   .-""""""-.
-                 /  canopy  \         shroud lines ~0.9 m [estimated —
-                /            \        3 ft chute class]
+                 /  canopy  \         shroud lines ~1.8 m [estimated —
+                /            \        6 ft chute class]
                +----------------+
                       |  1.5 m 4-leg bridle [estimated]
                       +--- swivel ---+   (prevents line twist winding
@@ -103,23 +103,23 @@ North (N) = Iridium/GPS sky face side. South (S) = GoPro window face. All positi
                       LoRa whip points DOWN from base (§4)
 ```
 
-Total train length below the balloon neck: **≈ 3.9 m** [estimated — sum of the segments above]. Train order is balloon → cutdown → parachute → gondola, the standard HAB order carried from MISSION_PLAN §4.1. The cutdown sits *above* the parachute so a termination drops the balloon away and the payload descends under an already-deployed canopy path.
+Total train length below the balloon neck: **≈ 4.8 m** [estimated — sum of the segments above, with 6 ft shroud lines]. Train order is balloon → cut-downs → parachute → gondola. The cut-downs sit *above* the parachute so a termination, including the cut after burst, drops the balloon or its latex away and the payload descends under the canopy.
 
-### 1.4 Insulation & −60 °C thermal design
+### 1.4 Insulation and −80 °C thermal design
 
-Environment: payload exterior sees ≈ −50 to −60 °C [from-parts-list basis — MISSION_PLAN §3.3: standard atmosphere at 30 km ≈ −46 °C, HAB exteriors commonly −50 to −60 °C]. Design rules:
+Design cold case: payload exterior −80 °C [estimated design case]. Two SondeHub flights already cited in section 8 item 11 measured −77 and −76 °C [measured by others]. Standard-atmosphere temperature near 30 km is about −46 °C [typical]. The heating paper study is `POWER_HEATING_BUDGET.md`. That study does not close. Design rules:
 
 1. **The foam shell is the insulation.** 20 mm EPS/XPS walls [estimated thermal basis: this class of foam-box HAB gondola routinely holds internal temps 30–40 °C above ambient with modest internal heating — to be *proven*, not assumed, by test T2].
-2. **Batteries are the cold-critical item, so they get the heat.** Two HotHands warmers [from-parts-list — Consumables §6, 10-pair pack, up to 10 h] are taped directly to the battery sled on the lower deck. Energizer L91 lithium AA cells are rated −40 °F to 140 °F [from-parts-list published rating] and are the HAB-standard cold cell — the warmers protect *capacity*, the cell chemistry protects *function*.
+2. **Batteries are the cold-critical item, so they get the heat.** Two pairs of HotHands warmers [estimated flight set; parts-list pack is 10 pairs, up to 10 h] sit by the battery sled, kept apart from the boards. Energizer L91 cells are rated −40 °C to 60 °C [typical, L91 datasheet]. Warmer heat output is unknown. Test T2 has to show whether the sled stays inside that rating.
 3. **Electronics self-heat serves only the deck that generates it.** iCEBreaker + regulators + OpenLog dissipate ≈ 0.5 W average (§3) inside a sealed foam box — a real contribution to the avionics deck's own temperature. It does **not** protect the batteries: the battery deck sits *below* the avionics deck, heat rises away from it, and at ~1 kPa stratospheric pressure there is almost no air to convect with anyway. That is why the warmers (rule 2), not waste heat, carry the battery thermal load, and why each deck is treated as thermally near-independent (foam pads are insulators, so conduction between decks is minimal). Test T2 therefore measures both decks separately.
 4. **GoPro is inside the core.** Its internal battery is the most cold-fragile cell on board (consumer Li-ion); inside the insulated box, lens through the window, is its only survivable position. A warmer pocket is reserved beside the camera mount [estimated].
 5. **No component is mounted on an external wall** except antennas and the camera lens — everything else lives in the core.
-6. **Pass criterion (already set):** T2 cold test — continuous telemetry + timestamp logging for ≥ 2 h at the coldest achievable point toward −60 °C, battery voltage in spec, zero resets [target — MISSION_PLAN §8 T2]. This blueprint is not trusted until T2 passes.
+6. **Pass criterion (already set):** T2 cold test runs at −78 °C [estimated, dry ice], the design cold case. Continuous telemetry and timestamp logging, battery voltage in spec, zero resets. This blueprint is not trusted until T2 is measured. Interior temperature in flight is unknown until then.
 
 ### 1.5 Venting
 
 - One **6 mm vent hole** [estimated] in the east wall at avionics-deck height, baffled with an internal foam labyrinth: the box must equalise pressure on ascent (trapped sea-level air at 1 kPa ambient will otherwise stress seams and pop tape) — but a straight hole is a cold-air jet, hence the labyrinth.
-- The BME280 vent slot (§1.2) doubles as the pressure-sampling port; the sensor must see ambient pressure or the altitude dataset is fiction.
+- The BME280 may sample box or vent air for pressure only down to 300 hPa, about 9 km. It cannot measure pressure at balloon altitude. Flight altitude comes from GPS and is labelled GPS altitude.
 - No other penetrations except: lid antenna windows (§4, sealed with clear tape/film — RF-transparent, air-resistant), the GoPro window (camera body seals it), and the base antenna bulkhead (sealed with tape after torque check).
 
 ---
@@ -146,9 +146,9 @@ All masses **[estimated]** unless marked — hobby-component masses vary by brea
 | 12 | Apple AirTag (last-100-m recovery aid) | 11 | [estimated — published AirTag mass class] |
 | 13 | Batteries: 8× AA L91 in sled (4S2P, §3) + holder | 135 | [estimated — L91 ≈ 15 g/cell × 8 = 120 g + 15 g sled] |
 | 14 | Regulators, fuse/watchdog board, wiring, connectors | 60 | [estimated — §3 wiring list] |
-| 15 | HotHands warmers ×2 pairs (flight set) | 45 | [estimated] |
+| 15 | HotHands warmers ×2 pairs (flight set) | 119 | [measured by others] 29.7 g each in the student report in section 8 item 8; four warmers |
 | 16 | Rigging on gondola: bridle legs, swivel, carabiners | 60 | [estimated — parts-list basket items] |
-| | **Core subtotal** | **952** | |
+| | **Core subtotal** | **1,026** | uncorrected rows still [estimated]; warmers 119 g [measured by others]. Design gondola adds the remaining flight-budget corrections; see §2.3 |
 
 ### 2.2 Payload bays (the 900 g)
 
@@ -168,14 +168,15 @@ Placement follows the internal slot spec (2 × 250 g + 4 × 100 g = **900 g**):
 
 | Package / total | Mass | Limit | Verdict |
 |---|---:|---|---|
-| **Gondola package** (core 952 g + slots 900 g) | **1,852 g ≈ 4.08 lb** | ≤ 6 lb (2,722 g) hard limit [from-parts-list basis — MISSION_PLAN §6.1] | ✅ Under, 870 g margin |
-| Gondola vs 4 lb density trigger | 1,852 g vs 1,814 g trigger | Packages **over** 4 lb face the weight/size ratio test | ⚠️ 38 g over the trigger — see note |
-| Parachute + cutdown + train rigging (separate package) | 175 g [estimated: chute ≈ 115 g class + cutdown ≈ 35 g + cord/swivels ≈ 25 g] | ≤ 6 lb per package | ✅ |
-| **Total flight-train payload** | **≈ 2,027 g ≈ 4.47 lb** | < 12 lb (5,443 g) total [MISSION_PLAN §6.1] | ✅ Under by ≈ 3.4 kg |
+| **Gondola package, this table** (core 1,026 g + slots 900 g) | **1,926 g ≈ 4.25 lb** [estimated] | ≤ 6 lb (2,722 g) hard limit | Under 6 lb, over 4 lb |
+| **Gondola package, design** (adds printed parts and the electronics bag) | **2,118 g ≈ 4.67 lb** [estimated] | ≤ 6 lb | Under 6 lb, over 4 lb. See FLIGHT_BUDGET.md section 2 |
+| Gondola vs 4 lb density trigger | 2,118 g vs 1,814 g trigger | Packages **over** 4 lb face the weight-to-size ratio test | Over the trigger. Ratio 0.64 against a limit of 3 is [estimated] and unconfirmed |
+| Parachute + two cut-downs + train rigging | 265 g [estimated: 6 ft chute 170 g typical + two cut-downs 70 g estimated + cord/swivels 25 g] | ≤ 6 lb per package | Masses unweighed. Cut-down mass of a chosen part is unknown |
+| **Total flight-train payload** | **≈ 2,383 g ≈ 5.25 lb** [estimated] | < 12 lb (5,443 g) total | Unweighed |
 
-> **Density-trigger note (a real design finding, not a footnote):** at full slot load the gondola lands 38 g *over* the 4 lb line above which Part 101 applies its weight-to-surface-area ratio. Two honest outs, both pre-decided: **(a)** the gondola's smallest face is 300 × 250 mm = 750 cm² — a large, low-density foam box is precisely the profile the ratio test exists to pass (soft, low sectional density), and the Flight Director confirms the ratio calculation at Gate G1; or **(b)** trim 50 g — the shell estimate carries the most uncertainty, and dropping to 6 flight cells (§3 shows the energy margin allows it) saves ≈ 30 g. The design does **not** silently assume (a): Gate G1 requires the density check written down either way. If bays fly partially empty (the base case is 4 of 6 loaded), the gondola is under 4 lb outright.
+> **Density-trigger note:** the design gondola is over 4 lb, so the weight-to-size check applies. The paper ratio uses 74.7 oz and a 300 × 250 mm face and comes to 0.64 against a limit of 3 [estimated]. That is not a closed pass. The rule citation, the smallest face, the boom plate, and the 50 lb cord still need confirmation. Empty or partly filled bays can put the gondola under 4 lb; those masses are also unweighed.
 
-**Mass verdict: total train ≈ 2.03 kg against a 5.44 kg regulatory ceiling — the binding constraint on this design was never Part 101's total, it is the 1.8 kg gondola design target [from MISSION_PLAN §4.1] plus slots, and we hold it with the density-trigger item openly flagged for G1.**
+**Mass verdict: design train ≈ 2.38 kg against a 5.44 kg regulatory ceiling. The gondola is over the 4 lb density trigger and under the 6 lb package limit. The binding flight constraints are lift, landing with latex cut away, and neck lift, all still unweighed. See FLIGHT_BUDGET.md.**
 
 ---
 
@@ -186,7 +187,7 @@ Placement follows the internal slot spec (2 × 250 g + 4 × 100 g = **900 g**):
 ```
   BATTERY SLED — 8x Energizer L91 AA, 4S2P          [from-parts-list cells]
   6.0 V nominal (4x 1.5 V series) x 2 parallel strings
-  ~6,000 mAh / ~36 Wh nameplate [estimated — L91 ~3,000 mAh/cell class]
+  about 3.5 Ah per cell at 21 °C [typical, L91GL1222]; 8 cells give 42.0 Wh nameplate [typical]. Cold delivered capacity unknown
         |
         +-- [FUSE 2 A] -- [REVERSE-POLARITY DIODE] -- MAIN SWITCH (pre-arm, taped)
         |
@@ -226,15 +227,16 @@ Currents **[estimated]** from component class/datasheet-typical behaviour unless
 
 | Quantity | Value | Label |
 |---|---:|---|
-| Nameplate energy (8× L91, 4S2P) | ≈ 36 Wh | [estimated] |
-| Usable after cold derate + regulator losses (assume 55% delivered) | ≈ 20 Wh | [estimated — deliberately harsh; L91 is the cold-rated cell and the sled is warmer-protected, §1.4] |
-| Core mission energy (0.51 W × 6 h) | ≈ 3.1 Wh | [estimated from §3.2] |
-| Customer-bay allowance (capped by rule below) | ≤ 3 Wh reserved | [target] |
-| **Margin** | **≈ 20 Wh usable vs ≈ 6.1 Wh worst-case draw — > 3× margin, ≥ 50% margin requirement [MISSION_PLAN §4.1 TARGET] exceeded** | ✅ **PASS** |
+| Nameplate energy (8× L91, 4S2P) | 42.0 Wh | [typical] 8 × 3.5 Ah × 1.5 V at 21 °C |
+| Usable after a 55% derate | 23.1 Wh | [estimated] POWER_HEATING_BUDGET.md |
+| Core mission energy (0.52 W × 6 h) | 3.12 Wh | [estimated] |
+| Customer-bay allowance | ≤ 3 Wh reserved | [estimated] |
+| Cold delivered capacity of this pack | unknown | not measured |
+| **Margin** | Room-temperature nameplate is several times the core energy. Cold capacity is unknown. The 5 V rail is still open | **not a pass** |
 
 **Experiment-bay power rule:** each bay is specified "5 V, ≤ 500 mA." Two bays at cap *continuously* would draw 5 W and eat the reserve — so the integration check includes a **duty/energy agreement**: each bay gets a 1.5 Wh flight energy budget, enforced by its polyfuse + the supervisor's per-bay energy counter, with graceful cutoff logged, never silent. This is the honest version of the 500 mA headline: 500 mA *peak*, 1.5 Wh *total*.
 
-**Peak-current check:** worst-case coincident peak ≈ 0.75 A at the bus vs 2 A fuse and L91 strings that deliver multi-amp pulses cold — ✅. The Iridium burst is the design driver; the 5 V buck is specified at 1.5 A (3× headroom) because a brown-out during an SBD transmit is the classic way HAB Iridium installs fail.
+**Peak-current check:** worst-case coincident peak ≈ 0.75 A at the bus [estimated] against a 2 A fuse. Cold pulse capability of this sled is unknown until a cold load test. The Iridium burst is the design driver. The 5 V buck remains open; see section 8 item 9.
 
 ### 3.4 Wiring list (flight harness)
 
@@ -438,13 +440,14 @@ Photoreal style block applies to all five: *shot on a full-frame camera, natural
 3. **Experiment-bay energy agreement** wording (§3.3) must match the published bay terms before the first bay is flown.
 4. **All [estimated] masses and currents** are replaced with [measured] values at B6/B7 and this package is re-issued as v2 before flight.
 5. **Pressure sensor range** — Bosch specifies the BME280 for 300–1100 hPa and −40 to 85 °C. 300 hPa is only about 9 km up, so it cannot give valid pressure at 30–35 km, and outside air can be colder than its limit. Altitude must come from GPS. Choose a low-pressure sensor and a colder-rated outside temperature probe before ordering, or drop those two measurements above 9 km. Until then, pressure above 9 km is derived from GPS altitude and labelled derived.
-6. **The parachute is too small** — scaling the maker's ratings (speed goes with the square root of weight), the 3 ft chute lands the full 4.08 lb gondola at about 7 m/s, against the 5 m/s limit. Even with empty bays it is just over 5 m/s. The maker rates its 5 ft chute for 4.7 lb at 15 ft/s (4.6 m/s), at $60.50 against $45.50 ([source](https://the-rocketman.com/recovery-html/), read 2026-12-26). With the masses corrected, the 5 ft chute is over the limit on a high site, so [FLIGHT_BUDGET.md](FLIGHT_BUDGET.md) proposes the 6 ft one. **Decided 2026-12-27:** use the 6 ft parachute. The cutdown must also release the burst balloon, or the landing is still too fast (5.7 m/s). That goes on the flight checklist.
-7. **The helium volume is too small for a full payload** — 98 cu ft lifts about 2.93 kg at sea level and 15 °C. Balloon (1.20 kg) plus the full train (2.03 kg) weigh 3.23 kg, so it would not leave the ground. With empty bays the total is 2.33 kg and 0.6 kg of lift is left. A full load needs more gas per flight, and then one 219 cu ft tank may not cover two flights. [FLIGHT_BUDGET.md](FLIGHT_BUDGET.md) works out lift, climb rate and burst altitude together. It proposes a 1500 g balloon and one tank per flight. **Decided 2026-12-27:** a 1500 g balloon, about 178 cu ft for a full payload, and one 219 cu ft tank per flight. The second tank waits until the first flight has worked. Nothing is bought before funding arrives.
+6. **Parachute, paper-resized** — the 3 ft chute landed too fast. The parts list now carries the 6 ft chute. Paper landing with full bays is 4.5 m/s at 1,500 m **if the latex is cut away**. If 1.5 kg of latex stays attached, landing is 5.7 m/s at 1,500 m, over the limit. T5 still has to measure the real descent rate. **Decided 2026-12-27:** use the 6 ft parachute. The cutdown must also release the burst balloon, or the landing is still too fast (5.7 m/s). That goes on the flight checklist.
+7. **Helium and balloon, paper-resized** — the 1200 g balloon and 98 cu ft fill did not lift the full payload. The parts list now carries a 1500 g balloon and one 219 cu ft tank per flight. Full-bay paper fill is 180 cu ft and neck lift 3.76 kg. Fill loss and the scale reading at filling are unknown. Cutdown hardware is not chosen. Two independent cut-downs are required, and at least one must fire after burst. **Decided 2026-12-27:** a 1500 g balloon and one 219 cu ft tank per flight. The earlier note of about 178 cu ft was the one-cutdown paper fill; the reviewed paper fill with two cut-downs is 180 cu ft. The second tank waits until the first flight has worked. Nothing is bought before funding arrives.
 8. **Hand warmers fade at altitude, but they have worked on a real flight** — they need oxygen, and at 30 km there is only about 1% of the sea-level amount. In a [2023 student test](https://www.colorado.edu/center/spacegrant/sites/default/files/attached-files/B3_RRCC_BringingTheHeatTo100%2C000Feet.pdf), a warmer cooled 16 °C in 30 minutes in a vacuum chamber. On their flight to about 26 km, two warmers and foam walls still kept the inside at −19 °C or above while it was −40 °C outside, and the electronics kept running. Their warmers also gave off water that shorted the electronics on the ground, so ours must be kept apart from the boards, with the boards in a bag with a drying agent. Test T2 still has to prove our own box. **Decided 2026-12-27:** hand warmers come first and electric heating is the backup, to be settled by the power and heating budget. The −80 °C case applies to exposed parts and to the design of the box. Parts inside must stay within their own ratings.
 9. **The 5 V supply is tight** — a step-down converter needs an input above 5 V. By the [cell's datasheet](https://batteryguy.com/media/files/technical-docs/tech-spec-sheets/l91-spec.pdf), one cell holds 1.4 to 1.5 V for most of its life at 50 mA, close to our average load, and about 1.2 to 1.35 V at 1 A. Four in series then give 5.6 to 6.0 V on average and less in a transmit burst, before the protection diode takes its share. The datasheet has no discharge data below 0 °C. Use a converter that can also step up, or more cells in series.
 10. **The logger board runs out of pins** — the OpenLog Artemis brings out one serial port plus pins 11 and 32. The FPGA packets use the serial port's receive pin, and the FPGA power switch uses pin 32. That leaves pins 11 and 12 for the LoRa radio, and nothing for the Iridium modem, which needs a serial port of its own. The harness in §3.4 has no data wire for the modem at all. **Decided 2026-12-27:** keep the logger board and add an I2C-to-serial adapter (SC16IS750 type). The harness table still needs the modem's data wires.
-11. **It can be far colder than this design assumes** — two weather balloons over northern Germany on 26 December 2026 flew to 33 and 31 km ([SondeHub](https://sondehub.org) flights Y3333425 and Y3342446). They measured −77 and −76 °C at worst, and 69 and 107 minutes below −60 °C. This design assumes −50 to −60 °C. The BME280 stops at −40 °C, so it gave an outside temperature in only 24% and 36% of the beacons. The student flight in item 8 only met −40 °C. **Decided 2026-12-27:** test T2 runs at −78 °C (dry ice), and the design cold case is −80 °C outside. Outside temperature moves to a probe rated to about −85 °C, not chosen yet. The BME280 stays inside for box temperature, and for pressure up to about 9 km.
-12. **Winter winds can carry it out of reach** — the same two balloons came down 221 and 411 km from where their records start. The second one fell very slowly, which made it worse. Both are far beyond the 100 km radio target in the mission plan. **Decided 2026-12-27:** Gate G1 calls the flight off if the predicted drift (90th percentile wind) is over 400 km, or if there is no recovery plan for the predicted landing area. The radio link at that range is worked out in [LINK_BUDGET.md](LINK_BUDGET.md): good on paper at 200 km, unproven at 400 km, and lost once the payload is below about 9 km at 400 km.
+11. **It can be far colder than this design assumes** — two weather balloons over northern Germany on 26 December 2026 flew to 33 and 31 km ([SondeHub](https://sondehub.org) flights Y3333425 and Y3342446). They measured −77 and −76 °C at worst, and 69 and 107 minutes below −60 °C. Earlier text in this package assumed −50 to −60 °C. The design cold case is now −80 °C outside [estimated design case]. The BME280 stops at −40 °C, so it gave an outside temperature in only 24% and 36% of the beacons. The student flight in item 8 only met −40 °C. **Decided 2026-12-27:** test T2 runs at −78 °C (dry ice), and the design cold case is −80 °C outside. Outside temperature moves to a probe rated to about −85 °C, not chosen yet. The BME280 stays inside for box temperature, and for pressure up to about 9 km.
+12. **Winter winds can carry it out of reach** — the same two balloons came down 221 and 411 km from where their records start. The second one fell very slowly, which made it worse. Both are far beyond the 100 km radio target in the mission plan. **Decided 2026-12-27:** Gate G1 calls the flight off if the predicted drift (90th percentile wind) is over 400 km, or if there is no recovery plan for the predicted landing area. The radio link at that range is worked out in [LINK_BUDGET.md](LINK_BUDGET.md): good on paper at 200 km, unproven at 400 km, and lost once the payload is below about 9 km at 400 km. [RADIO_LINK_BUDGET.md](RADIO_LINK_BUDGET.md) points at that study and does not keep the older +20 dBm / 125 kHz margin. No packet has been transmitted. The wind simulation is in [DRIFT_STUDY.md](DRIFT_STUDY.md).
 13. **The radio cannot use +20 dBm at this beacon rate** — section 3.2 assumes +20 dBm for about 5% of the time. The radio chip allows that power for only 1% of the time, so the limit is +17 dBm. [LINK_BUDGET.md](LINK_BUDGET.md) also proposes the radio settings (SF12, 500 kHz) and a sliding antenna mast, because a fixed 3 m mast can sit in a dead spot at 400 km.
+14. **Heating does not close on paper** — holding the batteries at −40 °C against −80 °C outside is a 33.6 W conduction estimate through 20 mm of foam. Warmer output is unknown. See [POWER_HEATING_BUDGET.md](POWER_HEATING_BUDGET.md). T2 is the check.
 
-*End of design v1. Companion documents: MISSION_PLAN.md (phases, gates, tests) · PARTS_LIST.md (priced parts, $2,131.68).*
+*End of design v1, with the 2026-12-26 paper flight revision. Companion documents: MISSION_PLAN.md · PARTS_LIST.md (priced parts, $2,491.38, purchases ZERO).*

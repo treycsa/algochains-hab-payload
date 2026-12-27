@@ -1,0 +1,26 @@
+# iCEBreaker flight-board note
+
+Paper note, 2026-12-26. The flight board in the plan stays the iCEBreaker (Lattice iCE40UP5K). No board has been bought. This note records the port that is already in the repo. It is not a purchase request.
+
+## What already exists
+
+| Item | State |
+|---|---|
+| Flight top | `firmware/boards/icebreaker/top.v` |
+| Pins | `firmware/boards/icebreaker/icebreaker.pcf`: CLK 35 at 12 MHz, TX 9, LED 37, PPS 4 on PMOD1A |
+| Core | same `timestamp_core` as the ground twin, 104 clocks per UART bit, 18,000,000 tick timeout |
+| Ground twin | Nexys A7-100T, `firmware/boards/nexys/top.v`. It never flies. The Nexys design has not been synthesised |
+| Build | `firmware/boards/icebreaker/build.sh`. README reports 697 of 5,280 logic cells and 27 to 28 MHz over three seeds. That build has not been repeated for this note |
+
+The mission plan asked for a port of the timestamp logic onto a small flight FPGA. That port is the iCEBreaker top above. The Tang Nano 9K on the parts list is a bench spare only.
+
+## What this note does not claim
+
+- The bitstream has not been run on a real iCEBreaker in this project.
+- PPS has not been taken from a real MAX-M10S into that board.
+- The logger pin map still has the open modem-adapter item in DESIGN_BLUEPRINTS section 8 item 10.
+- Power for the iCEBreaker is the 0.20 W [estimated] row in `POWER_HEATING_BUDGET.md`. It has not been measured.
+
+## Keep
+
+Do not change the flight board in this paper fix. Do not start a purchase.

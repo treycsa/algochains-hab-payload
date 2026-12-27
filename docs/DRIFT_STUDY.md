@@ -11,8 +11,8 @@ The question is whether the no-launch limit in Gate G1 should stay at 400 km for
 
 ## Results
 
-"Normal" bursts at 32 km and lands at 4.4 m/s, about 2.6 hours in all. "High and slow" bursts at 33.5 km and lands at 3.5 m/s, about 2.9 hours.
-Distances are straight lines from launch to landing, in km.
+"Normal" is the reviewed two-cut-down design: burst at 32 km and land at 4.5 m/s at 1,500 m [estimated], about 2.6 hours in all. "High and slow" bursts at 33.5 km and lands at 3.5 m/s, about 2.9 hours.
+Distances are straight lines from launch to landing, in km. The published table below is the earlier run at 4.4 m/s, which matched the one-cut-down full-bay row. The launch list is not in this public repository, and the wind cache is not here, so the distances were not recomputed at 4.5 m/s. A faster landing shortens the fall by about 1 minute, so those distances are not restated as a 4.5 m/s result.
 
 | Area | Months | Flights | Normal: median | Normal: 90th percentile | Normal: longest | Normal: over 200 km | High and slow: 90th percentile | High and slow: longest | High and slow: over 200 km |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|

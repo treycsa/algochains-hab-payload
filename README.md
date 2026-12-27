@@ -5,17 +5,17 @@ Payload and ground station code for an FPGA balloon flight to about 100,000 ft. 
 - Flight board: iCEBreaker (Lattice iCE40UP5K)
 - Ground twin: Digilent Nexys A7-100T. It never flies.
 
-**Status, December 2026:** design and simulation only. Nothing has been bought, built or flown.
+**Status, December 2026:** design and simulation only. Nothing has been bought, built or flown. Spend stays at zero until the funding gate.
 
 ## What is here
 
 | Folder | Contents |
 |---|---|
-| `docs/` | Mission plan, design blueprints and priced parts list |
+| `docs/` | Mission plan, design blueprints, priced parts list, flight budget, power and heating paper study, radio paper study, link budget, wind drift study, iCEBreaker port note |
 | `firmware/timestamp/` | Timestamp and packet core, with its simulation |
-| `firmware/boards/` | Top level and pins for each board |
+| `firmware/boards/` | Top level and pins for each board. The flight board is the iCEBreaker |
 | `firmware/supervisor/` | Flight supervisor logic and radio beacon in C, for the logger board |
-| `analysis/` | Mass, lift, climb, burst and landing budget, radio link budget, and a wind drift study, with their tests |
+| `analysis/` | Mass, lift, climb, burst and landing budget, power and radio paper arithmetic, radio link budget, and a wind drift study, with their tests |
 | `ground/` | Packet and beacon decoders, serial recorder, statistics, dashboard |
 
 Both boards run the same core with the same parameters at a nominal 12 MHz. Their tick counts will still differ, because each has its own crystal and start time. Compare clock error in parts per million, not raw packets.
@@ -29,6 +29,8 @@ cd ground
 python dashboard.py --demo      # made-up data, marked as simulated
 python -m unittest test_ground
 ```
+
+From `analysis/`, `python -m unittest test_flight_budget test_power_budget test_radio_budget test_link_budget test_drift_study` checks the paper budgets and studies.
 
 - `firmware/boards/icebreaker/build.sh` builds the flight board's bitstream. It needs yosys, nextpnr-ice40 and icestorm.
 - `firmware/timestamp/sim/run_sim.ps1` runs the simulations. It needs Windows and AMD Vivado.
@@ -46,7 +48,8 @@ python -m unittest test_ground
 - **Satellite messages:** `firmware/supervisor/satellite.c` sends beacons through a RockBLOCK 9603, waits after failures and stops after 150 paid messages (a restart starts the count again). Tested only against a simulated modem written from the maker's documents.
 - **Logger board program:** compiles for the OpenLog Artemis and uses 14% of its storage. It reads the GPS and BME280, saves beacons and FPGA packets to the card, and restarts itself or the FPGA if either hangs. It has not run on a board.
 - **Serial recorder:** tested on macOS with a pseudo-terminal, not with a real port. The Windows path is untested.
-- **Flight budget:** the climb and burst model was compared with 23 past flights by other groups. See `docs/FLIGHT_BUDGET.md`.
+- **Flight budget:** the climb and burst model was compared with 23 past flights by other groups. The paper design is a 1500 g balloon, a 6 ft parachute and one helium tank per flight. See `docs/FLIGHT_BUDGET.md`.
+- **Altitude:** GPS is the primary altitude. The BME280 cannot measure pressure at balloon altitude.
 - **Radio link budget:** calculated out to 400 km. The loss over distance was compared with a 2019 flight by another team. The chance of each beacon arriving is not confirmed by any flight. See `docs/LINK_BUDGET.md`.
 - **Wind drift:** 1,440 simulated flights in past winds, not compared with real ones. See `docs/DRIFT_STUDY.md`.
 
@@ -56,4 +59,4 @@ python -m unittest test_ground
 - No test has used a real board, GPS receiver or radio.
 - The satellite messages are left out of the logger board program unless it is built with `--satellite`. The serial adapter it needs has not been chosen. There is no LoRa code. The motion sensor, board temperature and battery voltage are not read either.
 - The ground radio receiver program is not written.
-- The design has known problems: pressure sensor range, parachute size, helium volume, battery heating, the 5 V supply, too few pins on the logger board, colder air than assumed and long drift in winter. See section 8 of the design blueprints.
+- The design still has open problems: BME280 pressure range, cutdown hardware not chosen, burst latex mass unknown, battery heating that does not close on paper, the 5 V supply, too few pins on the logger board, colder air than assumed, long drift in winter, and a 400 km radio link that is unproven. See section 8 of the design blueprints, `docs/POWER_HEATING_BUDGET.md`, `docs/LINK_BUDGET.md` and `docs/DRIFT_STUDY.md`. `docs/RADIO_LINK_BUDGET.md` points at the current link budget.
