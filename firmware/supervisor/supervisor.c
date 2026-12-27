@@ -140,8 +140,9 @@ int supervisor_poll(supervisor_t *s, uint32_t now, uint8_t out[BEACON_SIZE]) {
     }
     // Signed: an answer can carry a slightly later time than the pass that polls.
     int all = (int32_t)(now - s->wires_watch) >= (int32_t)WIRES_SILENT_MS;
-    // A receiver that hangs needs its power cut too. One without a fix still reports.
-    int gps = now - s->gps_watch >= WIRES_SILENT_MS && s->gps_tries < GPS_TRIES;
+    // A receiver that hangs needs its power cut too. One without a fix still reports. A satellite
+    // message that is cut off by this can be sent, and paid, twice.
+    int gps = (int32_t)(now - s->gps_watch) >= (int32_t)WIRES_SILENT_MS && s->gps_tries < GPS_TRIES;
     if (all || gps) {
         s->wires_watch = s->gps_watch = now;
         if (!all) s->gps_tries++;

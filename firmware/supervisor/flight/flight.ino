@@ -253,7 +253,7 @@ void loop() {
     float volts = analogRead(PIN_BATTERY) * BATTERY_VOLTS;
     if (volts > 2) supervisor_battery(&sup, volts, now); // less means that the wire is off
     if (!wires_off) wires_read(now);
-    wdt.restart();                             // slow wires can take 9 s in one pass
+    wdt.restart();                             // slow wires take 7 s in one pass, and a missing card 4 s more
   }
 
   uint8_t record[MOTION_SIZE];

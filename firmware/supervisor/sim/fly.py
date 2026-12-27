@@ -542,8 +542,7 @@ FAULTS = {
     "card-full": ("", lambda f: f.at(0, f.world, room=0)),
     "card-slow": ("", lambda f: f.at(0, f.world, busy=250_000)),
     "card-pauses": ("", lambda f: f.at(MID, f.world, pause=400_000)),
-    "300-old-files": ("", old_files(300)),
-    "500-old-files": ("", old_files(500)),
+    "5000-old-files": ("", old_files(5000)),
     "gps-hangs": ("", lambda f: f.at(MID, f.gps, silent=True)),
     "gps-dies": ("", lambda f: f.at(MID, f.gps, there=False)),
     "gps-unplugged": ("", lambda f: (f.during(f.gps, there=False), f.at(MID + 600, f.gps.power_on))),
@@ -616,7 +615,7 @@ def main():
     for name, value in f.lost.items():
         print(f"{value:10} {WHAT[name]}")
     print(f"{len(f.fpga_cuts):10} times the FPGA switched off, {len(f.wire_cuts)} times the Qwiic wires")
-    print(f"{f.world.longest / 1000:10} ms the longest pass of loop(), {f.world.waiting} serial bytes waiting at most, "
+    print(f"{f.world.longest / 1000:10} ms at most without feeding the watchdog, {f.world.waiting} serial bytes waiting at most, "
           f"{f.world.lost} dropped")
     if a.card:
         a.card.mkdir(parents=True, exist_ok=True)

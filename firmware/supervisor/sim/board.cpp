@@ -52,7 +52,7 @@ struct World {
     uint32_t busy, pause, room, files;  // of the card: us of work after a write, us more after the next one, free clusters
     int32_t battery;                    // of 16384
     float board;                        // C
-    uint32_t longest, waiting, lost;    // the longest pass of loop() in us, the most serial bytes waiting, those dropped
+    uint32_t longest, waiting, lost;    // the longest time that nobody fed the watchdog, the most serial bytes waiting, those dropped
     uint8_t data[256];                  // sent or received
     void (*tick)();
     int (*transfer)(int address, int sent, int wanted);     // 1 if the part answers
@@ -80,7 +80,7 @@ struct Ring {
 static Ring serial;
 static bool warned, cleared;
 static uint32_t warning = 4000000, bite = 8000000;
-static uint64_t began;                  // this pass of loop()
+static uint64_t fed;                    // when the watchdog was last fed. 0: it does not run yet
 
 static uint64_t least(uint64_t a, uint64_t b) { return a < b ? a : b; }
 
@@ -109,8 +109,9 @@ static void pass(uint64_t us) {
     }
 }
 
-static void passed() {
-    if (began && w->now - began > w->longest) w->longest = (uint32_t)(w->now - began);
+static void feed() {
+    if (fed && w->now - fed > w->longest) w->longest = (uint32_t)(w->now - fed);
+    fed = w->now;
 }
 
 // Runs the program from its start, `off` us from now, until fly.py or the watchdog ends it. Returns how often it had run with
@@ -120,16 +121,14 @@ extern "C" __attribute__((visibility("default"))) int fly(World *world, uint32_t
     w = world;
     w->dog = NEVER;
     if (setjmp(out)) {
-        passed();
+        feed();
         return before++;
     }
     pass(off + 200000);
     w->boot = w->now;
     setup();
     for (;;) {
-        began = w->now;
         loop();
-        passed();
         pass(1000);
     }
 }
@@ -151,6 +150,7 @@ void Apollo3WDT::restart() {
     if (w->dog == NEVER) return;        // it only sets a running one back
     w->dog = w->now + warning;
     warned = false;
+    feed();
 }
 
 HardwareSerial Serial, Serial1;

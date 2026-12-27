@@ -51,7 +51,7 @@ class TestFlight(unittest.TestCase):
         self.assertEqual(self.late(f), [])
         self.assertEqual([b.counter for _, b in f.beacons], list(range(len(f.beacons))))
         self.assertEqual((f.fpga_cuts, f.wire_cuts, f.world.lost), ({}, {}, 0))
-        self.assertLess(f.world.longest, 250_000)                                # us in one pass: the watchdog waits for 8 s
+        self.assertLess(f.world.longest, 500_000)                                # us without feeding the watchdog, which waits for 8 s
         self.assertLess(f.world.dog, fly.NEVER)                                  # and it does run
         self.assertLess(f.world.waiting, 64)                                     # bytes: the serial buffer holds 256
         self.assertEqual(sorted(f.card), ["B00000.BIN", "F00000.BIN", "M00000.BIN"])
@@ -112,8 +112,7 @@ class TestFlight(unittest.TestCase):
         self.assertLess(max(b - a for a, b in zip(placed, placed[1:])), 330)
 
     def test_restart_every_45_seconds(self):
-        """L4. Each start counts its messages from 0 again, so the limit of 150 does not hold for a flight like this. That is
-        accepted: they may be all that is left of it."""
+        """L4. Each start counts its messages from 0 again, so the limit of 150 does not hold for a flight like this."""
         n = len(fly.fly("restart-every-45-seconds").messages)
         self.assertTrue(250 < n < 310, n)
 
@@ -164,13 +163,10 @@ class TestFlight(unittest.TestCase):
         f = self.fly("card-pauses", pulses=(0, 1), motion=(0, 1), card=(9.9, 21))
         self.assertEqual(len(f.card), 6)
 
-    def test_card_with_300_old_files(self):
-        """300 sets of files from earlier starts. The search for a free name takes some 10 s, and the watchdog is fed on the way."""
-        self.fly("300-old-files", motion=(0, 15))
-
-    def test_card_with_500_old_files(self):
-        """500 sets: the program still has to start, even if the search takes half a minute."""
-        self.fly("500-old-files", pulses=(0, 20), motion=(0, 40))
+    def test_card_with_5000_old_files(self):
+        """5000 sets of files from earlier starts, more than there will ever be. The search for a free name takes longer than the watchdog
+        waits, so it is fed on the way."""
+        self.fly("5000-old-files", pulses=(0, 30), motion=(0, 30))
 
     # The GPS receiver. Two rules of gps_read() have no case here: 0xFFFF is not a length, and a pass reads at most 512 bytes.
 
@@ -229,6 +225,15 @@ class TestFlight(unittest.TestCase):
         for satellite in (False, True):
             self.cut(self.fly("wires-data-held", satellite, **self.WIRES, message=(300, 760)), 1)
 
+    def test_wires_held_low_data_without_gps(self):
+        """The same, but the GPS receiver died long ago, so that its ten cuts are used up. The other parts still get theirs."""
+        f = fly.Flight(False)
+        f.at(0, f.gps, there=False)
+        fly.FAULTS["wires-data-held"][1](f)
+        f.run()
+        self.assertEqual(len(f.wire_cuts), 11)
+        self.assertTrue(40 <= f.lost["outside"] <= 90, f.lost)
+
     def test_wires_held_again(self):
         """It does so again at once, for the rest of the flight. What is not on these wires goes on."""
         f = self.fly("wires-held-again", **{**self.WIRES, **dict.fromkeys(("position", "outside", "motion"), ALL),
@@ -240,10 +245,18 @@ class TestFlight(unittest.TestCase):
         self.cut(self.fly("wires-dead", **self.LONG), 10)
 
     def test_wires_slow(self):
-        """Every transfer is held up for as long as the driver waits and then refused, for 10 minutes. A pass takes up to 9 s. The GPS
-        receiver has a pulse again 30 s after each cut."""
+        """Every transfer is held up for as long as the driver waits and then refused, for 10 minutes. The GPS receiver has a pulse again
+        30 s after each cut."""
         self.cut(self.fly("wires-slow", **{**self.LONG, "pulses": (250, 330)}, pressure=(490, 690), message=(300, 1400),
                           **dict.fromkeys(("beacon", "card", "board", "battery", "fpga"), (9.9, 28))), 9)
+
+    def test_wires_slow_without_a_card(self):
+        """The slowest pass of all: each try to start a card that is not there takes 4 s more. The watchdog waits for 8 s."""
+        f = fly.Flight(True)
+        fly.FAULTS["wires-slow"][1](f)
+        f.during(f.world, card=fly.CARD_OUT)
+        f.run()
+        self.assertEqual((f.restarts, f.world.longest < 6_500_000), ([], True), f.world.longest)
 
     def test_wires_break(self):
         """They break behind the satellite adapter, so all sensors are gone for good. Its answers are a sign of life: after ten cuts for

@@ -135,6 +135,7 @@ class Supervisor(unittest.TestCase):
         self.assertEqual(asks(r, 2000, b"\xff"), [60 * i for i in range(1, 11)])
         self.assertEqual(asks(r, 1, nav_pvt()), [])                   # it speaks again: guarded again
         self.assertEqual(asks(r, 130), [60, 120])
+        self.assertEqual(asks(Rig(50_000), 70), [60])                 # the minute begins when the set-up has ended
 
     def test_silent_wires_do_not_use_up_the_tries_of_the_gps_receiver(self):
         r = Rig()
