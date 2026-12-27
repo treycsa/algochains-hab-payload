@@ -42,7 +42,7 @@ From `analysis/`, `python -m unittest test_flight_budget test_power_budget test_
 
 ## Tested so far
 
-- **Core, in simulation:** 12 of 12 packets match an independent model. The cases are drift, dropped records, a lost GPS signal and an interval too long for its field.
+- **Core, in simulation:** 12 of 12 packets match an independent model. The cases are an input that is high at the start, drift, dropped records, a lost GPS signal and an interval too long for its field.
 - **Both boards on one shared pulse, in simulation:** same sequence and flags, intervals within 2 ticks of the true value. This also passes with the flight board's synthesised netlist.
 - **Flight board build:** 697 of 5,280 logic cells (13%). The tools estimate a top speed of 27 to 28 MHz over three placement seeds. It needs 12 MHz.
 - **Beacon:** the C and Python encoders give identical bytes for 2,002 test beacons.

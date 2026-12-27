@@ -8,8 +8,8 @@
 //   18-19 CRC-16/CCITT-FALSE over bytes 0-17
 // flags: 0 NO_PPS (timeout heartbeat), 1 interval invalid, 2 record(s) dropped
 //        before this one, 3 interval saturated
-// A record leaves at least every TIMEOUT_TICKS, with or without PPS, so the stream
-// is also the supervisor heartbeat (plan: one frame every 10 s).
+// Records begin less than TIMEOUT_TICKS plus one packet apart, with or without PPS, so
+// the stream is also the supervisor heartbeat (plan: one frame every 10 s).
 // The sequence counts every record, also dropped ones, so losses are visible.
 `timescale 1ns/1ps
 module timestamp_core #(
@@ -22,9 +22,10 @@ module timestamp_core #(
     output wire uart_tx
 );
     // Two-stage synchroniser, then edge detect. Fixed latency plus 0-1 tick of
-    // sampling uncertainty.
-    (* ASYNC_REG = "TRUE" *) reg [1:0] sync = 2'b00;
-    reg pps_q = 1'b0;
+    // sampling uncertainty. It starts high: an input that is high when a reset ends
+    // is no pulse, because nobody knows when it rose.
+    (* ASYNC_REG = "TRUE" *) reg [1:0] sync = 2'b11;
+    reg pps_q = 1'b1;
     wire edge_seen = sync[1] & ~pps_q;
 
     reg [47:0] ticks    = 48'd0;
@@ -63,7 +64,7 @@ module timestamp_core #(
 
     always @(posedge clk) begin
         if (rst) begin
-            sync <= 2'b00; pps_q <= 1'b0;
+            sync <= 2'b11; pps_q <= 1'b1;
             ticks <= 48'd0; last_pps <= 48'd0; have_pps <= 1'b0;
             quiet <= 32'd0; seq <= 32'd0; dropped <= 1'b0;
             left <= 5'd0; crc <= 16'hFFFF;
