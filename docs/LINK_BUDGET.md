@@ -53,18 +53,25 @@ For whoever writes the radio code: the datasheet points to an errata note with e
 
 The project's launch rules review found no FCC approval for the planned RFM95W board, so plan to replace the one that flies. [47 CFR 15.23](https://www.law.cornell.edu/cfr/text/47/15.23) exempts some home-built devices, but only for personal use, which a sponsored flight may not be.
 
-The candidate is Seeed's Wio-SX1262 module, listed at [$4.39](https://www.seeedstudio.com/Wio-SX1262-Wireless-Module-p-5981.html). Nothing is ordered and the parts list is unchanged.
+The candidate is Seeed's Wio-SX1262-1W module, listed at [$9.90](https://www.seeedstudio.com/Wio-SX1262-1W-p-7007.html). It is not cleared for this flight yet. Nothing is ordered and the parts list is unchanged.
 
 | Point | What the sources say |
 |---|---|
-| Approval | [FCC ID Z4T-WIO-SX1262](https://fccid.io/Z4T-WIO-SX1262), read on a copy of the FCC records. Its fixed-channel approval lists 903.0 to 914.2 MHz at 0.092 W (19.6 dBm) |
-| Range | At 19.6 dBm the margin at 400 km rises by 2.6 dB to 7.1 dB, or 92% / 65%, with ground reflection left out. The planned 3 m mast is still in its dead spot over flat ground |
-| Power limit | We found no 1% limit in the parts of the [SX1262 datasheet](https://media.digikey.com/pdf/Data%20Sheets/Semtech%20PDFs/SX1261-62_v1.2_Jun2019.pdf) we read. Check the whole document |
-| Receiver | The ground board can stay, so the -130 dBm figure still applies. An SX1262 receiver is rated -129 dBm at this setting |
-| Radio code | For 500 kHz, the datasheet (section 15.1) says to clear bit 2 of register 0x0889 before each packet. Otherwise receivers may hear it less well |
+| Approval | [FCC ID Z4T-WIO-SX1262-1W](https://files.seeedstudio.com/Seeed_Certificate/documents_certificate/100013283-FCC.pdf), granted November 9, 2026. The approval class for a fixed wide channel lists 902 to 928 MHz at up to 0.68 W conducted |
+| Power | Seeed lists 7.5 to 30 dBm. Keep the +17 dBm used in this budget. At 30 dBm it draws about 0.96 A at 5 V, which our 5 V supply was not designed for |
+| Range | At +17 dBm the results in section 1 do not change |
+| Transmit time | We found no 1% limit in the parts of the [SX1262 datasheet](https://media.digikey.com/pdf/Data%20Sheets/Semtech%20PDFs/SX1261-62_v1.2_Jun2019.pdf) we read. The module adds its own amplifier, so check the module's datasheet too |
+| Receiver | The ground board can stay, so the -130 dBm figure still applies |
+| Radio code | For 500 kHz, the SX1262 datasheet (section 15.1) says to clear bit 2 of register 0x0889 before each packet. Otherwise receivers may hear it less well |
 | Cold | Rated -40 to 85 °C, so it must stay inside the box |
 
-**Problem to solve first:** the approval says the module "must not be co-located or operating in conjunction with any other antenna or transmitter". Our gondola also carries the Iridium modem and the SPOT tracker. It also covers only modules built in by an equipment maker, and only certain antennas. Someone who knows FCC rules must say whether this flight can meet those terms before the part is chosen. We also have not confirmed that SF12 at 500 kHz was among the tested settings.
+**To settle before it is chosen:**
+
+- **Other transmitters.** The gondola also carries the Iridium modem and the SPOT tracker. The approval allows transmitters that operate at the same time only if they are evaluated with the FCC's multi-transmitter procedure. That has not been done.
+- **The finished payload.** The approval makes whoever builds the module in responsible for checking that the whole product meets FCC rules. It also requires 20 cm between the antenna and people, and separate approval for a different antenna setup. Our whip has to be checked against the approved antennas.
+- **Our setting.** We have not confirmed that SF12 at 500 kHz was among the tested settings.
+
+The smaller [Wio-SX1262](https://fccid.io/Z4T-WIO-SX1262) was considered first and dropped. Its approval says it "must not be co-located or operating in conjunction with any other antenna or transmitter", which this gondola cannot meet.
 
 ## 3. The budget at 400 km
 
@@ -132,5 +139,5 @@ On 11 June 2019 a French team flew small LoRa radios to 31 km and [published the
 
 - Measure the noise at the launch site at 902 to 928 MHz. This only needs a receiver.
 - Measure the whip on the real gondola, with the batteries and boards in place.
-- Settle whether the replacement radio may fly beside the Iridium modem and SPOT tracker (section 2). Nothing transmits until then.
+- Clear the replacement radio: its use beside the Iridium modem and SPOT tracker, its antenna, and whether our setting was tested (section 2). Nothing transmits until then.
 - Decide whether the mission plan's 80 to 90% packet target applies out to 400 km. This budget supports it to about 200 km.
