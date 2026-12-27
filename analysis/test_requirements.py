@@ -58,13 +58,13 @@ class Requirements(unittest.TestCase):
         self.assertAlmostEqual(m.same_parachute(5, 0, 1500), 5.38, delta=0.01)
         self.assertAlmostEqual(m.same_parachute(5, 1500, 0), 4.65, delta=0.01)
         self.assertAlmostEqual(m.fall_seconds(m.HIGH, m.SITE) / 60, 48, delta=0.5)
-        # at the same pressure, sqrt(308.15 / 278.4) = 1.052, and 4.74 x 1.052 = 4.99
+        # at the same pressure, sqrt(308.15 / 278.4) = 1.052. With the heater's cells 4.99 x sqrt(2.728 / 2.668) = 5.05
         self.assertAlmostEqual(m.thinner(35), 1.052, places=3)
-        self.assertAlmostEqual(m.expected(1500) * m.thinner(35), 4.99, delta=0.005)
-        # 2.668 - 0.45 = 2.218 kg, and 4.99 x sqrt(2.218 / 2.668) = 4.55
-        self.assertAlmostEqual(m.expected(1500, 0.45) * m.thinner(35), 4.55, delta=0.005)
-        # 4.417 x 0.9 x sqrt(2.218 / 2.668) = 3.62
-        self.assertAlmostEqual(m.full_bays_again(0), 3.62, delta=0.01)
+        self.assertAlmostEqual(m.expected(1500) * m.thinner(35), 5.05, delta=0.005)
+        # 2.728 - 0.45 = 2.278 kg, and 5.05 x sqrt(2.278 / 2.728) = 4.61
+        self.assertAlmostEqual(m.expected(1500, 0.45) * m.thinner(35), 4.61, delta=0.005)
+        # 4.417 x 0.9 x sqrt(2.278 / 2.728) = 3.63
+        self.assertAlmostEqual(m.full_bays_again(0), 3.63, delta=0.01)
         # 5^2 / (2 x 9.807) = 1.27 m
         self.assertAlmostEqual(m.drop_height(5), 1.27, delta=0.01)
         self.assertAlmostEqual(m.spare_db(10, 100), 20)

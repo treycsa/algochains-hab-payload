@@ -51,7 +51,14 @@ The first comparison used the earlier blueprint table (1,852 g full, 952 g empty
 | First cutdown, cord and swivels | 60 g | [estimated] |
 | Second independent cutdown | 35 g | [estimated] same class as the first. A chosen part has not been picked, so its mass is unknown |
 
-The design full gondola is 2,118 g (4.67 lb) [estimated]. That is over the 4 lb weight-to-size trigger and under the 6 lb package limit. The design load under the neck is 2,383 g [estimated].
+**Added on 2026-12-27: the heater's own four cells, 60 g** [estimated], without their holder and the second pad, whose weights are unknown. The tables in sections 1 to 5 do not have them yet. The landing figures that decide do, on the train with the heavier cut-downs and the reflector (`python analysis/requirements.py`):
+
+| Landing at 1,500 m on a 35 °C day | Before | With the cells | And a parachute 7% worse |
+|---|---:|---:|---:|
+| Flight 1, 450 g in the bays | 4.55 m/s | 4.61 m/s | 4.93 m/s |
+| Full bays, 900 g | 4.99 m/s | **5.05 m/s** | 5.40 m/s |
+
+**Full bays now miss the 5 m/s limit on paper.** The 450 g limit of flight 1 still holds. Without the cells, the design full gondola is 2,118 g (4.67 lb) [estimated]. That is over the 4 lb weight-to-size trigger and under the 6 lb package limit. The design load under the neck is 2,383 g [estimated].
 
 **Weight-to-size check, 14 CFR 101.1(a)(4)(i).** The rule applies to packages over 4 lb. It divides weight in ounces by the area of the smallest face in square inches, and the limit is 3. Ours is 74.7 oz / 116.25 sq in = **0.64** [estimated]. That figure is unconfirmed. This assumes the 300 x 250 mm face is the smallest surface and leaves out the boom plate. Someone must confirm this against the current rule, and that the cord to the balloon parts below the rule's 50 lb force. This is not a closed pass.
 

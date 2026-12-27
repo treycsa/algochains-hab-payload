@@ -47,7 +47,7 @@
 | I2C-to-serial adapter for the Iridium modem — Sandbox Electronics SC16IS750 module | 1 | $16.50 | $16.50 | Sandbox Electronics | In stock | ESSENTIAL · OPEN | https://sandboxelectronics.com/?product=sc16is750-i2cspi-to-uart-bridge-module The logger's one serial port is taken by the FPGA. Check the board's clock crystal and address against the program. |
 | 5 V step-down converters, up to 21 V in — Adafruit MPM3610 (PID 4739). One for the FPGA, one for the rest | 2 | $6.95 | $13.90 | Adafruit | In stock | ESSENTIAL · OPEN | https://www.adafruit.com/product/4739 Cold rating not checked. |
 | Heater switch — Adafruit MOSFET driver (PID 5648) | 1 | $3.95 | $3.95 | Adafruit | In stock | ESSENTIAL · OPEN | https://www.adafruit.com/product/5648 |
-| Heating pad, 10 × 5 cm — Adafruit (PID 1481) | 1 | $7.95 | $7.95 | Adafruit | In stock | ESSENTIAL · OPEN | https://www.adafruit.com/product/1481 **Does not fit the 12 V string:** by the maker's table it would draw about 16 W and pass 110 °C, and its fabric softens at 70 °C. `POWER_HEATING_BUDGET.md` section 11 proposes four cells of its own and a second pad. |
+| Heating pad, 10 × 5 cm — Adafruit (PID 1481) | 1 | $7.95 | $7.95 | Adafruit | In stock | ESSENTIAL · OPEN | https://www.adafruit.com/product/1481 **Does not fit the 12 V string:** by the maker's table it would draw about 16 W and pass 110 °C, and its fabric softens at 70 °C. Ruled 2026-12-27: it runs from four cells of its own, with a second pad (`POWER_HEATING_BUDGET.md` section 11). |
 
 **Battery-voltage wire, unpriced:** two resistors, 100 kohm and 10 kohm (logger pin 11).
 **Power path, OPEN:** 8 cells in series feed the step-down converters, `POWER_HEATING_BUDGET.md` section 7. A cold load test of the full string is still owed. The logger turns the FPGA off through its converter's enable pin, so it needs no part of its own. That pin may be pulled up to battery voltage, which would damage the logger's 3.3 V pin, so check the board first. The heater needs its own thermostat, because the logger has no spare pin. None has been found for −30 °C. Do not order any of this until the cold test.
@@ -112,12 +112,15 @@
 
 - a fill scale that reads to 50 g or better: candidate $10.99, OPEN
 - a power meter for T2: Adafruit INA228 (PID 5832), candidate $14.95, OPEN. With the scale that is $25.94, which is $5.21 over the line. Recorded, not ordered
-- a thermostat for the heater, and a thermal cut-off with a DC rating
-- if the heater gets its own cells (OPEN): one more 8-pack ($17.49), a second pad ($7.95), a second switch ($3.95) and a holder for four cells
-- the cells that T2 empties. The two payload packs cover only the main string for two flights
-- a second memory card, and a converter for the experiment bays ($6.95) if both keep their 500 mA cap (`PART_LIMITS.md`)
+- the heater's own cells, ruled 2026-12-27: one more 8-pack ($17.49), a second pad ($7.95) and a second switch ($3.95), together $29.39, OPEN. The holder for four cells has no price yet
+- the cells that T2 empties: up to two more 8-packs, $34.98, OPEN. The payload packs above cover only the flights
+- a converter for the experiment bays, $6.95, OPEN. Each bay keeps its 500 mA (`PART_LIMITS.md`)
+- two memory cards in place of the one listed: V30 for the camera, rated to −40 °C for the logger, OPEN. No price yet. The one cold-rated card found costs $97.02, so the search goes on
+- a thermostat for the heater, and a thermal cut-off with a DC rating. None found
 - two resistors, a programming cable, wire and connectors
 - a low-pressure sensor, if pressure is wanted above 9 km
+
+**Priced candidates together: $97.26.** That is **$76.53 over the $3,000**, before their shipping and tax and before everything in the list that has no price. Nothing is ordered. Before any order, the overage has to be found inside the list or come from a sponsor. The outside-air probe and the safety lines may not be cut for it.
 
 **Assumption:** both cut-downs come back from Flight 1. If the Bounder is lost, Flight 2 needs another $315 plus the buffer. That breaks the $3,000 limit, so Flight 2 would wait for more sponsor money.
 

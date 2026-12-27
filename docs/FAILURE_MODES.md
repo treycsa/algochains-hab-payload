@@ -27,7 +27,7 @@ The first version found these faults in the programs. They were changed the same
 
 ## What to fix first
 
-1. **P4: the heater has no thermostat or cut-off, and its pad does not fit the 12 V string.** Stuck on, it would empty the batteries in under 1.5 h. `POWER_HEATING_BUDGET.md` section 11 shows a way to control it with a part already on the list, and proposes four cells of its own.
+1. **P4: the heater has no thermostat or thermal cut-off yet.** It has four cells of its own since 2026-12-27, so stuck on it can no longer empty the main string. It would still leave the box without heat after about 1.4 h. `POWER_HEATING_BUDGET.md` section 11 shows a way to control it with a part already on the list.
 2. **P3: nothing measures the cells' temperature**, so a heater that stays off shows up only as falling voltage.
 3. **C1 and C2: two gaps remain in the second cut-down.** A board that restarts more often than every 15 s never cuts, and a pin wire that stays shorted for 60 s after a restart clears the timer.
 4. **P7: hand warmers in the inner box** can overheat the cells before launch. They stay there for T2, which now starts with a ground hold that measures it.
@@ -36,7 +36,7 @@ The first version found these faults in the programs. They were changed the same
 
 | One failure | Takes out | Still working |
 |---|---|---|
-| Any cell or contact of the 8 in the string (P1) | Logger, FPGA, GPS, modem, heater | SPOT Trace near the ground, AirTag, camera, both cut-downs |
+| Any cell or contact of the 8 in the string (P1) | Logger, FPGA, GPS, modem | Heater, SPOT Trace near the ground, AirTag, camera, both cut-downs |
 | Logger (L1) | Card, beacons, satellite messages | SPOT Trace near the ground, AirTag, camera, both cut-downs |
 | Qwiic wires, if switching them off and on does not help (L2) | GPS, modem, all sensors | FPGA log on the card, SPOT Trace near the ground, both cut-downs |
 | Parachute (S1) | Safe landing | Nothing |
@@ -70,13 +70,13 @@ The table comes from `analysis/failure_modes.csv`. That file also names the soft
 | # | What fails | What happens | How we would see it | Guard today | Evidence | Next step |
 |---|---|---|---|---|---|---|
 | P7 | **Power:** Hand warmers overheat the inner box before launch | If a pack gives 3 W or more, the model passes the cells' 60 C limit on the ground | No sensor sits on the cells | None | none | Ruled: warmers stay in the inner box for T2. First a ground hold there: closed box, room temperature, the whole pre-launch wait, hottest cell measured. See POWER_HEATING_BUDGET.md section 11 |
-| P1 | **Power:** One cell or contact in the 8-cell string opens | Logger, FPGA, GPS, modem and heater all stop. SPOT Trace, camera and cut-downs carry on | All messages stop at once | None in flight: it is a single point of failure | none | Spring-loaded or welded contacts, shake test, cold load test of the full string (T2) |
+| P1 | **Power:** One cell or contact in the 8-cell string opens | Logger, FPGA, GPS and modem all stop. SPOT Trace, camera and cut-downs carry on | All messages stop at once | None in flight: it is a single point of failure | none | Spring-loaded or welded contacts, shake test, cold load test of the full string (T2) |
 | P3 | **Power:** Heater stays off | Cells pass -40 C about 67 minutes after launch and stay below for 101 minutes (cold case) | Battery voltage only. No thermometer is on the cells | None | none | Send the inner-box temperature in the beacon; T2 run with no heat |
-| P4 | **Power:** Heater stays on | On the 12 V string the listed pad would draw about 16 W and empty the usable energy in under 1.5 h. The electronics stop in flight. Cut-downs and SPOT Trace have their own cells | Battery voltage falls early | None: no thermostat and no cut-off is chosen | none | Ruled: a thermal cut-off and a limit on energy, both independent of the thermostat. Proposed: the heater gets four cells of its own (POWER_HEATING_BUDGET.md section 11). OPEN until chosen and until both act in T2 |
 | P6 | **Power:** Converter enable pin carries battery voltage | Damages the logger's 3.3 V pin 32 | Meter on the bench | None | none | Measure the enable pin before it is ever connected to the logger |
 | R1 | **Long-range radio:** The flight program has no radio in it | The main link to the ground does not exist yet | Known now | Study code only; no module cleared | none | Choose and clear a module; find it a connection, since only pin 12 is free |
 | R4 | **Backup tracker:** SPOT Trace does not wake after the cold | If the main power also failed, the payload is lost | No SPOT position after landing | Own cells. Rated only to -30 C and 6,500 m; its deck may reach -57 to -70 C | none | T2 with SPOT Trace on board: it must report after warming up. Give it its own foam pocket |
 | P2 | **Power:** Cells give too little when cold | Voltage falls and the electronics restart or stop | Battery voltage in the beacon | Inner box and heater; 8 in series | paper | Cold load test against the limits in POWER_HEATING_BUDGET.md section 11 |
+| P4 | **Power:** Heater stays on | Its own four cells are empty after about 1.4 h, and then the box has no heat. The main cells pass -40 C and stay below for 37 to 79 minutes. The main string, cut-downs and SPOT Trace keep their energy | Box temperature high at first and then falling. The main battery voltage shows nothing | Four cells of its own bound the energy (ruled). The thermal cut-off has no part yet | paper | Find a thermal cut-off with a DC rating. OPEN until both limits are seen to act in T2, heater forced on (POWER_HEATING_BUDGET.md section 11) |
 | P5 | **Power:** 5 V converter fails or resets | As P1, or only its half if two converters stay separate | Messages stop | Two converters planned | paper | Load test each at -30 C |
 | R5 | **Antennas:** Lands upside down or in brush | Satellite, GPS and SPOT antennas face the ground | Messages stop at landing | Last messages before landing | paper | T4: note which way up it comes to rest. Send messages more often below 5 km |
 | L1 | **Logger:** The logger stops for good | Card, beacons and satellite messages all stop | All messages stop at once | Watchdog restarts it after 8 s; new files at each start | compiled | Pull its power 20 times on the bench and count the files |
@@ -119,8 +119,8 @@ The table comes from `analysis/failure_modes.csv`. That file also names the soft
 | P1 | Main power lost at 20 km: only the backup tracker is left |
 | P2 | Voltage sags to a restart, then recovers |
 | P3 | Board temperature falls below -40 C and drops out of the beacon |
-| P4 | Battery falls fast from launch |
-| L1 | Restart in flight: no data lost but the gap |
+| P4 | Heater forced on from launch: the main battery stays normal and the box cools after about 1.4 h |
+| L1 | Restart in flight: up to 10 s not yet saved is lost, and position and pulse for 30 s or more while the GPS starts again (simulated, not seen on a board) |
 | L2 | All Qwiic parts silent from 15 km |
 | L3 | Card lost for 10 minutes, then back |
 | L4 | Restart every 5 minutes |

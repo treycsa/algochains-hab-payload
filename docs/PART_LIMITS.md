@@ -4,6 +4,10 @@ Paper check, 2026-12-27. Nothing has been bought or tested. It compares what eac
 
 ## What needs a decision
 
+**Ruled on 2026-12-27, nothing ordered:** (1) The UPduino v3.1 is the fallback for the flight board. Write its pin file and build. The iCEBreaker line stays open. (2) Two memory cards, both open candidates. The search for a cheaper cold-rated one goes on. (3) The bays get a converter of their own, an open candidate, and keep 500 mA each. (4) Everything named goes in the inner box. The layout and the weight split need a new check, and T2 records the hottest air in the box.
+
+The points as they were put:
+
 1. **The flight board is hard to buy.** SparkFun, the shop on our list, has [retired it](https://www.sparkfun.com/products/16440). The maker is [out of stock](https://1bitsquared.com/collections/embedded-hardware/products/icebreaker). Mouser has [none, and expects 248 on 20 August 2027](https://www.mouser.com/en/ProductDetail/1BitSquared/ICEBREAKER-V1_1?qs=%2BXxaIXUDbq3OxJgd6252Ow%3D%3D). That is too late for a summer 2027 flight. More in "The flight board" below.
 2. **One memory card is on the list, and two are needed**, for the logger and for the camera. The listed card suits neither:
    - The camera's [manual](https://www.manualslib.com/manual/3740586/Gopro-Hero.html) asks for class A2 V30, UHS-3 or higher. Ours is listed as U1.
@@ -22,19 +26,19 @@ Paper check, 2026-12-27. Nothing has been bought or tested. It compares what eac
 | # | Part | Rated | Rating is for | Place | Coldest there | Result |
 |---|---|---|---|---|---:|---|
 | B1 | Energizer L91 cells | [−40 to 60 °C](https://batteryguy.com/media/files/technical-docs/tech-spec-sheets/l91-spec.pdf) | part | Inner box | −30 °C | covered, 10 °C to spare |
-| B2 | 5 V converters (MPM3610 board) | [−40 to 125 °C](https://www.digikey.ca/en/products/detail/monolithic-power-systems-inc/MPM3610GQV-P/5299007) | chip | Not stated | ? | only in the inner box |
-| B3 | Heater switch (AO3406 board) | [not found](https://www.adafruit.com/product/5648) | none | Not stated | ? | unknown |
+| B2 | 5 V converters (MPM3610 board) | [−40 to 125 °C](https://www.digikey.ca/en/products/detail/monolithic-power-systems-inc/MPM3610GQV-P/5299007) | chip | Inner box | −30 °C | covered, 10 °C to spare |
+| B3 | Heater switch (AO3406 board) | [not found](https://www.adafruit.com/product/5648) | none | Inner box | −30 °C | unknown |
 | F1 | FPGA on the iCEBreaker (iCE40UP5K-SG48I) | [−40 to 100 °C](https://pages.hmc.edu/brake/class/e155/fa23/assets/doc/FPGA-DS-02008-2-0-iCE40-UltraPlus-Family-Data-Sheet.pdf) | chip | Inner box | −30 °C | covered, 10 °C to spare |
 | F2 | 12 MHz oscillator on the iCEBreaker | [not found](https://docs.icebreaker-fpga.org/hardware/icebreaker) | none | Inner box | −30 °C | unknown |
 | L1 | Logger (chip of the OpenLog Artemis) | [−40 to 85 °C](https://contentportal.ambiq.com/documents/20123/388385/Apollo3-Blue-SoC-Product-Brief.pdf) | chip | Inner box | −30 °C | covered, 10 °C to spare |
 | L2 | Memory card in the logger | [−25 to 85 °C](https://katalog.atcomp.cz/katalog/205002200717/Datasheet.pdf) | similar part | Inner box | −30 °C | short by 5 °C |
 | G1 | GPS (MAX-M10S) | [−40 to 85 °C](https://content.u-blox.com/sites/default/files/MAX-M10S_DataSheet_UBX-20035208.pdf) | chip | Inner box | −30 °C | covered, 10 °C to spare |
-| S1 | Box sensor (BME280) | −40 to 85 °C (DESIGN_BLUEPRINTS.md section 8 item 5) | chip | Not stated | ? | only in the inner box |
-| S2 | Motion sensor (ICM-20948) | [−40 to 85 °C](https://www.digikey.com/en/products/detail/tdk-invensense/ICM-20948/6623535) | chip | Not stated | ? | only in the inner box |
+| S1 | Box sensor (BME280) | −40 to 85 °C (DESIGN_BLUEPRINTS.md section 8 item 5) | chip | Inner box | −30 °C | covered, 10 °C to spare |
+| S2 | Motion sensor (ICM-20948) | [−40 to 85 °C](https://www.digikey.com/en/products/detail/tdk-invensense/ICM-20948/6623535) | chip | Inner box | −30 °C | covered, 10 °C to spare |
 | S3 | Outside probe board (MCP9601) | from −40 °C (POWER_HEATING_BUDGET.md section 11) | chip | Inner box | −30 °C | covered, 10 °C to spare |
 | S4 | Outside probe wire (type K) | [not found](https://www.adafruit.com/product/270) | none | Outside | −80 °C | unknown |
 | R1 | Satellite modem (RockBLOCK 9603) | [−40 to 85 °C](https://docs.groundcontrol.com/iot/rockblock/specification/physical-environmental-properties) | part | Inner box | −30 °C | covered, 10 °C to spare |
-| R2 | Serial adapter (SC16IS750 board) | [−40 to 95 °C](https://www.nxp.com/docs/en/data-sheet/SC16IS740_750_760.pdf) | chip | Not stated | ? | only in the inner box |
+| R2 | Serial adapter (SC16IS750 board) | [−40 to 95 °C](https://www.nxp.com/docs/en/data-sheet/SC16IS740_750_760.pdf) | chip | Inner box | −30 °C | covered, 10 °C to spare |
 | R3 | Radio candidate (Wio-SX1262-1W) | [−40 to 85 °C](https://files.seeedstudio.com/products/100013283/src/Wio-SX1262-1W%20Wireless%20Module%20Datasheet.pdf) | part | Inner box | −30 °C | covered, 10 °C to spare |
 | T1 | SPOT Trace | [−30 to 60 °C](https://www.globalstar.com/getmedia/9fc49d30-721a-462c-849b-67ac4e9f7691/spot-trace_sales-sheet.pdf) | part | Avionics deck | −70 °C | short by 40 °C |
 | T2 | AirTag | [−20 to 60 °C](https://support.apple.com/111847) | part | Avionics deck | −70 °C | short by 50 °C |
