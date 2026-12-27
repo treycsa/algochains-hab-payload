@@ -98,10 +98,11 @@ A 2000 g balloon still reaches about 90% with full bays [estimated], but uses 19
 
 - Weigh every part. The masses are the weakest input.
 - **Cut the burst balloon away.** After burst, at least one cutdown must fire. Remnant mass after a real burst is unknown. With full bays, more than 0.58 kg of latex left on the train [estimated] fails the 5 m/s landing check at 1,500 m.
-- Choose two independent cut-downs. Their mass, price and cold behaviour are unknown.
+- Choose two independent cut-downs. Their mass, price and cold behaviour are unknown. Public candidate pages are recorded in `CUTDOWN_PART101_STUDY.md`. That study does not choose a part, and it does not change the 35 g estimate.
 - Measure the landing speed in test T5 and the neck lift with a scale at filling.
 - Ask the balloon maker for its lift and burst data. The shop pages give only ranges.
 - Fill loss from a 219 cu ft tank is unknown. The paper leftover is 39 cu ft on the full-bay design [estimated]. Lift stays conditional on fill loss staying inside that leftover.
 - GPS altitude error at 30 km is unknown until the receiver is tested. It is still the primary altitude.
 - Power and heating are paper studies in `POWER_HEATING_BUDGET.md`. The current 200–400 km radio result is `LINK_BUDGET.md`: 200 km works on paper, 400 km is not proven. `RADIO_LINK_BUDGET.md` points at that study. None of those numbers is a hardware measurement.
 - The 6 ft chute stock is unknown. Scientific Sales showed both backordered and in-stock banners on the same page.
+- Envelope termination and the radar reflector under 14 CFR 101.35 are still open. See `CUTDOWN_PART101_STUDY.md`. The design load does not include a reflector.

@@ -11,7 +11,7 @@ Payload and ground station code for an FPGA balloon flight to about 100,000 ft. 
 
 | Folder | Contents |
 |---|---|
-| `docs/` | Mission plan, design blueprints, priced parts list, flight budget, power and heating paper study, radio paper study, link budget, wind drift study, iCEBreaker port note |
+| `docs/` | Mission plan, design blueprints, priced parts list, flight budget, power and heating paper study, radio paper study, cut-down and Part 101 paper study, link budget, wind drift study, iCEBreaker port note |
 | `firmware/timestamp/` | Timestamp and packet core, with its simulation |
 | `firmware/boards/` | Top level and pins for each board. The flight board is the iCEBreaker |
 | `firmware/supervisor/` | Flight supervisor logic and radio beacon in C, for the logger board |
@@ -59,4 +59,4 @@ From `analysis/`, `python -m unittest test_flight_budget test_power_budget test_
 - No test has used a real board, GPS receiver or radio.
 - The satellite messages are left out of the logger board program unless it is built with `--satellite`. The serial adapter it needs has not been chosen. There is no LoRa code. The motion sensor, board temperature and battery voltage are not read either.
 - The ground radio receiver program is not written.
-- The design still has open problems: BME280 pressure range, cutdown hardware not chosen, burst latex mass unknown, battery heating that does not close on paper, the 5 V supply, too few pins on the logger board, colder air than assumed, long drift in winter, and a 400 km radio link that is unproven. See section 8 of the design blueprints, `docs/POWER_HEATING_BUDGET.md`, `docs/LINK_BUDGET.md` and `docs/DRIFT_STUDY.md`. `docs/RADIO_LINK_BUDGET.md` points at the current link budget.
+- The design still has open problems: BME280 pressure range, cutdown hardware not chosen, burst latex mass unknown, battery heating that does not close on paper, the 5 V supply, too few pins on the logger board, colder air than assumed, long drift in winter, and a 400 km radio link that is unproven. See section 8 of the design blueprints, `docs/POWER_HEATING_BUDGET.md`, `docs/LINK_BUDGET.md`, `docs/DRIFT_STUDY.md` and `docs/CUTDOWN_PART101_STUDY.md`. `docs/RADIO_LINK_BUDGET.md` points at the current link budget.

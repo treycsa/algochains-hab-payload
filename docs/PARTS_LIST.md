@@ -14,10 +14,10 @@
 
 | Item / exact spec | Qty | Price (ea) | Line total | Retailer | Stock (as shown) | Flag | Source |
 |---|---|---:|---:|---|---|---|---|
-| Weather balloon — 1500 g natural latex, HAB-1500, shop burst 105,000–115,000 ft with a 4 lb payload | 2 | $115.00 | $230.00 | Scientific Sales | In stock, sale price $115 against $160, read 2026-12-26 | ESSENTIAL · SPONSOR-ABLE | https://scientificsales.com/products/1500g-weather-balloon-natural-latex-8245 |
+| Weather balloon — 1500 g natural latex, HAB-1500, shop burst 105,000–115,000 ft with a 4 lb payload | 2 | $115.00 | $230.00 | Scientific Sales | Stock unknown. Rechecked 2026-12-26: the page showed sale price $115 against $160, “In Stock Now: Ships Immediately,” and “Unavailable.” | ESSENTIAL · SPONSOR-ABLE | https://scientificsales.com/products/1500g-weather-balloon-natural-latex-8245 |
 | Helium — 219 cu ft rental tank: gas $207 + balloon filler $60 + rental $10/day × 3 days | 2 tanks (1 per flight) | $297.00 | $594.00 | Phoenix Welding Supply (published Feb-2026 rental pricing) | By location — local quote still needed, see note | ESSENTIAL · SPONSOR-ABLE | https://phxwelding.com/helium-tank-rentals-in-arizona/ |
 | Parachute — Rocketman 6 ft High Altitude Balloon Parachute (6.5 lb @ 15 ft/s, 11.5 lb @ 20 ft/s, 6.0 oz) | 1 | $65.50 | $65.50 | Scientific Sales 6 ft variant; maker ratings from the Rocketman page | Stock unknown. Rechecked 2026-12-26: Scientific Sales SKU RMP-HABP-06 showed $65.50, “6 Ft is backordered,” and “Unavailable,” and the same page also said “In Stock, Ships Immediately.” The maker page showed 6 ft ratings and no 6 ft stock flag. | ESSENTIAL | https://scientificsales.com/products/rocketman-parachutes-high-altitude-balloon-parachute?variant=43141020876836 |
-| Cut-down, first independent payload release | 1 | unknown | unknown | not chosen | n/a | ESSENTIAL | Price unknown. No vendor contacted. |
+| Cut-down, first independent payload release | 1 | unknown | unknown | not chosen | n/a | ESSENTIAL | Price unknown. No vendor contacted. Candidate pages are in `CUTDOWN_PART101_STUDY.md`. |
 | Cut-down, second independent payload release, also used after burst | 1 | unknown | unknown | not chosen | n/a | ESSENTIAL | Price unknown. 14 CFR 101.35 asks for two independent payload cut-downs. |
 
 **Helium note (the known budget risk):** Helium is the single most volatile line. The $297 figure is a published rental example (gas + filler + 3 rental days, Phoenix Welding Supply, AZ), not a local quote. A local supplier will quote differently, may require a refundable cylinder deposit (one published example: $450), and 219 cu ft pricing at several suppliers is "call for quote" only. Two tanks are listed because one tank does not cover two full-payload flights. Get the local quote BEFORE the sponsor ask goes out. This is also the #1 sponsor-ask item.
@@ -93,7 +93,7 @@
 | **Budget** | **$3,000.00** |
 | **HEADROOM on priced lines** | **$508.62** |
 
-**Status: priced lines UNDER budget by $508.62. Purchases: ZERO.** Two cut-downs, a radar reflector if the balloon does not already provide one, and any buck-boost converter are unpriced. Their cost is unknown, so the true headroom is unknown.
+**Status: priced lines UNDER budget by $508.62. Purchases: ZERO.** Two cut-downs, a radar reflector if the balloon does not already provide one, and any buck-boost converter are unpriced. Their cost is unknown, so the true headroom is unknown. `CUTDOWN_PART101_STUDY.md` records public candidate pages. It does not choose a part or add those lines to the priced total.
 
 Suggested uses for the priced headroom, in priority order (none spent without owner approval / sponsor funding):
 1. **Two cut-downs and a fill scale** — required for lift, termination and the neck-lift measurement. Price unknown.
@@ -111,7 +111,7 @@ Suggested uses for the priced headroom, in priority order (none spent without ow
 
 ## Verification notes
 
-- Unchanged priced lines still carry the 2026-12-25 retailer prices. The 1500 g balloon ($115) and 6 ft parachute ($65.50) were read from retailer/maker pages on 2026-12-26. The 6 ft chute stock is unknown: Scientific Sales showed backordered, Unavailable, and an in-stock banner on the same page. The gondola basket remains an ESTIMATE. The two cut-downs are unpriced: price unknown.
+- Unchanged priced lines still carry the 2026-12-25 retailer prices. The 1500 g balloon ($115) and 6 ft parachute ($65.50) were read from retailer/maker pages on 2026-12-26. The 6 ft chute stock is unknown: Scientific Sales showed backordered, Unavailable, and an in-stock banner on the same page. The gondola basket remains an ESTIMATE. The two cut-downs are unpriced: price unknown. On 2026-12-26 the HAB-1500 page also showed both “In Stock Now: Ships Immediately” and “Unavailable”, and it stated no radar-reflective material. See `CUTDOWN_PART101_STUDY.md`.
 - Lift, landing, neck lift and helium volume are the paper figures in `FLIGHT_BUDGET.md`. They are estimates. No fill, weighing or drop test has been done.
 - Stock flags are "as shown" on the search-result listing at check time, not a live inventory guarantee. Two watch items: RockBLOCK 9603 (showed sold out on one variant) and RTL-SDR Blog V4 (limited-edition production) — confirm both before any sponsor money moves.
 - Helium pricing is a published rental example, used because Airgas and most welding suppliers are quote-only online; the local quote is a pre-purchase gate, not an afterthought.
