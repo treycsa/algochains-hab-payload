@@ -72,7 +72,7 @@ The link is "proved" only if the criteria below are met with logged data, not an
 | Criterion | TARGET | How measured |
 |-----------|--------|--------------|
 | Clock-drift dataset | Continuous paired samples (GPS PPS time vs. FPGA free-running counter) for ≥ 90% of flight duration | Onboard SD/flash log, post-flight analysis |
-| Temperature correlation | Drift samples paired with onboard temperature over the full flight temperature range (expected down to about −60 °C **[typical — standard-atmosphere temperature near 30 km is ≈ −46 °C; HAB payload exteriors commonly see −50 to −60 °C]**) | Onboard temperature sensor logged with each sample |
+| Temperature correlation | Drift samples paired with onboard temperature over the full flight temperature range (design cold case −80 °C outside, see DESIGN_BLUEPRINTS section 8 item 11; earlier basis: **[typical — standard-atmosphere temperature near 30 km is ≈ −46 °C; HAB payload exteriors commonly see −50 to −60 °C]**) | Onboard temperature sensor logged with each sample |
 | Publishable output | One drift-vs-temperature chart + raw CSV released with the flight video | Post-flight analysis deliverable |
 
 ### 3.4 Mission-level success / failure definitions
@@ -120,7 +120,7 @@ The link is "proved" only if the criteria below are met with logged data, not an
 
 ### Phase 1 — Build, Test, Fly the Balloon Satellite
 **Work:** procure parts (post-G0 only); bench build; environmental and range tests (§8); Flight 1; recovery; data analysis; video release.
-**GATE G1 — Flight readiness (hard):** all §8 tests passed or formally waived in writing by the Flight Director with the risk noted; regulatory checklist (§6) complete including NOTAM filed; weather within limits on the day (surface winds and predicted trajectory acceptable — limits set in the ops checklist); backup tracker independently verified live that morning.
+**GATE G1 — Flight readiness (hard):** all §8 tests passed or formally waived in writing by the Flight Director with the risk noted; regulatory checklist (§6) complete including NOTAM filed; weather within limits on the day (surface winds within the ops checklist limits; predicted drift, at the 90th percentile wind, at most 400 km, with a recovery plan for the predicted landing area); backup tracker independently verified live that morning.
 **GATE G2 — Post-flight:** onboard log + ground log reconciled against §3 criteria; verdict (full / partial / failure per §3.4) published with the data, whatever it is.
 
 ### Phase 2 — Rockoon Test (partner-led rocket segment)
@@ -209,7 +209,7 @@ All tests are pass/fail against written criteria, logged, and filmed (test foota
 | # | Test | Method | Pass criterion |
 |---|------|--------|----------------|
 | T1 | Bench end-to-end link | Full payload + ground station on the bench, 24 h soak, packet counters running | ≥ 99% packets received, 0 CRC-accepted corruptions **TARGET**; no watchdog resets |
-| T2 | Thermal (cold) | Payload (powered, transmitting) in a freezer / dry-ice cold box stepped down toward −60 °C **[typical stratosphere target, §3.3]**, ≥ 2 h at the coldest achievable point | Continuous telemetry + timestamp logging throughout; battery voltage stays within operating spec; no resets |
+| T2 | Thermal (cold) | Payload (powered, transmitting) in a freezer / dry-ice cold box stepped down to −78 °C (DESIGN_BLUEPRINTS section 8 item 11), ≥ 2 h at the coldest achievable point | Continuous telemetry + timestamp logging throughout; battery voltage stays within operating spec; no resets |
 | T3 | Low-pressure ("vacuum-ish") | Payload in a vacuum chamber / bell jar pumped toward ~1 kPa **[typical — standard-atmosphere pressure at ~30 km is ≈ 1.2 kPa]** if a chamber is accessible (maker-space/university), otherwise a documented pressure-bag partial test + component rating review | No component failure, no outgassing damage, GPS/LoRa still function after re-pressurisation. *Note: HAB is low-pressure, not hard vacuum — the test matches the actual environment rather than over-testing.* |
 | T4 | Drop / shock | Gondola (mass-equivalent dummy electronics) dropped from ~3 m onto hard ground, 3 drops, orientations varied **[estimated test severity]** | Structure intact, no battery displacement/damage, electronics (real set, one drop at reduced height) still pass T1 spot-check |
 | T5 | Parachute descent | Full train mass under the flight parachute, dropped from a safe height / drone or tower if available | Descent rate ≤ 5 m/s **TARGET** (§6.5), stable descent, no line tangles in 3/3 trials |
