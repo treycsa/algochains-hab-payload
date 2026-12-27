@@ -1,12 +1,14 @@
 // Flight program for the SparkFun OpenLog Artemis (hardware 1.0). Build it with
 // ../build.sh. It has been compiled, not run on a board.
 //
-// It logs and prints beacons. It has no radio code: nothing here can transmit.
+// It logs and prints beacons. Nothing here can transmit unless it is built with
+// ../build.sh --satellite, which adds the RockBLOCK 9603 satellite modem.
 //
 //   RX (pin 13)     FPGA packets, 115200 baud, 3.3 V
 //   Pin 32          FPGA power switch, high = on. Pull it up so that the FPGA
 //                   keeps running while this board restarts.
 //   Qwiic           GPS (MAX-M10S, 0x42) and BME280 (0x77)
+//                   With --satellite: SC16IS750 serial adapter (0x4D) to the modem
 //
 // Each start makes a new pair of files, so a restart in flight loses nothing:
 //   Bnnnnn.BIN  beacons (ground/beacon.py)    Fnnnnn.BIN  raw FPGA bytes (ground/packets.py)
@@ -15,7 +17,12 @@
 #include <SparkFunBME280.h>
 #include <WDT.h>
 #include <Wire.h>
+#include "satellite.h"
 #include "supervisor.h"
+
+#ifndef SATELLITE
+#define SATELLITE 0
+#endif
 
 const uint8_t PIN_SD_CS = 23, PIN_SD_POWER = 15, PIN_IMU_CS = 44, PIN_QWIIC_POWER = 18;
 const uint8_t PIN_FPGA_POWER = 32;
@@ -29,6 +36,57 @@ FsFile beacons, packets;
 supervisor_t sup;
 bool bme_ok, sd_ok, fpga_off;
 uint32_t second, sd_tried, fpga_off_at;
+
+#if SATELLITE
+// Serial adapter registers. The divisor is for a 14.7456 MHz crystal: check the
+// adapter that is bought, and its address.
+const uint8_t UART = 0x4D, UART_DATA = 0, UART_FIFO = 2, UART_LINE = 3, UART_WAITING = 9;
+const uint8_t UART_DIVISOR = 14745600 / 16 / 19200;
+satellite_t sat;
+uint8_t newest[BEACON_SIZE];
+bool have_newest, uart_ok;
+uint32_t uart_read;
+
+bool uart_set(uint8_t reg, uint8_t value) {
+  qwiic.beginTransmission(UART);
+  qwiic.write((uint8_t)(reg << 3));
+  qwiic.write(value);
+  return qwiic.endTransmission() == 0;
+}
+
+int uart_get(uint8_t reg, uint8_t count) {
+  qwiic.beginTransmission(UART);
+  qwiic.write((uint8_t)(reg << 3));
+  if (qwiic.endTransmission(false) != 0) return 0;
+  return qwiic.requestFrom(UART, count);
+}
+
+void satellite_run(uint32_t now) {
+  if (now - uart_read < 20) return;            // 38 bytes at most: the adapter holds 64
+  uart_read = now;
+  if (!uart_ok) {
+    uart_ok = uart_set(UART_LINE, 0x83) && uart_set(0, UART_DIVISOR) && uart_set(1, 0)
+           && uart_set(UART_LINE, 0x03) && uart_set(UART_FIFO, 0x07);   // 8N1, buffers on and empty
+    return;
+  }
+  if (uart_get(UART_WAITING, 1) != 1) { uart_ok = false; return; }
+  uint8_t waiting = qwiic.read();
+  while (waiting) {
+    int got = uart_get(UART_DATA, waiting < 32 ? waiting : 32);
+    if (got <= 0) { uart_ok = false; return; }
+    for (int i = 0; i < got; i++) satellite_byte(&sat, qwiic.read(), now);
+    waiting -= got < waiting ? got : waiting;
+  }
+  uint8_t out[SATELLITE_OUT];
+  int size = satellite_poll(&sat, have_newest ? newest : nullptr, now, out);
+  for (int at = 0; at < size; at += 24) {      // never more than 47 bytes, so they fit
+    qwiic.beginTransmission(UART);
+    qwiic.write((uint8_t)(UART_DATA << 3));
+    qwiic.write(out + at, size - at < 24 ? size - at : 24);
+    if (qwiic.endTransmission() != 0) uart_ok = false;
+  }
+}
+#endif
 
 // A stuck program is restarted after 8 s: this only clears the warning at 4 s.
 extern "C" void am_watchdog_isr(void) { wdt.clear(); }
@@ -98,6 +156,9 @@ void setup() {
   bme_ok = bme.beginI2C(qwiic);
   open_files();
   supervisor_init(&sup, millis());
+#if SATELLITE
+  satellite_init(&sat, millis());
+#endif
 }
 
 void loop() {
@@ -138,9 +199,16 @@ void loop() {
   }
   if (todo & SUPERVISOR_BEACON) {
     Serial.write(beacon, sizeof beacon);
+#if SATELLITE
+    memcpy(newest, beacon, sizeof newest);
+    have_newest = true;
+#endif
     if (sd_ok) {
       sd_ok = beacons.write(beacon, sizeof beacon) == sizeof beacon && beacons.sync() && packets.sync();
     }
   }
+#if SATELLITE
+  satellite_run(now);
+#endif
   if (!sd_ok && now - sd_tried >= SD_RETRY_MS) open_files();
 }
