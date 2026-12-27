@@ -1,0 +1,181 @@
+"""Test the satellite message code against a simulated modem.   python test_satellite.py [cc|clang|gcc]
+
+The simulated modem follows the maker's documents. It is not a real one.
+"""
+import ctypes as C
+import pathlib
+import random
+import subprocess
+import sys
+import tempfile
+import unittest
+
+here = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(here.parents[1] / "ground"))
+import beacon  # noqa: E402
+
+CC = sys.argv.pop() if sys.argv[-1] in ("cc", "clang", "gcc") else "cc"
+folder = tempfile.TemporaryDirectory()
+lib_path = pathlib.Path(folder.name, "sat.so")
+subprocess.run([CC, "-std=c99", "-Wall", "-Wextra", "-Werror", "-fsanitize=undefined", "-fsanitize-trap=undefined", "-shared", "-fPIC",
+                str(here / "satellite.c"), "-o", str(lib_path)], check=True)
+lib = C.CDLL(str(lib_path))
+
+
+class Modem:
+    """Answers one command at a time. `outcomes` holds the status of each session, then 0 for ever."""
+
+    def __init__(self, outcomes=(), echo=True, dead=False, session_s=25):
+        self.outcomes, self.echo, self.dead, self.session_s = list(outcomes), echo, dead, session_s
+        self.text, self.want, self.data, self.data_at = b"", 0, b"", 0
+        self.stored, self.received, self.sessions, self.replies = None, [], [], []
+        self.damage = None
+
+    def write(self, data, t):
+        if self.dead:
+            return
+        for x in data:
+            if self.want:
+                self.data += bytes([x])
+                self.data_at = self.data_at or t
+                if len(self.data) == self.want:
+                    message, check = self.data[:-2], int.from_bytes(self.data[-2:], "big")
+                    good = check == sum(message) & 0xFFFF and message != self.damage
+                    if good:
+                        self.stored = message
+                    self.want, self.data = 0, b""
+                    self.reply(t, b"\r\n0\r\n\r\nOK\r\n" if good else b"\r\n2\r\n\r\nOK\r\n")
+            elif x == 13:
+                command, self.text = self.text, b""
+                if self.echo:
+                    self.reply(t, command + b"\r")
+                self.command(command, t)
+            else:
+                self.text += bytes([x])
+
+    def command(self, c, t):
+        if c in (b"AT&K0", b"AT+SBDMTA=0"):
+            self.reply(t, b"\r\nOK\r\n")
+        elif c.startswith(b"AT+SBDWB=") and c[9:].isdigit():
+            self.want, self.data_at = int(c[9:]) + 2, t
+            self.reply(t, b"READY\r\n")
+        elif c == b"AT+SBDIX":
+            status = self.outcomes.pop(0) if self.outcomes else 0
+            self.sessions.append((t, status))
+            if status is None:
+                return                                    # never answers
+            if status <= 4:
+                self.received.append((t, self.stored))
+            self.reply(t + self.session_s * 1000, b"\r\n+SBDIX: %d, %d, 0, 0, 0, 0\r\n\r\nOK\r\n" % (status, len(self.sessions)))
+        else:
+            self.reply(t, b"\r\nERROR\r\n")
+
+    def reply(self, t, data):
+        self.replies.append((t + 50, data))
+
+    def read(self, t):
+        if self.want and t - self.data_at > 60000:
+            self.want, self.data = 0, b""
+            self.reply(t, b"\r\n1\r\n")
+        out = b"".join(d for at, d in self.replies if at <= t)
+        self.replies = [r for r in self.replies if r[0] > t]
+        return out
+
+
+def packet(counter, alt_m=1000.0, fix=True):
+    return beacon.encode(beacon.Beacon(valid=beacon.FIX if fix else 0, counter=counter, time=100, lat_e7=1, lon_e7=2, alt_cm=round(alt_m * 100),
+                                       outside_cc=0, board_cc=0, pressure_pa=0, battery_mv=0, fpga_flags=0, fpga_seq=0, fpga_interval=0))
+
+
+def fly(modem, minutes, altitude=lambda s: 1000.0, start=0, have_beacon=True):
+    s, out = C.create_string_buffer(256), C.create_string_buffer(47)
+    lib.satellite_init(s, C.c_uint32(start))
+    newest = None
+    for ms in range(0, int(minutes * 60000), 100):
+        now = C.c_uint32((start + ms) & 0xFFFFFFFF)
+        if have_beacon and ms % 10000 == 0:
+            newest = packet(ms // 10000, altitude(ms / 1000))
+        for x in modem.read(ms):
+            lib.satellite_byte(s, C.c_uint8(x), now)
+        n = lib.satellite_poll(s, newest, now, out)
+        modem.write(out.raw[:n], ms)
+    return modem
+
+
+def gaps(times):
+    return [round((b - a) / 1000) for a, b in zip(times, times[1:])]
+
+
+class Satellite(unittest.TestCase):
+    def test_sends_the_newest_beacon_whole(self):
+        for echo in (True, False):
+            m = fly(Modem(echo=echo), 60)
+            self.assertGreaterEqual(len(m.received), 10)
+            for t, data in m.received:
+                (b,), skipped = beacon.decode(data)
+                self.assertEqual(skipped, 0)
+                self.assertLessEqual(t / 10000 - b.counter, 1.1)
+            self.assertTrue(all(300 <= g <= 330 for g in gaps([t for t, _ in m.received])))
+
+    def test_sends_more_often_above_25_km(self):
+        m = fly(Modem(), 60, altitude=lambda s: 26000.0)
+        self.assertTrue(all(120 <= g <= 150 for g in gaps([t for t, _ in m.received])))
+
+    def test_waits_after_failures(self):
+        m = fly(Modem([32, 18, 13, 17, 32, 32]), 60)
+        g = gaps([t for t, _ in m.sessions])
+        self.assertTrue(all(30 <= x <= 90 for x in g[:4]), g)
+        self.assertTrue(all(300 <= x <= 360 for x in g[4:6]), g)
+        self.assertGreater(len(m.received), 3)
+
+    def test_waits_three_minutes_when_told(self):
+        m = fly(Modem([36]), 10)
+        self.assertGreaterEqual(gaps([t for t, _ in m.sessions])[0], 180)
+
+    def test_session_that_never_answers(self):
+        m = fly(Modem([None, None]), 20)
+        self.assertGreater(len(m.received), 1)
+
+    def test_statuses(self):
+        for status in range(0, 66):
+            m = fly(Modem([status]), 4)
+            again = [t for t, _ in m.sessions[1:]]
+            self.assertEqual(bool(again), status > 4 and status != 36, status)
+
+    def test_dead_modem_and_no_beacon(self):
+        m = Modem(dead=True)
+        fly(m, 30)
+        self.assertEqual(m.sessions, [])
+        self.assertEqual(fly(Modem(), 10, have_beacon=False).sessions, [])
+
+    def test_modem_left_waiting_for_data(self):
+        m = Modem()
+        m.want = 47                                       # as after a restart in the middle of a message
+        self.assertGreater(len(fly(m, 20).received), 1)
+
+    def test_lost_and_damaged_bytes_never_send_a_wrong_message(self):
+        rng = random.Random(1)
+
+        class Noisy(Modem):
+            def write(self, data, t):
+                super().write(bytes(x ^ (rng.randrange(1, 256) if rng.random() < 0.005 else 0) for x in data if rng.random() > 0.005), t)
+
+            def read(self, t):
+                return bytes(x for x in super().read(t) if rng.random() > 0.01)
+
+        m = fly(Noisy(), 600)
+        self.assertGreater(len(m.received), 40)
+        wrong = [d for _, d in m.received if d is None or len(beacon.decode(d)[0]) != 1]
+        self.assertEqual(wrong, [])
+
+    def test_limit_on_paid_messages(self):
+        m = fly(Modem(session_s=1), 60 * 34, altitude=lambda s: 26000.0)
+        self.assertEqual(len(m.received), 150)
+        self.assertTrue(all(g >= 1800 for g in gaps([t for t, _ in m.received])[100:]))
+
+    def test_clock_wraps(self):
+        self.assertGreaterEqual(len(fly(Modem(), 30, start=2**32 - 600000).received), 5)
+
+
+if __name__ == "__main__":
+    unittest.main()

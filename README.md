@@ -15,7 +15,7 @@ Payload and ground station code for an FPGA balloon flight to about 100,000 ft. 
 | `firmware/timestamp/` | Timestamp and packet core, with its simulation |
 | `firmware/boards/` | Top level and pins for each board |
 | `firmware/supervisor/` | Flight supervisor logic and radio beacon in C, for the logger board |
-| `analysis/` | Mass, lift, climb, burst and landing budget, and radio link budget, with their tests |
+| `analysis/` | Mass, lift, climb, burst and landing budget, radio link budget, and a wind drift study, with their tests |
 | `ground/` | Packet and beacon decoders, serial recorder, statistics, dashboard |
 
 Both boards run the same core with the same parameters at a nominal 12 MHz. Their tick counts will still differ, because each has its own crystal and start time. Compare clock error in parts per million, not raw packets.
@@ -33,7 +33,7 @@ python -m unittest test_ground
 - `firmware/boards/icebreaker/build.sh` builds the flight board's bitstream. It needs yosys, nextpnr-ice40 and icestorm.
 - `firmware/timestamp/sim/run_sim.ps1` runs the simulations. It needs Windows and AMD Vivado.
 - `firmware/supervisor/build.sh` compiles the logger board's program. It needs arduino-cli.
-- `firmware/supervisor/test_beacon.py` and `test_supervisor.py` test the C code from Python. They need a C compiler.
+- `firmware/supervisor/test_beacon.py`, `test_supervisor.py` and `test_satellite.py` test the C code from Python. They need a C compiler.
 
 ## Tested so far
 
@@ -43,15 +43,17 @@ python -m unittest test_ground
 - **Beacon:** the C and Python encoders give identical bytes for 2,002 test beacons.
 - **Flight supervisor logic:** reads the GPS and FPGA data, builds a beacon every 10 seconds and asks for an FPGA reset after 30 seconds of silence. Tested on a computer with damaged, missing, stale and out-of-range data, and through a simulated three-hour flight with a GPS power loss and a hung FPGA.
 - **Real balloon flights:** `firmware/supervisor/replay.py` runs a public weather balloon record through the flight logic. In two flights to 31 and 33 km, every beacon after the first carried the right position and altitude. Data from [SondeHub](https://sondehub.org).
+- **Satellite messages:** `firmware/supervisor/satellite.c` sends beacons through a RockBLOCK 9603, waits after failures and stops after 150 paid messages (a restart starts the count again). Tested only against a simulated modem written from the maker's documents.
 - **Logger board program:** compiles for the OpenLog Artemis and uses 14% of its storage. It reads the GPS and BME280, saves beacons and FPGA packets to the card, and restarts itself or the FPGA if either hangs. It has not run on a board.
 - **Serial recorder:** tested on macOS with a pseudo-terminal, not with a real port. The Windows path is untested.
 - **Flight budget:** the climb and burst model was compared with 23 past flights by other groups. See `docs/FLIGHT_BUDGET.md`.
 - **Radio link budget:** calculated out to 400 km. The loss over distance was compared with a 2019 flight by another team. The chance of each beacon arriving is not confirmed by any flight. See `docs/LINK_BUDGET.md`.
+- **Wind drift:** 1,440 simulated flights in past winds, not compared with real ones. See `docs/DRIFT_STUDY.md`.
 
 ## Not done
 
 - The Nexys design has not been synthesised.
 - No test has used a real board, GPS receiver or radio.
-- There is no radio code yet, so nothing here can transmit. The motion sensor, board temperature and battery voltage are not read either.
+- The satellite messages are left out of the logger board program unless it is built with `--satellite`. The serial adapter it needs has not been chosen. There is no LoRa code. The motion sensor, board temperature and battery voltage are not read either.
 - The ground radio receiver program is not written.
 - The design has known problems: pressure sensor range, parachute size, helium volume, battery heating, the 5 V supply, too few pins on the logger board, colder air than assumed and long drift in winter. See section 8 of the design blueprints.
