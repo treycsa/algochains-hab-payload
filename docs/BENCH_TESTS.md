@@ -67,7 +67,7 @@ The scale must read past 50 lb. If the cord does not part by then, it fails: sto
 
 ## B. Faults to look for on the real logger board (proposed)
 
-Another session reports the first five from a simulator that is still in review. **They are not confirmed on a board.** Run them once with the current program to see whether they are real, and again after the fix.
+The first five are mistakes that the simulated board found in the flight program. They were repaired on 2026-12-27. **None of it has been seen on a real board.** Run every line with the repaired program. For lines 1 to 5, the program before the repair (commit bbc9943) shows whether the mistake was real.
 
 | # | Do this | Pass |
 |---:|---|---|
@@ -80,7 +80,10 @@ Another session reports the first five from a simulator that is still in review.
 | 7 | Take the FPGA's data wire off | Ten resets at most, then the FPGA stays on |
 | 8 | Time the FPGA from power-on to its first packet | Well under 30 s |
 | 9 | Measure the voltage on pins that the 12 V side could reach, before connecting the logger | At most 3.3 V |
-| 10 | Measure the 3.3 V supply of the sensor wires during the 2 s that the logger switches it off, all parts connected | Below 0.3 V (proposed). The two data lines keep their pull-ups while the supply is off and may feed the parts, which then do not restart |
+| 10 | Measure the 3.3 V supply of the sensor wires during the 2 s that the logger switches it off, all parts connected | Below 0.3 V (proposed). The two data lines keep their pull-ups while the supply is off and may feed the parts, which then do not restart. The simulator cannot show this |
+| 11 | Hold the sensor clock wire to ground through 100 ohm, first for 3 s, then for 70 s | After 3 s: all readings are back at once. After 70 s: they are back once the logger has switched the wires off and on. No restart of the logger in either |
+| 12 | Time the GPS from power-on to its first report and to its first position, cold and warm, under open sky | First report in less than 60 s. If it takes longer, the logger cuts its power too early and the program has to wait longer. The time to a position is written down |
+| 13 | Record for an hour on the memory card that will fly, and note the longest gap in the motion records | Written down. A card that pauses for long costs motion records |
 
 ## T8. GPS and clock
 
