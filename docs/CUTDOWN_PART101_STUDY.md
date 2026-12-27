@@ -211,7 +211,7 @@ With full bays, `analysis/flight_budget.py` gives these results. All are [estima
 | The same, with a 200 g reflector | 2.70 kg | 193 cu ft | 31.4 km | 71% | 4.8 m/s |
 | The same, with the 450 g reflector | 2.95 kg | 203 cu ft | 31.1 km | 66% | 5.0 m/s |
 
-The 115 g allows 85 g for the Bounder and a guess of 100 g for the home-made unit, against 35 g each in the budget. **The 450 g reflector uses up the whole landing margin** (the limit is 5 m/s), so a lighter one is needed.
+The 115 g allows 85 g for the Bounder and a guess of 100 g for the home-made unit, against 35 g each in the budget. **The 450 g reflector uses up the whole landing margin** (the limit is 5 m/s), so it is rejected. The parts list keeps $25.00 as an allowance for one of about 200 g or less.
 
 ## 6. Later buy
 
