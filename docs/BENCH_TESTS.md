@@ -136,6 +136,8 @@ Another session reports the first five from a simulator that is still in review.
 
 **Heater control on trial:** the alarm output of the outside-probe board may switch the heater here, if its idle state has been measured first and a separate cut-off is fitted. The board senses its own temperature, so it has to sit against the pack while its wire still measures the outside air. It gets the job only if the cells stay at −30 °C or above.
 
+**Heater stuck on, a run of its own:** bridge the heater's switches so that nothing can turn it off. Start warm, with the box closed. The thermal cut-off must open before the hottest cell reaches 60 °C, and someone must see it open. Then bridge the cut-off too and repeat in the cold: the main string must keep the logger and the modem running after the heater has used all the energy it can reach. Stay with it, and stop at 60 °C on any cell or 70 °C on a pad.
+
 Also write down the difference between the logger's own temperature and the crystal's. The clock result needs it.
 
 ## T3. Thin air

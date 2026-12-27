@@ -211,7 +211,7 @@ The load is about 60 mA with the heater off and 0.6 A more with it on. If the st
 | Change | Part | Cost |
 |---|---|---|
 | Inner box, 20 mm foam, about 0.16 m² | Offcut of the foam sheet already listed | none |
-| Heater pad and its switch | Already in the parts list | none |
+| Heater pad and its switch | On the parts list, but **the pad cannot run from the 12 V string**. See below | see below |
 | Heater thermostat | None on the list. See below | none, if it works |
 | Cut-off against a heater stuck on | Not chosen | unknown |
 
@@ -224,3 +224,25 @@ Check these before relying on it:
 - It senses the chip, not the cells. Mount the board against them.
 - The chip is rated to −40 °C, so if the box ever gets colder, the thermostat is outside its rating too.
 - It is no protection against a switch that fails on. That still needs its own cut-off.
+
+**The listed pad does not fit the 12 V string.** The maker's [table](https://cdn-shop.adafruit.com/datasheets/HEATING%20TEXTILE.PDF) for this kind of fabric, 5 cm wide and about 10 cm long, heated in the open:
+
+| Volts | Amps | Watts | Fabric temperature |
+|---:|---:|---:|---:|
+| 5 | 0.74 to 0.80 | about 4 | 40 to 46 °C |
+| 7.4 | about 1.0 | about 7.5 | 75 to 84 °C |
+| 12 | 1.3 to 1.4 | about 16 | 110 to 123 °C |
+
+Its polyester softens at 70 °C. The table is for the fabric, not for our exact pad, so measure the pad's resistance when it arrives. Stuck on at 16 W, it would empty the 23.1 Wh in under 1.5 hours.
+
+**Proposed, OPEN: give the heater its own four cells and two pads.** Nothing is bought, and it needs a ruling.
+
+- The four cells sit in the inner box and share no wire with the main string. A heater that sticks on, for any reason, can only empty its own cells. The logger, GPS, modem and FPGA keep theirs. No program has to work for that to hold.
+- Four cells give about 5 to 6 V. Two pads side by side then give about 8 W, and by the table stay near 45 °C, warmer with fresh cells. One pad gives about 4.4 W, and the model's cold case falls to −36 °C, which misses the −30 °C rule. Each pad gets its own switch, because both together draw about 1.6 A and one switch is rated for 1.5 A.
+- Energy: four cells hold 21 Wh on the label, 11.5 Wh at the 55% guess. The cold case needs 7.5 Wh. That is 54% more than needed.
+- The main string then needs 7.2 Wh of its 23.1 Wh.
+- **What it does not fix:** with the heater stuck on from switch-on, the model empties the four cells in about 1.4 hours, warms the box to 46 to 49 °C on the ground, and then leaves it without heat. The main cells pass −40 °C 1.5 to 2 hours after launch and stay below it for 79 minutes in the cold case (down to −58 °C) and 37 minutes in the middle case (−45 °C). They still hold their energy, but they are outside their rating for that time, the same as with a heater that never starts (P3).
+- Weight: about 60 g of cells, plus a holder.
+- **The thermal cut-off stays**, in the heater's own circuit. A switch that opens at 40 to 45 °C stops overheating. One with a DC rating has not been found.
+
+All of this is **[estimated]**. T2 decides.

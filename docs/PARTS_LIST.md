@@ -47,7 +47,7 @@
 | I2C-to-serial adapter for the Iridium modem — Sandbox Electronics SC16IS750 module | 1 | $16.50 | $16.50 | Sandbox Electronics | In stock | ESSENTIAL · OPEN | https://sandboxelectronics.com/?product=sc16is750-i2cspi-to-uart-bridge-module The logger's one serial port is taken by the FPGA. Check the board's clock crystal and address against the program. |
 | 5 V step-down converters, up to 21 V in — Adafruit MPM3610 (PID 4739). One for the FPGA, one for the rest | 2 | $6.95 | $13.90 | Adafruit | In stock | ESSENTIAL · OPEN | https://www.adafruit.com/product/4739 Cold rating not checked. |
 | Heater switch — Adafruit MOSFET driver (PID 5648) | 1 | $3.95 | $3.95 | Adafruit | In stock | ESSENTIAL · OPEN | https://www.adafruit.com/product/5648 |
-| Heating pad, 10 × 5 cm — Adafruit (PID 1481) | 1 | $7.95 | $7.95 | Adafruit | In stock | ESSENTIAL · OPEN | https://www.adafruit.com/product/1481 Its output on our battery is not checked. The plan needs about 6 W. |
+| Heating pad, 10 × 5 cm — Adafruit (PID 1481) | 1 | $7.95 | $7.95 | Adafruit | In stock | ESSENTIAL · OPEN | https://www.adafruit.com/product/1481 **Does not fit the 12 V string:** by the maker's table it would draw about 16 W and pass 110 °C, and its fabric softens at 70 °C. `POWER_HEATING_BUDGET.md` section 11 proposes four cells of its own and a second pad. |
 
 **Battery-voltage wire, unpriced:** two resistors, 100 kohm and 10 kohm (logger pin 11).
 **Power path, OPEN:** 8 cells in series feed the step-down converters, `POWER_HEATING_BUDGET.md` section 7. A cold load test of the full string is still owed. The logger turns the FPGA off through its converter's enable pin, so it needs no part of its own. That pin may be pulled up to battery voltage, which would damage the logger's 3.3 V pin, so check the board first. The heater needs its own thermostat, because the logger has no spare pin. None has been found for −30 °C. Do not order any of this until the cold test.
@@ -108,10 +108,13 @@
 | **Budget** | **$3,000.00** |
 | **HEADROOM on priced lines** | **$20.73** |
 
-**Status: priced lines UNDER budget by $20.73. Purchases: ZERO.** Lines marked OPEN are priced as candidates and are not chosen yet. These have no price, and must fit in the $20.73:
+**Status: priced lines UNDER budget by $20.73. Purchases: ZERO.** Lines marked OPEN are priced as candidates and are not chosen yet. These are not in the total yet, and together they do not fit in the $20.73:
 
-- a fill scale
-- a thermostat for the heater
+- a fill scale that reads to 50 g or better: candidate $10.99, OPEN
+- a power meter for T2: Adafruit INA228 (PID 5832), candidate $14.95, OPEN. With the scale that is $25.94, which is $5.21 over the line. Recorded, not ordered
+- a thermostat for the heater, and a thermal cut-off with a DC rating
+- if the heater gets its own cells (OPEN): one more 8-pack ($17.49), a second pad ($7.95), a second switch ($3.95) and a holder for four cells
+- the cells that T2 empties. The two payload packs cover only the main string for two flights
 - two resistors, a programming cable, wire and connectors
 - a low-pressure sensor, if pressure is wanted above 9 km
 
