@@ -16,6 +16,14 @@ Written 2026-12-27. **None of these tests has been run, and nothing for them has
 
 `python ground/bench.py B00000.BIN --heard NAME.bin` compares the card with what the ground station heard. It counts a beacon as lost if it is on the card and was not heard, also at the start and the end. The dashboard does not.
 
+## Meters
+
+**The project owns no multimeter and no power meter that we can count on** (2026-12-27). Three checks need one: B rows 9 and 10, and T2.
+
+- **The two INA228 candidates can serve all three.** Each measures voltage as well as current and energy. Until they are here, those checks do not count as passed, and nobody guesses the result.
+- **An INA228 has no display.** A second small board has to read it and write the values down. That is never the flight logger, because it is part of what is tested. The reading program is not written, and the reading board is not chosen.
+- **What needs no meter can go first:** W, and the other B rows with the logger on USB power. T1 uses the whole payload, so it waits for row 9. A run to empty with a clock shows how long a pack lasts, and it does not show the energy. It cannot pass T2.
+
 ## Stop at once
 
 | When | Do |
@@ -56,17 +64,18 @@ What costs least and can stop the project comes first. A line needs all the line
 
 | Limit | Pass |
 |---|---|
-| Gondola | Under 6 lb (2,722 g). Expected 2,118 g |
-| Whole train | Under 12 lb (5,443 g). Expected 2.22 kg with 450 g in the bays, 2.67 kg with full ones |
+| Gondola | Under 6 lb (2,722 g). Expected 2,164 g with full bays |
+| Whole train | Under 12 lb (5,443 g). Expected 2.26 kg with 450 g in the bays, 2.71 kg with full ones |
 | Bays together, flight 1 | At most 450 g, until T5 says otherwise |
-| Weight in ounces divided by the smallest face in square inches | At most 3. Expected 0.64 |
+| Weight in ounces divided by the smallest face in square inches | At most 3. Expected 0.66 |
 | Cord, each of three samples | Parts below 50 lb |
+| Hangs crooked, lifted by the bridle, for each way the bays may be loaded | At most 5°, ruled 2026-12-27. The paper figures are in DESIGN_BLUEPRINTS section 1.2 |
 
 The scale must read past 50 lb. If the cord does not part by then, it fails: stop pulling.
 
 ## B. Faults to look for on the real logger board (proposed)
 
-Another session reports the first five from a simulator that is still in review. **They are not confirmed on a board.** Run them once with the current program to see whether they are real, and again after the fix.
+The first five are mistakes that the simulated board found in the flight program. They were repaired on 2026-12-27. **None of it has been seen on a real board.** Run every line with the repaired program. For lines 1 to 5, the program before the repair (commit bbc9943) shows whether the mistake was real.
 
 | # | Do this | Pass |
 |---:|---|---|
@@ -78,7 +87,11 @@ Another session reports the first five from a simulator that is still in review.
 | 6 | Pull the card out for 2 minutes and put it back | Beacons go on, the card flag goes off and comes back |
 | 7 | Take the FPGA's data wire off | Ten resets at most, then the FPGA stays on |
 | 8 | Time the FPGA from power-on to its first packet | Well under 30 s |
-| 9 | Measure the voltage on pins that the 12 V side could reach, before connecting the logger | At most 3.3 V |
+| 9 | Measure the voltage on pins that the 12 V side could reach, before connecting the logger. Without a meter, the logger is not connected to the 12 V side | At most 3.3 V |
+| 10 | Measure the 3.3 V supply of the sensor wires during the 2 s that the logger switches it off, all parts connected | Below 0.3 V (proposed). The two data lines keep their pull-ups while the supply is off and may feed the parts, which then do not restart. The simulator cannot show this |
+| 11 | Hold the sensor clock wire to ground through 100 ohm, first for 3 s, then for 70 s | After 3 s: all readings are back at once. After 70 s: they are back once the logger has switched the wires off and on. No restart of the logger in either |
+| 12 | Time the GPS from power-on to its first report and to its first position, cold and warm, under open sky | First report in less than 60 s. If it takes longer, the logger cuts its power too early and the program has to wait longer. The time to a position is written down |
+| 13 | Record for an hour on the memory card that will fly, and note the longest gap in the motion records | Written down. A card that pauses for long costs motion records |
 
 ## T8. GPS and clock
 
@@ -87,6 +100,7 @@ Another session reports the first five from a simulator that is still in review.
 
 | Limit | Pass |
 |---|---|
+| GPS inside the closed boxes, lying over the cells as in flight, against the same hour in the open | Signal at most 3 dB weaker, ruled 2026-12-27. If it fails, the GPS gets another place. No satellite dropouts (proposed) |
 | Height limit in the maker's document, in balloon mode | Above 18 km. Note the page |
 | Clock records in one hour | None dropped |
 | After the power loss (proposed) | Balloon mode is confirmed again, and the pulse is back |
@@ -117,9 +131,10 @@ Another session reports the first five from a simulator that is still in review.
 
 ## T2. Cold
 
-- **Need:** foam box with dry ice, the closed payload, thermometers rated for −80 °C on the cells, on the FPGA's crystal and in the outer box. A watt-hour meter in the battery wire: the logger measures no current. **No meter, no result.** It has to cover about 9 to 15 V and the current of the whole string, and either add up watt-hours itself or log volts and amps. None is on the parts list. Unless one is already at hand, it goes on the overage list with a price. Nothing is ordered before funding.
-- **First, the ground hold:** hand warmers active in the closed inner box at room temperature, for the whole wait before launch (1 hour in the plan). Measure the hottest cell. Stop at 60 °C. Afterwards look for water on the boards: warmers give it off, and it has shorted electronics on another flight.
-- **Do:** cool in steps to −78 °C. Stay there for at least 2 hours. Then go on until the pack is empty, with the heater working.
+- **Need:** foam box with dry ice, the closed payload, thermometers rated for −80 °C on the cells, on the FPGA's crystal and in the outer box. A watt-hour meter in the battery wire: the logger measures no current. **No meter, no result.** The main string (about 9 to 15 V) and the heater's string (about 3 to 7 V) each get a meter, in the same run. The candidates are two INA228 boards (`PARTS_LIST.md`). Nothing is ordered before funding.
+- **Cells:** 8 for the main string and 4 for the heater, all new and of the flight type. The stuck-heater run takes 4 more. That is 16, two packs.
+- **First, the ground hold:** hand warmers active in the closed inner box at room temperature, for the whole wait before launch (1 hour in the plan). Measure the hottest cell and the hottest air in the box, with the electronics running. Stop at 60 °C. Afterwards look for water on the boards: warmers give it off, and it has shorted electronics on another flight.
+- **Do:** cool in steps to −78 °C. Stay there for at least 2 hours. Then go on until both strings are empty, with the heater working from its own flight cells, wired as in flight.
 - **Same box:** both cut-downs (T9), the camera and the backup tracker.
 - **Hand warmers and heater:** one run with each, because this test decides which one leads.
 
@@ -129,14 +144,16 @@ Another session reports the first five from a simulator that is still in review.
 | Restarts | None |
 | Coldest cell | Never below −30 °C. If the design cannot hold that, the design changes, not the number |
 | Hottest cell | Never above 60 °C, the maker's limit, also in the ground hold |
-| Energy until empty, full 8-cell string held at −30 °C, heater cycling | At least 22.1 Wh, measured. Below 14.7 Wh it cannot fly |
+| Energy until empty, main string of 8 cells at −30 °C | At least 10.8 Wh, measured. Below 7.2 Wh it cannot fly |
+| Energy until empty, heater string of 4 cells at −30 °C | At least 11.3 Wh, measured. Below 7.5 Wh it cannot fly |
+| Hottest air in the closed inner box, ground hold | Written down. It has no limit yet |
 | Lowest pack voltage while a radio sends (proposed) | At least 5.9 V, on the meter. The logger misses short dips |
 | Camera | Films for at least 2.6 hours plus the wait before launch |
 | Backup tracker | Reports its place outdoors afterwards, once upright and once on its side |
 
 **Heater control on trial:** the alarm output of the outside-probe board may switch the heater here, if its idle state has been measured first and a separate cut-off is fitted. The board senses its own temperature, so it has to sit against the pack while its wire still measures the outside air. It gets the job only if the cells stay at −30 °C or above.
 
-**Heater stuck on, a run of its own:** bridge the heater's switches so that nothing can turn it off. Start warm, with the box closed. The thermal cut-off must open before the hottest cell reaches 60 °C, and someone must see it open. Then bridge the cut-off too and repeat in the cold: the main string must keep the logger and the modem running after the heater has used all the energy it can reach. Stay with it, and stop at 60 °C on any cell or 70 °C on a pad.
+**Heater stuck on, a run of its own:** bridge the heater's switches so that nothing can turn it off. Start warm, with the box closed. The thermal cut-off must open before the hottest cell reaches 60 °C, and someone must see it open. That is the first of the two limits. The second is the heater's own cells: bridge the cut-off too and repeat in the cold. The heater must stop once its four cells are empty, and the main string must keep the logger and the modem running after that. Watch both happen. Stay with it, and stop at 60 °C on any cell or 70 °C on a pad.
 
 Also write down the difference between the logger's own temperature and the crystal's. The clock result needs it.
 
@@ -168,19 +185,19 @@ Check the cells for dents before touching anything else.
 
 ## T5. Parachute
 
-- **Need:** the train as it will fly, with 450 g in the bays (2.22 kg [estimated]; use the weight from W), a legal high place with nobody below, two marks 10 m apart near the ground, a phone on a tripod at 60 frames a second or more. No wind.
+- **Need:** the train as it will fly, with 450 g in the bays (2.26 kg [estimated]; use the weight from W), a legal high place with nobody below, two marks 10 m apart near the ground, a phone on a tripod at 60 frames a second or more. No wind.
 - **Do:** drop it three times from high enough that it falls steadily well before the first mark. Time it between the marks in the film.
 
 | Test place | Pass: fall at most | Expected | Full bays again at |
 |---:|---:|---:|---:|
-| Sea level | 4.42 m/s | 4.02 m/s | 3.62 m/s |
-| 500 m | 4.52 m/s | 4.12 m/s | 3.71 m/s |
-| 1,000 m | 4.64 m/s | 4.22 m/s | 3.80 m/s |
-| 1,500 m | 4.75 m/s | 4.32 m/s | 3.90 m/s |
+| Sea level | 4.42 m/s | 4.06 m/s | 3.63 m/s |
+| 500 m | 4.52 m/s | 4.16 m/s | 3.72 m/s |
+| 1,000 m | 4.64 m/s | 4.26 m/s | 3.81 m/s |
+| 1,500 m | 4.75 m/s | 4.37 m/s | 3.91 m/s |
 
 **Where the limit comes from.** The landing limit is 5 m/s at 1,500 m on a 35 °C day. Air at that height is thinner, and warm air is thinner still: 5 ÷ 1.052 = 4.75 m/s there in standard air (6 °C), and 4.75 × √(1.058 ÷ 1.225) = 4.42 m/s at sea level. An earlier proposal of 4.6 m/s at sea level left out the heat. The table assumes standard air at the test place.
 
-**Why 450 g.** With full bays (2.67 kg) the paper landing in that hot case is 4.99 m/s, so nothing is left over, and the maker's ratings scatter by up to 7%. With 450 g it is 4.55 m/s, or 4.87 m/s if the parachute is 7% worse.
+**Why 450 g.** With full bays (2.71 kg) the paper landing in that hot case is 5.03 m/s, which misses the limit, and the maker's ratings scatter by up to 7%. With 450 g it is 4.60 m/s, or 4.92 m/s if the parachute is 7% worse.
 
 **The last column** decides about full bays. If all three drops are at or below it, the full train would land with at least 10% to spare, and the 450 g limit ends without a new decision. On paper the parachute does not get there, so plan with 450 g.
 

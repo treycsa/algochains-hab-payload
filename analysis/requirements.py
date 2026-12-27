@@ -77,15 +77,19 @@ def thinner(celsius, height=LAND_AT):
     return math.sqrt((celsius + 273.15) / (288.15 - 0.0065 * height))
 
 
+def load(bays=BAYS_KG):
+    """Train under the parachute, kg."""
+    return failure_modes.load() - BAYS_KG + bays
+
+
 def expected(height, bays=BAYS_KG):
     """Fall under the 6 ft parachute in standard air (m/s), with this much in the bays (kg)."""
-    return f.landing(6, failure_modes.load() - BAYS_KG + bays, height)
+    return f.landing(6, load(bays), height)
 
 
 def full_bays_again(height, bays=BAY_LIMIT_KG):
     """Fall in T5, tested with this much in the bays, that shows 10% to spare for full bays on a 35 C day."""
-    full = failure_modes.load()
-    return 0.9 * same_parachute(LIMIT, LAND_AT, height) / thinner(35) * math.sqrt((full - BAYS_KG + bays) / full)
+    return 0.9 * same_parachute(LIMIT, LAND_AT, height) / thinner(35) * math.sqrt(load(bays) / load())
 
 
 def drop_height(speed):

@@ -27,7 +27,7 @@ class Probe(C.Structure):
 class Chip:
     def __init__(self, id_=0x41):
         self.regs, self.id, self.air, self.there, self.running, self.fault = {4: 0, 5: 0, 6: 0}, id_, 20.0, True, True, 0
-        self.fail_from, self.calls = 10**9, 0
+        self.fail_from, self.calls, self.stops, self.stopped = 10**9, 0, None, False
         self.p, self.keep = Probe(), (WRITE(self.write), READ(self.read))
         lib.probe_init(C.byref(self.p), *self.keep)
 
@@ -44,6 +44,11 @@ class Chip:
     def read(self, reg, out, size):
         if not self.answers():
             return 0
+        if self.stops is not None and (reg == 0 or self.stopped):   # it loses contact in the middle of its answer
+            self.stopped, self.there = True, self.stops == 0
+            for i in range(size):
+                out[i] = self.stops
+            return 1
         data = {0x20: bytes([self.id, 0x11]), 0: struct.pack(">h", round(self.air * 16)),
                 4: bytes([self.regs[4] | self.fault])}.get(reg) or bytes([self.regs.get(reg, 0)])
         for i in range(size):
@@ -88,6 +93,14 @@ class TestProbe(unittest.TestCase):
             self.assertEqual((c.regs[5], c.regs[6]), (0, 0))
             self.assertEqual(c.second(), 20)
 
+    def test_chip_that_stops_in_the_middle_of_its_answer(self):
+        """Nobody sends, so the board reads ones. Or the data wire is held low: the board reads zeros, and takes them for answers."""
+        for level in (0xFF, 0):
+            c = Chip()
+            self.assertEqual(c.second(), 20)
+            c.stops = level
+            self.assertEqual([c.second(), c.second()], [None, None])
+
     def test_missing_wrong_or_failing_chip(self):
         other = Chip(id_=0x40)
         self.assertIsNone(other.second())
@@ -98,7 +111,7 @@ class TestProbe(unittest.TestCase):
         self.assertEqual(c.p.found, 0)
         c.there = True
         self.assertEqual(c.second(), 20)
-        for c.fail_from in range(1, 7):                 # the wire bus fails at each step in turn
+        for c.fail_from in range(1, 8):                 # the wire bus fails at each step in turn
             self.assertIsNone(c.second())
             self.assertEqual(c.p.found, 1)
         c.fail_from = 10**9

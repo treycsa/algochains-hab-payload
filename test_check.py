@@ -18,6 +18,7 @@ for name in [n for n in os.environ if n.startswith("GIT_")]:  # a git hook sets 
 HEAD = "import atexit, os, subprocess, sys, time, unittest\nclass T(unittest.TestCase):\n    def test_one(self): pass\n"
 GOOD = HEAD + "    def test_two(self): self.assertEqual(1, 1)\n"
 BOARD = "firmware/boards/icebreaker/build.sh"
+FALLBACK = "firmware/boards/upduino/build.sh"
 PROOFS = "firmware/timestamp/formal/prove.py"
 
 
@@ -198,6 +199,10 @@ class Check(unittest.TestCase):
             self.assertRegex(out, rf"failed .* {BOARD}")
             self.assertNotIn("ba7816bf", out)  # never the hash of an older file
             self.check({BOARD: build}, PATH=path)
+        code, out = self.check({FALLBACK: "exit 1\n"}, PATH=path)
+        self.assertEqual(code, 1, out)
+        self.assertRegex(out, rf"failed .* {FALLBACK}")
+        self.assertRegex(self.check({FALLBACK: build}, PATH=path)[1], rf"passed .* {FALLBACK}")
         (self.root.parent / "tools" / "icebox_vlog").unlink()
         self.assertRegex(self.check({}, PATH=path)[1], rf"skipped .* {BOARD}: no icebox_vlog")
 

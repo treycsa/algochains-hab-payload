@@ -7,7 +7,7 @@ module tb_boards;
     integer log, n;
     always #41.6666 clk12 = ~clk12;
     always #5 clk100 = ~clk100;
-    top_icebreaker a (.CLK(clk12), .PPS(pps), .TX(sky), .LEDG_N());
+    top_icebreaker a (.CLK(clk12), .PPS(pps), .TX(), .DATA(sky), .LEDG_N());
     top_nexys b (.CLK100MHZ(clk100), .CPU_RESETN(1'b1), .PPS(pps), .UART_RXD_OUT(twin), .LED0());
     uart_probe #("S") pa (.rx(sky));
     uart_probe #("T") pb (.rx(twin));

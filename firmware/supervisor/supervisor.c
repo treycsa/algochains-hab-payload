@@ -16,7 +16,7 @@ static uint8_t fresh(supervisor_age_t *a, uint32_t now) {
 void supervisor_init(supervisor_t *s, uint32_t now) {
     memset(s, 0, sizeof *s);
     s->last_beacon = now - BEACON_EVERY_MS;
-    s->fpga_watch = s->wires_watch = now;
+    s->fpga_watch = s->wires_watch = s->gps_watch = now;
     s->gps_setup_at = now - GPS_SETUP_EVERY_MS;
 }
 
@@ -81,6 +81,7 @@ void supervisor_gps_byte(supervisor_t *s, uint8_t byte, uint32_t now) {
         if (good && sum[0] == b[98] && sum[1] == b[99]) {
             const uint8_t *p = b + 6;
             mark(&s->gps_report, now);
+            s->gps_watch = now;
             int time_ok = (p[11] & 0x07) == 0x07;                       // date, time, resolved
             int fix_ok = (p[20] == 3 || p[20] == 4) && (p[21] & 0x01)   // 3D, within limits,
                 && !(p[78] & 0x01);                                     // position not marked invalid
@@ -90,6 +91,7 @@ void supervisor_gps_byte(supervisor_t *s, uint8_t byte, uint32_t now) {
                 s->now.lat_e7 = (int32_t)le32(p + 28);
                 s->now.alt_cm = (int32_t)le32(p + 36) / 10;             // above mean sea level
                 mark(&s->fix, now);
+                s->gps_tries = 0;
             }
             s->gps_len = 0;
             return;
@@ -137,8 +139,13 @@ int supervisor_poll(supervisor_t *s, uint32_t now, uint8_t out[BEACON_SIZE]) {
         }
     }
     // Signed: an answer can carry a slightly later time than the pass that polls.
-    if ((int32_t)(now - s->wires_watch) >= (int32_t)WIRES_SILENT_MS) {
-        s->wires_watch = now;
+    int all = (int32_t)(now - s->wires_watch) >= (int32_t)WIRES_SILENT_MS;
+    // A receiver that hangs needs its power cut too. One without a fix still reports. A satellite
+    // message that is cut off by this can be sent, and paid, twice.
+    int gps = (int32_t)(now - s->gps_watch) >= (int32_t)(WIRES_SILENT_MS << s->gps_tries);
+    if (all || gps) {
+        s->wires_watch = s->gps_watch = now;
+        if (!all && s->gps_tries < GPS_DOUBLINGS) s->gps_tries++;
         todo |= SUPERVISOR_RESET_WIRES;
     }
     if (now - s->last_beacon >= BEACON_EVERY_MS) {

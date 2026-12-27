@@ -1,6 +1,6 @@
 # What could fail, and how we would catch it
 
-Paper study, 2026-12-27. No flight hardware has been bought, built or tested. Every figure is **[estimated]** and comes from `python analysis/failure_modes.py`, for the full 2.67 kg load with the heavier cut-downs and the reflector. Flight 1 is limited to 450 g in the bays, so its 2.22 kg train falls about 9% slower.
+Paper study, 2026-12-27. No flight hardware has been bought, built or tested. Every figure is **[estimated]** and comes from `python analysis/failure_modes.py`, for the full 2.71 kg load with the heavier cut-downs and the reflector. Flight 1 is limited to 450 g in the bays, so its 2.26 kg train falls about 9% slower.
 
 ## How to read it
 
@@ -27,7 +27,7 @@ The first version found these faults in the programs. They were changed the same
 
 ## What to fix first
 
-1. **P4: the heater has no thermostat or cut-off, and its pad does not fit the 12 V string.** Stuck on, it would empty the batteries in under 1.5 h. `POWER_HEATING_BUDGET.md` section 11 shows a way to control it with a part already on the list, and proposes four cells of its own.
+1. **P4: the heater has no thermostat or thermal cut-off yet.** It has four cells of its own since 2026-12-27, so stuck on it can no longer empty the main string. It would still leave the box without heat after about 1.4 h. `POWER_HEATING_BUDGET.md` section 11 shows a way to control it with a part already on the list.
 2. **P3: nothing measures the cells' temperature**, so a heater that stays off shows up only as falling voltage.
 3. **C1 and C2: two gaps remain in the second cut-down.** A board that restarts more often than every 15 s never cuts, and a pin wire that stays shorted for 60 s after a restart clears the timer.
 4. **P7: hand warmers in the inner box** can overheat the cells before launch. They stay there for T2, which now starts with a ground hold that measures it.
@@ -36,7 +36,7 @@ The first version found these faults in the programs. They were changed the same
 
 | One failure | Takes out | Still working |
 |---|---|---|
-| Any cell or contact of the 8 in the string (P1) | Logger, FPGA, GPS, modem, heater | SPOT Trace near the ground, AirTag, camera, both cut-downs |
+| Any cell or contact of the 8 in the string (P1) | Logger, FPGA, GPS, modem | Heater, SPOT Trace near the ground, AirTag, camera, both cut-downs |
 | Logger (L1) | Card, beacons, satellite messages | SPOT Trace near the ground, AirTag, camera, both cut-downs |
 | Qwiic wires, if switching them off and on does not help (L2) | GPS, modem, all sensors | FPGA log on the card, SPOT Trace near the ground, both cut-downs |
 | Parachute (S1) | Safe landing | Nothing |
@@ -56,9 +56,9 @@ The table comes from `analysis/failure_modes.csv`. That file also names the soft
 | C1 | **Second cut-down:** Its board restarts more often than every 15 s | It never cuts. Slower restarts only delay it: one every 59 s moves a 150-minute cut to about 196 minutes | No light on the ground; nothing in flight | Progress is saved every 15 s | software gap | T2 on flight cells at -78 C, with the restarts counted. Allow for a late cut when setting the time |
 | C2 | **Second cut-down:** The pin wire shorts as the board restarts, and stays shorted for 60 s | The timer clears. It cuts late if the short goes away, or never if it stays | Nothing in flight | A shorter short, or one with no restart, is ignored | software gap | Route the pin wire so that it cannot chafe or be crushed. Check it at T4 |
 | S1 | **Safety:** Parachute tangles or does not open | Falls at about 21 m/s at sea level instead of under 5 | Fast fall in GPS height | Hung open below the balloon; swivel; both cut-downs above it | paper | T5 with the full train, three drops. There is no second parachute: open ground under the whole descent is the only other guard |
-| S2 | **Safety:** Burst latex stays attached | Lands at 5.9 m/s, over the 5 m/s limit; can also tangle the parachute | Fall rate from GPS | A cut-down fires after burst | paper | Set at least one cut-down to fire after burst; put it on the go/no-go list |
+| S2 | **Safety:** Burst latex stays attached | Lands at 6.0 m/s, over the 5 m/s limit; can also tangle the parachute | Fall rate from GPS | A cut-down fires after burst | paper | Set at least one cut-down to fire after burst; put it on the go/no-go list |
 | S3 | **Safety:** Both cut-downs fail | As S2 after a burst. If the balloon floats, nothing ends the flight | No sudden change in climb at the cut time | Two units with separate cells, wires and triggers | paper | T2 cut at -78 C on flight cells, and T9. Never set both from one command |
-| S5 | **Safety:** Underfilled balloon, or a leak | 1 kg short on lift climbs at 2.9 m/s and takes 185 minutes to burst instead of 105, so it drifts far longer | Climb rate in the first 10 minutes | Fill scale; drift limit; timed cut | paper | Buy the fill scale. Set the cut time so that a slow climb still ends inside the drift limit |
+| S5 | **Safety:** Underfilled balloon, or a leak | 1 kg short on lift climbs at 3.0 m/s and takes 184 minutes to burst instead of 105, so it drifts far longer | Climb rate in the first 10 minutes | Fill scale; drift limit; timed cut | paper | Buy the fill scale. Set the cut time so that a slow climb still ends inside the drift limit |
 | S6 | **Safety:** Helium or line handling accident | Injury | Seen by the crew | Helper rule, ground anchor, wind limits | paper | T10 with a weight in place of the balloon's pull, three times |
 | S7 | **Safety:** Aircraft do not know that it is there | Collision hazard | Not visible to us | Notice to the FAA and weather limits. The reflector is only a supplement | paper | File the notice; confirm on the day |
 | C4 | **Second cut-down:** Cells or wire too cold to cut | No cut. Its cells are rated to -40 C and it has no heater | Nothing in flight | Six tries | paper | T9: one cut of each unit at -78 C. Add foam round it, or a heater |
@@ -70,18 +70,18 @@ The table comes from `analysis/failure_modes.csv`. That file also names the soft
 | # | What fails | What happens | How we would see it | Guard today | Evidence | Next step |
 |---|---|---|---|---|---|---|
 | P7 | **Power:** Hand warmers overheat the inner box before launch | If a pack gives 3 W or more, the model passes the cells' 60 C limit on the ground | No sensor sits on the cells | None | none | Ruled: warmers stay in the inner box for T2. First a ground hold there: closed box, room temperature, the whole pre-launch wait, hottest cell measured. See POWER_HEATING_BUDGET.md section 11 |
-| P1 | **Power:** One cell or contact in the 8-cell string opens | Logger, FPGA, GPS, modem and heater all stop. SPOT Trace, camera and cut-downs carry on | All messages stop at once | None in flight: it is a single point of failure | none | Spring-loaded or welded contacts, shake test, cold load test of the full string (T2) |
+| P1 | **Power:** One cell or contact in the 8-cell string opens | Logger, FPGA, GPS and modem all stop. SPOT Trace, camera and cut-downs carry on | All messages stop at once | None in flight: it is a single point of failure | none | Spring-loaded or welded contacts, shake test, cold load test of the full string (T2) |
 | P3 | **Power:** Heater stays off | Cells pass -40 C about 67 minutes after launch and stay below for 101 minutes (cold case) | Battery voltage only. No thermometer is on the cells | None | none | Send the inner-box temperature in the beacon; T2 run with no heat |
-| P4 | **Power:** Heater stays on | On the 12 V string the listed pad would draw about 16 W and empty the usable energy in under 1.5 h. The electronics stop in flight. Cut-downs and SPOT Trace have their own cells | Battery voltage falls early | None: no thermostat and no cut-off is chosen | none | Ruled: a thermal cut-off and a limit on energy, both independent of the thermostat. Proposed: the heater gets four cells of its own (POWER_HEATING_BUDGET.md section 11). OPEN until chosen and until both act in T2 |
 | P6 | **Power:** Converter enable pin carries battery voltage | Damages the logger's 3.3 V pin 32 | Meter on the bench | None | none | Measure the enable pin before it is ever connected to the logger |
 | R1 | **Long-range radio:** The flight program has no radio in it | The main link to the ground does not exist yet | Known now | Study code only; no module cleared | none | Choose and clear a module; find it a connection, since only pin 12 is free |
 | R4 | **Backup tracker:** SPOT Trace does not wake after the cold | If the main power also failed, the payload is lost | No SPOT position after landing | Own cells. Rated only to -30 C and 6,500 m; its deck may reach -57 to -70 C | none | T2 with SPOT Trace on board: it must report after warming up. Give it its own foam pocket |
 | P2 | **Power:** Cells give too little when cold | Voltage falls and the electronics restart or stop | Battery voltage in the beacon | Inner box and heater; 8 in series | paper | Cold load test against the limits in POWER_HEATING_BUDGET.md section 11 |
+| P4 | **Power:** Heater stays on | Its own four cells are empty after about 1.4 h, and then the box has no heat. The main cells pass -40 C and stay below for 37 to 79 minutes. The main string, cut-downs and SPOT Trace keep their energy | Box temperature high at first and then falling. The main battery voltage shows nothing | Four cells of its own bound the energy (ruled). The thermal cut-off has no part yet | paper | Find a thermal cut-off with a DC rating. OPEN until both limits are seen to act in T2, heater forced on (POWER_HEATING_BUDGET.md section 11) |
 | P5 | **Power:** 5 V converter fails or resets | As P1, or only its half if two converters stay separate | Messages stop | Two converters planned | paper | Load test each at -30 C |
 | R5 | **Antennas:** Lands upside down or in brush | Satellite, GPS and SPOT antennas face the ground | Messages stop at landing | Last messages before landing | paper | T4: note which way up it comes to rest. Send messages more often below 5 km |
 | L1 | **Logger:** The logger stops for good | Card, beacons and satellite messages all stop | All messages stop at once | Watchdog restarts it after 8 s; new files at each start | compiled | Pull its power 20 times on the bench and count the files |
-| L2 | **Logger:** The shared Qwiic wires lock up | GPS, satellite modem, outside probe, pressure and motion are lost together. The logger keeps running, so its watchdog does not help | Every reading goes stale at once and satellite messages stop | After 60 s with no answer, the logger switches the Qwiic power off for 2 s and sets everything up again | software | Still a single point: a part that stays shorted keeps them all down. Short the wires on the bench and see them recover |
-| G1 | **GPS:** Loses balloon mode after a power dip | Can stop reporting at altitude | Position goes stale | Setup is sent again until confirmed, and after silence | software | T8 on the real receiver |
+| L2 | **Logger:** The shared Qwiic wires lock up | GPS, satellite modem, outside probe, pressure and motion are lost together. The logger keeps running, so its watchdog does not help | Every reading goes stale at once and satellite messages stop | After 60 s with no answer, the logger switches the Qwiic power off for 2 s, restarts its own side of the wires and sets everything up again | software | Still a single point: a part that stays shorted keeps them all down. Short the wires on the bench and see them recover |
+| G1 | **GPS:** Loses balloon mode after a power dip, or hangs | Can stop reporting at altitude | Position goes stale | Setup is sent again until confirmed, and after silence. After 60 s without a report, the logger switches the Qwiic power off for 2 s, then again after 2 and 4 min and every 8 min until there is a position | software | T8 on the real receiver |
 | G2 | **GPS:** No fix, or a bad one | No position. Satellite messages also slow to one per 5 minutes, because the height is unknown | Fix missing from the beacon | Bad fixes refused; old ones expire after 30 s | software | SPOT Trace is not rated above 6,500 m, so nothing backs this up at altitude |
 | R3 | **Satellite modem:** Modem dead | With no long-range radio, no contact until SPOT Trace reports near the ground | Inbox silent | The logger carries on | software | T2 inside the inner box: it is rated to -40 C |
 
@@ -91,7 +91,7 @@ The table comes from `analysis/failure_modes.csv`. That file also names the soft
 |---|---|---|---|---|---|---|
 | E2 | **Camera:** Stops in the cold | No video | After recovery | Foam pocket planned. Rated to -10 C | paper | T2 with the camera running |
 | L3 | **Logger:** Memory card fails or fills | No full-rate log; beacons still go out | Card flag in the beacon goes off | Tries the card again every 60 s | compiled | Pull the card out on the bench and put it back |
-| L4 | **Logger:** Restarts over and over | Each start allows another 150 paid satellite messages | Beacon counter falls back to 0 | Limit per start only | software | Keep the count on the card, or accept it and watch the bill |
+| L4 | **Logger:** Restarts over and over | Each start counts from 0 again and allows another 150 paid satellite messages: about 290 in a simulated flight that restarted every 45 s | Beacon counter falls back to 0 | Limit per start only | software | Keep the count on the card, or accept it and watch the bill |
 | F1 | **FPGA:** FPGA hangs | Timestamps stop | FPGA part of the beacon goes stale after 30 s, and the reset count goes up | Logger switches its power off and on, up to 10 times in a row | software | Time from power-on to first packet must be well under 30 s: measure it |
 | F2 | **FPGA:** Its data wire breaks while it still works | Ten needless power cuts, then the FPGA is left on. Its packets never reach the card | Reset count in the beacon climbs to 10 | Resets stop after 10 without an answer | software | Pull-check the wire at T10 |
 | F3 | **FPGA:** Time pulse from the GPS stops | No clock measurement; the packets say so | Flag in every packet | Marked, never shown as a clock reading | software | - |
@@ -115,12 +115,12 @@ The table comes from `analysis/failure_modes.csv`. That file also names the soft
 | S1 | Fall at 21 m/s after burst: the landing estimate must follow it |
 | S2 | Latex kept: fall rate 25% higher |
 | S3 | Neither cut fires: drift must be flagged past the limit |
-| S5 | Climb at 2.9 m/s: warn within 10 minutes |
+| S5 | Climb at 3.0 m/s: warn within 10 minutes |
 | P1 | Main power lost at 20 km: only the backup tracker is left |
 | P2 | Voltage sags to a restart, then recovers |
 | P3 | Board temperature falls below -40 C and drops out of the beacon |
-| P4 | Battery falls fast from launch |
-| L1 | Restart in flight: no data lost but the gap |
+| P4 | Heater forced on from launch: the main battery stays normal and the box cools after about 1.4 h |
+| L1 | Restart in flight: up to 10 s not yet saved is lost, and position and pulse for 30 s or more while the GPS starts again (simulated, not seen on a board) |
 | L2 | All Qwiic parts silent from 15 km |
 | L3 | Card lost for 10 minutes, then back |
 | L4 | Restart every 5 minutes |

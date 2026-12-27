@@ -123,13 +123,13 @@ This allows 0.4 V for the diode and 0.5 V for a step-down converter [estimated].
 | RockBLOCK 9603 | [−40 °C](https://www.groundcontrol.com/wp-content/uploads/2026/07/RockBLOCK-9603-Data-Sheet.pdf) | Needs the inner box |
 | SPOT Trace | [−30 °C](https://www.manualslib.com/manual/866245/Spot-Trace.html?page=8) | Too cold on the avionics deck. Its manual also limits it to **6,500 m**, so it must not be counted on for tracking at altitude, only near the ground |
 | GoPro HERO | [−10 °C](https://cliftoncameras.co.uk/uploads/downloads/Product%20Specifications/GoPro/GoPro%20Hero%20Full%20Spec.pdf) | Too cold in every case here. It needs its own foam pocket and a cold test |
-| Other boards | not checked here | |
+| Other boards | see [PART_LIMITS.md](PART_LIMITS.md) | The logger's memory card is probably rated to −25 °C only |
 
 ## 9. How far to trust the heat model
 
 - **It has not been validated.** The one flight with published inside temperatures is the student payload in section 3, which stayed about 21 °C warmer than the outside air. As drawn, our middle case ends up about 22 °C warmer than the coldest air. That agrees, but their box, warmers and outside air were different.
 - **A freezer result could not test it.** The same students reported −3.8 °C inside after 20 minutes in a −80 °C freezer. Their box size and contents are not published, and reasonable guesses give anything from −62 to +9 °C.
-- **The weight inside matters most.** Halving it raises the cold-case heater energy to 8.6 Wh, and doubling it lowers it to 4.5 Wh.
+- **The weight inside matters most.** Halving it raises the cold-case heater energy to 8.6 Wh, and doubling it lowers it to 4.5 Wh. The model has 0.35 kg in the inner box. The layout of 2026-12-27 puts about 0.55 kg there with the heater's cells and four hand warmers, and then the cold case takes about 6.4 Wh, or 7.1 Wh without the warmers. The figures and pass marks in this file stay on 7.5 Wh, which is the safer side.
 - **Warmers fading in step with oxygen is an assumption.** Real ones may do better or worse.
 - Air leaking through the vent is left out, and so is heat stored in the foam.
 
@@ -140,13 +140,17 @@ Ruled on 2026-12-27. Nothing may be ordered yet.
 | Proposal below | Ruling |
 |---|---|
 | 1. Inner foam box | **Yes** |
-| 2. Electric heating first | **Test pending.** T2 carries the inner box, the hand warmers and the 6 W heater set to −30 °C. If the warmers let the cells fall below their limit, electric heating becomes the main one. If they hold, they stay first and the heater is the backup. The heater's energy stays in the budget either way |
-| 3. Eight cells in series | **Yes**, on condition that a cold load test of the full string replaces the 55% capacity guess before flight |
+| 2. Electric heating first | **Test pending.** T2 carries the inner box, the hand warmers and the heater set to −30 °C. If the warmers let the cells fall below their limit, electric heating becomes the main one. If they hold, they stay first and the heater is the backup. The heater's energy stays in the budget either way |
+| 3. Eight cells in series | **Yes**, on condition that a cold load test of the full string replaces the 55% capacity guess before flight. The heater has left this string, see 9 |
 | 4. Logging thermometers in T2 | Not ruled on |
 | 5. Guarantee −30 °C for the coldest cell (section 11) | **Yes**, as a design requirement that T2 proves on the full string. If the design cannot hold it, the design changes, not the number |
 | 6. Keep hand warmers out of the inner box (section 11) | **No.** The heat model is not validated, and warmers have worked on a real flight up to about 26 km. T2 gets a ground hold instead: warmers in the closed inner box at room temperature for the whole wait, hottest cell measured |
 | 7. Probe board's alarm as thermostat (section 11) | **Bench trial only.** It must sense the pack, its idle state is measured first, a separate cut-off is still required, and it has to hold −30 °C in T2. Otherwise a thermostat goes on the overage list |
-| 8. Pass mark for the pack | **At least 22.1 Wh, measured**, at −30 °C with the heater cycling. The 24 Wh below is an upper estimate, not a result |
+| 8. Pass mark for the pack | Was 22.1 Wh for one shared string. **Now per string, measured** at −30 °C on flight cells: section 11, "Pass marks" |
+| 9. The heater gets four cells of its own, two pads and two switches (section 11) | **Yes.** It replaces the earlier demand for a voltage floor or an energy count. An independent thermal cut-off in the heater circuit is still required: **open**, a candidate is in section 11 |
+| 10. Cells that T2 empties | **Yes**, as an open candidate over the budget: up to two more packs, $34.98 |
+| 11. Converters, heater switches, serial adapter, box sensor and motion sensor | **All in the inner box.** The layout and the weight split have to be checked again, and T2 records the hottest air in the closed box |
+| 12. A converter of its own for the experiment bays | **Yes**, as an open candidate, $6.95. The 500 mA for each bay stays |
 
 1. Put the batteries and flight electronics in an inner foam box. The foam list leaves about 0.26 m² of its one sheet, against roughly 0.16 m² for the box. Check that it fits beside the experiment bays, and that GPS and Iridium still see the sky.
 2. Make electric heating the first choice, set to −30 °C, with a cut-off so it can never drain the flight electronics. The 2026-12-27 decision had warmers first and left this budget to settle it.
@@ -196,24 +200,28 @@ These are read from the charts in Energizer's [handbook](https://data.energizer.
 | −30 °C, about 500 mA | 24 Wh at the most [estimated]: the handbook has no voltage curve there | 57% |
 | −40 °C, 250 mA (figure 3) | 14.8 Wh | 35% |
 
-**Eight cells are enough on paper at −30 °C, and not at −40 °C.** At −40 °C they would deliver about the 14.7 Wh of section 6 with no margin, although a −40 °C setting would also need 3 Wh less heat. With the heater on, the load is about 0.6 A, and the margin over 22.1 Wh is thin. The cold load test still decides, against these limits:
+**Eight cells are enough on paper at −30 °C, and not at −40 °C.** At −40 °C they would deliver about the 14.7 Wh of section 6 with no margin, although a −40 °C setting would also need 3 Wh less heat. That was with the heater on this string. It now has its own cells, which takes 7.5 Wh and about 0.6 A off the eight.
 
-| The 8-cell string, held at −30 °C, must | Figure | Basis |
-|---|---:|---|
-| Deliver, at the least | 14.7 Wh, 35% of the 42.0 Wh nameplate | Section 6, cold case |
-| Deliver, with the plan's 50% margin | 22.1 Wh, 53% | 14.7 × 1.5 |
-| Stay above, at 0.6 A with a transmit burst on top | 5.9 V, 0.74 V a cell | Section 7 |
+**Pass marks.** The cold load test decides, for each string by itself, on flight cells held at −30 °C:
 
-The load is about 60 mA with the heater off and 0.6 A more with it on. If the string delivers less than 53%, take the experiment bays' 3.5 Wh out first. That brings the need, with margin, down to 16.8 Wh, or 40%.
+| String | Need, cold case | With the plan's 50% margin | Label | Usable at the 55% guess |
+|---|---:|---:|---:|---:|
+| Main, 8 cells: electronics 3.7 Wh and bays 3.5 Wh | 7.2 Wh | 10.8 Wh | 42.0 Wh | 23.1 Wh |
+| Heater, 4 cells | 7.5 Wh | 11.3 Wh | 21.0 Wh | 11.5 Wh |
+
+- **The figure with 50% margin is the pass mark for each string**, ruled 2026-12-27. Paper figures of batteries are upper limits, and the margin is there for that. If T2 measures less, the design changes, not the mark. Below its need, a string cannot fly at all.
+- The heater string barely reaches its mark on paper, so expect to have to improve the foam or the heater's control.
+- Both strings are measured in the same run, each with a meter of its own, because the heater also warms the box around the main string.
+- The main string must stay above 5.9 V, 0.74 V a cell (section 7), during a transmit burst.
 
 ### Parts that change
 
 | Change | Part | Cost |
 |---|---|---|
 | Inner box, 20 mm foam, about 0.16 m² | Offcut of the foam sheet already listed | none |
-| Heater pad and its switch | On the parts list, but **the pad cannot run from the 12 V string**. See below | see below |
+| Two heater pads, two switches, four cells and a holder | One pad and one switch are on the parts list. **The pad cannot run from the 12 V string.** See below | $29.39 more, plus the holder |
 | Heater thermostat | None on the list. See below | none, if it works |
-| Cut-off against a heater stuck on | Not chosen | unknown |
+| Cut-off against a heater stuck on | Candidate below, with two more switch boards | $18.85 |
 
 **A thermostat may already be on the list.** The outside-probe board, an MCP9601, has four alarm outputs of its own. Its [datasheet](https://www.microchip.com/content/dam/mchp/documents/OTH/ProductDocuments/DataSheets/MCP960X-Data-Sheet-20005426.pdf) says an alarm can follow the chip's own temperature instead of the wire's, trip on falling temperature, and use a set hysteresis (register 5-11). The [board](https://learn.adafruit.com/adafruit-mcp9601?view=all) brings them out as pins A1 to A4, and the listed heater switch accepts a 2.5 to 20 V signal. The board sits in the inner box, so one alarm could switch the heater at −30 °C without using a logger pin.
 
@@ -235,14 +243,20 @@ Check these before relying on it:
 
 Its polyester softens at 70 °C. The table is for the fabric, not for our exact pad, so measure the pad's resistance when it arrives. Stuck on at 16 W, it would empty the 23.1 Wh in under 1.5 hours.
 
-**Proposed, OPEN: give the heater its own four cells and two pads.** Nothing is bought, and it needs a ruling.
+**Ruled on 2026-12-27: the heater gets its own four cells and two pads.** Nothing is bought. The pad must never go back on the 12 V string.
 
 - The four cells sit in the inner box and share no wire with the main string. A heater that sticks on, for any reason, can only empty its own cells. The logger, GPS, modem and FPGA keep theirs. No program has to work for that to hold.
 - Four cells give about 5 to 6 V. Two pads side by side then give about 8 W, and by the table stay near 45 °C, warmer with fresh cells. One pad gives about 4.4 W, and the model's cold case falls to −36 °C, which misses the −30 °C rule. Each pad gets its own switch, because both together draw about 1.6 A and one switch is rated for 1.5 A.
 - Energy: four cells hold 21 Wh on the label, 11.5 Wh at the 55% guess. The cold case needs 7.5 Wh. That is 54% more than needed.
 - The main string then needs 7.2 Wh of its 23.1 Wh.
 - **What it does not fix:** with the heater stuck on from switch-on, the model empties the four cells in about 1.4 hours, warms the box to 46 to 49 °C on the ground, and then leaves it without heat. The main cells pass −40 °C 1.5 to 2 hours after launch and stay below it for 79 minutes in the cold case (down to −58 °C) and 37 minutes in the middle case (−45 °C). They still hold their energy, but they are outside their rating for that time, the same as with a heater that never starts (P3).
-- Weight: about 60 g of cells, plus a holder.
-- **The thermal cut-off stays**, in the heater's own circuit. A switch that opens at 40 to 45 °C stops overheating. One with a DC rating has not been found.
+- Weight: about 60 g of cells, counted in the landing figures (`FLIGHT_BUDGET.md` section 2). The holder and the second pad come on top and have no known weight.
+- **The thermal cut-off stays**, in the heater's own circuit. A switch that opens at 40 to 45 °C stops overheating. **Candidate, OPEN, accepted 2026-12-27:** Sensata Airpax 67L045. T2 still runs the stuck-heater case with the cut-offs watched.
+  - It is closed when cold and [opens at 45 °C, give or take 5](https://www.sensata.com/sites/default/files/media/documents/ourproducts_6700_TO220_Subminiture_Thermostat_datasheet.pdf). It closes again by itself, at 20 °C or above. That is under the cells' 60 °C and the fabric's 70 °C.
+  - Its DC rating is **0.5 A** at 48 V. One pad draws about 0.8 A, so **it must not carry the heater's current.** It has to work the signal of a switch.
+  - The switch that it works must be a second one in series with the first, for each pad. In the signal of the first switch it would do nothing if that switch itself fails on. That takes two more switch boards ($3.95 each).
+  - Put it on the cells, not on the pads: the pads reach 40 to 46 °C in normal use.
+  - Price: [$10.95](https://www.digikey.com/en/products/detail/sensata-airpax/67L045/5082091), 190 in stock on a page stored in October 2026. The 40 °C version is [$11.34](https://www.mouser.com/ProductDetail/AIRPAX/67L040?qs=FESYatJ8odItLdhCp8BqiQ%3D%3D), but could open at 35 °C.
+  - **Not known:** its maker states no rating below 40 °C, so T2 must show that it stays closed at −30 °C. Check also that the switch board turns off when its signal wire is open.
 
 All of this is **[estimated]**. T2 decides.
