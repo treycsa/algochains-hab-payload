@@ -105,7 +105,7 @@ Sources: product page https://leemangeophysical.com/product/skyguard-balloon-pay
 | Mass, with 9 V battery | unknown | documentation says the unit runs on a 9 V battery and does not state the battery mass |
 | Operating temperature | unknown | no temperature range was found on the product page or in the public documentation read for this study |
 | Cold behaviour | unknown | lithium 9 V batteries are recommended for high altitude. [typical] documentation. No cold test result is published there |
-| Remote command | documentation says a remote cut-down can be added with the maker’s tracker and XBee radios | that path is a radio transmit path. This study does not authorize it |
+| Remote command | unknown | the SkyGuard documentation describes DIP-switch time and pressure triggers and a serial status header. It does not mention a tracker, XBee, or remote cut-down command. The SkyGuard product page read for this study also does not state a remote command |
 | Onboard triggers | 16 preset times and 16 preset pressures | [typical] documentation. Stock firmware does not, on the pages read, name a command cut from our flight computer |
 
 Two SkyGuard units at 275 g each, without batteries, are 550 g [estimated sum of typical published masses]. That is far above the 95 g train bookkeeping. Battery mass stays unknown, so the flown pair mass is unknown.
@@ -116,10 +116,11 @@ Source: https://leemangeophysical.com/product/balloon-cutdown/.
 
 | Item | Figure | Label |
 |---|---|---|
-| Price | unknown | the product page stated no price |
-| Mass | unknown | the product page stated no mass |
+| Price | unknown | no selling price was stated. Twitter metadata lists Price `$0.00`, which is not a selling price |
+| Mass, page metadata | 0.2 lb | page metadata schema.org weight, unit LBR. Not a weighed unit on this project |
+| Flown PCB mass | unknown | the 0.2 lb metadata figure is not converted here into a chosen gram mass. Weigh a unit before using a flight mass |
 | Operating temperature | unknown | the product page stated no temperature |
-| Stock | unknown | the product page stated no stock |
+| Stock | Out of stock / Retired | as shown on 2026-12-26. Page metadata `product:availability` and twitter Availability say Out of stock. The breadcrumb category and schema category say Retired. This is not a later-buy confirmation |
 | Cut method | hot nichrome wire, wire not included | [typical] product page |
 | Triggers | time, pressure or altitude, and a remote command with the maker’s tracker and XBee radios | [typical] product page. The remote path is a transmit path. This study does not authorize it |
 
@@ -135,7 +136,7 @@ The Rocketman parachute chute release deploys a parachute. It does not cut the p
 - Flown mass of a chosen pair is unknown. The 35 g second-cut-down line is an estimate and is below several published unit masses.
 - Cold behaviour of a chosen pair on this flight is unknown. The HAB Cutter published floor is −60 °C. SkyGuard and the Leeman PCB have no published temperature on the pages read. The HAB Bounder published floor is −80 °C, untested here.
 - Price of two units is known only where a public page stated a unit price. Battery, line, tax, and shipping prices are unknown. HAB Cutter price is unknown. A two-Bounder total at $315.00 each would be $630.00 [estimated arithmetic from the stated unit price], before batteries, line, tax, and shipping. That arithmetic is not a quote and not a choice.
-- Stock for a later buy is unconfirmed.
+- Stock for a later buy is unconfirmed. The Leeman PCB page metadata said Out of stock, and the same page is filed under Retired. That reading is not a later-buy confirmation.
 - Independence of a chosen rigging, including a shared swivel, is untested.
 
 ## 4. Envelope termination
@@ -191,5 +192,6 @@ A later buy of cut-downs, envelope-termination hardware, or a radar reflector st
 - Which two envelope-termination methods will fly, and whether latex burst is accepted as one of them.
 - Whether the HAB-1500 envelope, or a chosen reflector, presents the required echo from 200 MHz to 2700 MHz.
 - HAB Cutter price, HAB Venter price, Leeman cutdown PCB price, battery price, and rigging-line price.
-- SkyGuard mass with its battery, and SkyGuard operating temperature.
+- SkyGuard mass with its battery, SkyGuard operating temperature, and any SkyGuard remote command.
+- Leeman PCB flown mass after a unit is weighed. The page metadata figure is 0.2 lb, not a flight mass.
 - Flight-budget lift and landing after the chosen cut-down mass and any reflector mass are included.
