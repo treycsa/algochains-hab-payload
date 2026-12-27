@@ -89,7 +89,7 @@ The link is "proved" only if the criteria below are met with logged data, not an
 
 - **Structure:** lightweight insulated gondola (foam/composite), single-point or bridle suspension under the balloon train: balloon → parachute → gondola (standard HAB train order).
 - **Compute:** flight FPGA board (§2.1) + a small microcontroller/supervisor for housekeeping, watchdog, and log management. FPGA owns the timestamp core and packet formatting — that is the experiment.
-- **Sensors:** GPS receiver (position/altitude/PPS time), temperature (internal + external), barometric pressure, IMU (accel/gyro), battery voltage/current.
+- **Sensors:** GPS receiver (position/altitude/PPS time), temperature (internal + external), barometric pressure, IMU (accel/gyro), battery voltage/current. **GPS altitude is primary.** The BME280 cannot measure pressure at balloon altitude; its pressure is usable only while it stays inside 300–1100 hPa.
   - *GPS note:* consumer GPS receivers commonly enforce COCOM-style limits (~1,000 knots / ~18 km) **[typical]**; the selected receiver must be a HAB-proven model/config that continues reporting above 18 km in balloon mode. This is a parts-list selection criterion, not an assumption.
 - **Power:** primary lithium cells sized for cold (lithium primary cells are the **[typical]** HAB choice because Li-ion capacity collapses at −40 °C and below), plus insulation and, if mass allows, a small chemical/electrical heater for the battery pack. Full power budget (watts per subsystem, hours of endurance with ≥ 50% margin **TARGET**) is a Phase 0 design deliverable.
 - **Comms (flight side):** LoRa 915 MHz transmitter (primary), Iridium SBD modem (guaranteed path), and an independent, self-contained backup GPS tracker (separate battery, separate antenna) whose only job is recovery.
@@ -115,7 +115,7 @@ The link is "proved" only if the criteria below are met with logged data, not an
 ## 5. Phase plan with gates
 
 ### Phase 0 — Design + Funding (no spend)
-**Work:** this plan; priced parts list (separate document); sponsor package and payload-slot offer (separate documents); launch-site shortlist; partner outreach list for Phase 2 (drafted, not sent under this plan); full power/mass/link budgets; bitstream port started on the Nexys A7 (already owned — $0).
+**Work:** this plan; priced parts list (separate document); sponsor package and payload-slot offer (separate documents); launch-site shortlist; partner outreach list for Phase 2 (drafted, not sent under this plan); full power/mass/link budgets; bitstream port started on the Nexys A7 (already owned — $0). The flight board stays the iCEBreaker. The port note is `docs/ICEBREAKER_PORT.md`. Paper power, heating and 200–400 km radio budgets are `docs/POWER_HEATING_BUDGET.md` and `docs/RADIO_LINK_BUDGET.md`. None of those papers is a hardware measurement.
 **GATE G0 — Funding gate (hard):** ≥ $3,000 in *received or contractually committed* sponsor/payload-slot funds, **and** the parts list priced within the allocations in §7. **No purchase of any kind before G0 clears.** If funding stalls below $3,000, the options are (a) descope to a single flight within the raised amount, re-approved by the owner, or (b) stay at $0 and keep building the free parts (software, bitstream, ground dashboard). The owner decides; the plan does not silently spend.
 
 ### Phase 1 — Build, Test, Fly the Balloon Satellite
@@ -183,7 +183,7 @@ Selection criteria (Phase 0 shortlist scored against these):
 
 | # | Line | Allocation (USD) | Basis / notes |
 |---|------|-----------------:|---------------|
-| 1 | Balloon consumables — balloons + lifting gas, 2 flights' worth | 850.00 | [estimated] Helium is the single largest cost driver in HAB flight; two flights' consumables budgeted so a Flight 1 failure does not end the project. Hydrogen is cheaper but is **not** assumed — flammability handling changes the safety case; any switch needs a written safety review. |
+| 1 | Balloon consumables — balloons + lifting gas, 2 flights' worth | 850.00 | [estimated] allocation. The priced list now uses 1500 g balloons and one helium tank per flight; see PARTS_LIST.md. Hydrogen is cheaper but is **not** assumed — flammability handling changes the safety case; any switch needs a written safety review. |
 | 2 | Flight payload electronics — flight FPGA board, supervisor MCU, GPS, sensors, PCB, storage | 450.00 | [estimated] Allocation for the §4.1 electronics set. Nexys A7 ground twin already owned ($0). |
 | 3 | Iridium SBD modem + airtime credits | 350.00 | [estimated] RockBLOCK-class modem + activation + message credits sufficient for §3.2 targets across test + 2 flights. |
 | 4 | LoRa link — flight modules, ground receiver, antennas, feedline | 150.00 | [estimated] Both ends of the §3.1 primary link plus a spare flight module. |
