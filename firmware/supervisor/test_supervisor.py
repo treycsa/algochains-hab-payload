@@ -16,12 +16,12 @@ class Supervisor(unittest.TestCase):
         r = Rig()
         r.bytes("gps", nav_pvt())
         r.bytes("fpga", encode(Record(2, 77, 5, 12_000_024)))
-        for name, v in (("outside", -39.99), ("board", 21.5), ("pressure", 101325), ("battery", 6.123)):
+        for name, v in (("outside", -76.99), ("board", 21.5), ("pressure", 101325), ("battery", 6.123)):
             r.set(name, v)
         b, reset = r.poll()
         self.assertFalse(reset)
         self.assertEqual(b, beacon.Beacon(63, 0, calendar.timegm((2027, 3, 1, 12, 0, 5)), 15_000_000, -25_000_000,
-                                          3_012_345, -3999, 2150, 101325, 6123, 2, 77, 12_000_024))
+                                          3_012_345, -7699, 2150, 101325, 6123, 2, 77, 12_000_024))
 
     def test_dates(self):
         for when in ((2028, 2, 29, 23, 59, 59), (2027, 1, 1, 0, 0, 0), (2027, 12, 31, 1, 2, 3), (2000, 3, 1, 0, 0, 0)):
@@ -38,7 +38,7 @@ class Supervisor(unittest.TestCase):
 
     def test_out_of_range_readings_are_left_out(self):
         r = Rig()
-        for name, values in (("outside", (-40.1, 85.1, math.nan, math.inf)), ("board", (-300, math.nan)),
+        for name, values in (("outside", (-120.1, 85.1, math.nan, math.inf)), ("board", (-300, math.nan)),
                              ("pressure", (1200, 29999, 110001, math.nan)), ("battery", (-1, 21, math.nan))):
             for v in values:
                 r.set(name, v)
@@ -94,6 +94,37 @@ class Supervisor(unittest.TestCase):
         for _ in range(100):                      # a live FPGA is left alone, with or without GPS pulses
             r.bytes("fpga", encode(Record(3, 0, 0, 0)))
             self.assertFalse(r.poll(1500)[1])
+
+    def test_fpga_that_never_answers_is_left_on_after_ten_resets(self):
+        r, resets, last = Rig(), 0, None
+        for _ in range(1000):
+            b, reset = r.poll(1000)
+            resets, last = resets + reset, b or last
+        self.assertEqual((resets, last.fpga_resets), (10, 10))
+        r.bytes("fpga", encode(Record(9, 1, 2, 3)))         # it speaks again: guarded again
+        self.assertEqual(sum(r.poll(1000)[1] for _ in range(1000)), 10)
+        b = r.poll(10_000)[0]
+        self.assertEqual((b.fpga_resets, b.fpga_flags), (15, 0))      # 15 or more
+
+    def test_silent_wires_are_switched_off_and_on_once_a_minute(self):
+        r = Rig()
+        asked = []
+        for s in range(1, 400):
+            r.t += 1000
+            if s <= 100:
+                lib.supervisor_wires(r.s, C.c_uint32(r.t))
+            if lib.supervisor_poll(r.s, C.c_uint32(r.t), r.out) & 8:
+                asked.append(s)
+        self.assertEqual(asked, [160, 220, 280, 340])
+        lib.supervisor_wires(r.s, C.c_uint32(r.t + 5))        # answered later in the same pass
+        self.assertFalse(lib.supervisor_poll(r.s, C.c_uint32(r.t), r.out) & 8)
+
+    def test_card_flag_follows_the_card(self):
+        r, seen = Rig(), []
+        for working in (0, 1, 1, 0, 1):
+            lib.supervisor_card(r.s, C.c_uint8(working))
+            seen.append(bool(r.poll(10_000)[0].valid & beacon.CARD))
+        self.assertEqual(seen, [False, True, True, False, True])
 
     def test_garbage_does_not_count_as_a_heartbeat(self):
         r = Rig()

@@ -6,17 +6,21 @@
 
 #define BEACON_EVERY_MS   10000u
 #define FPGA_SILENT_MS    30000u   // three missed 10 s heartbeats, plan section 3.5
+#define FPGA_TRIES        10u      // resets in a row without an answer. Then its data wire is
+                                   // the likelier fault, and it is left on
+#define WIRES_SILENT_MS   60000u   // nothing on the shared Qwiic wires has answered
 #define GPS_SETUP_EVERY_MS 5000u  // until the receiver confirms and reports
 #define STALE_MS          30000u   // older readings are left out of the beacon
 
-enum { SUPERVISOR_BEACON = 1, SUPERVISOR_RESET_FPGA = 2, SUPERVISOR_SETUP_GPS = 4 };
+enum { SUPERVISOR_BEACON = 1, SUPERVISOR_RESET_FPGA = 2, SUPERVISOR_SETUP_GPS = 4, SUPERVISOR_RESET_WIRES = 8 };
 
 typedef struct { uint32_t at; uint8_t seen; } supervisor_age_t;
 
 typedef struct {
     beacon_t now;
     supervisor_age_t fix, outside, board, pressure, battery, fpga, gps_report;
-    uint32_t last_beacon, fpga_watch, fpga_resets, gps_setup_at;
+    uint32_t last_beacon, fpga_watch, wires_watch, gps_setup_at;
+    uint8_t fpga_tries, card;
     uint8_t fpga_buf[20], fpga_len;
     uint8_t gps_buf[100], gps_len;
     uint8_t gps_tail[10], gps_set_up;
@@ -28,11 +32,14 @@ extern "C" {
 void supervisor_init(supervisor_t *s, uint32_t now_ms);
 void supervisor_fpga_byte(supervisor_t *s, uint8_t byte, uint32_t now_ms);
 void supervisor_gps_byte(supervisor_t *s, uint8_t byte, uint32_t now_ms);   // UBX NAV-PVT
-// Readings outside the sensor's rated range are ignored, not sent.
+// Readings outside the sensor's rated range are ignored, not sent. The outside
+// probe is allowed down to -120 C. A BME280 stops at -40 C: check before calling.
 void supervisor_outside(supervisor_t *s, float celsius, uint32_t now_ms);
 void supervisor_board(supervisor_t *s, float celsius, uint32_t now_ms);
 void supervisor_pressure(supervisor_t *s, float pascal, uint32_t now_ms);
 void supervisor_battery(supervisor_t *s, float volts, uint32_t now_ms);
+void supervisor_wires(supervisor_t *s, uint32_t now_ms);     // something on the Qwiic wires answered
+void supervisor_card(supervisor_t *s, uint8_t working);
 // Call often. Returns SUPERVISOR_ bits; with SUPERVISOR_BEACON, out holds a beacon.
 int supervisor_poll(supervisor_t *s, uint32_t now_ms, uint8_t out[BEACON_SIZE]);
 #define GPS_SETUP_SIZE 32

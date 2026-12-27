@@ -1,7 +1,7 @@
 # Rockoon FPGA Satellite — Engineering Design + Blueprint Package
 
 **Project:** Balloon-launched (rockoon-concept) miniature FPGA satellite — Phase 1 HAB flight to 30–35 km, Phase 2 partner-led rockoon test
-**Companion documents (source of truth — this package uses ONLY their parts, prices, and limits):** MISSION_PLAN.md · PARTS_LIST.md ($2,925.25 priced total, purchases ZERO) · FLIGHT_BUDGET.md · POWER_HEATING_BUDGET.md · RADIO_LINK_BUDGET.md · LINK_BUDGET.md · DRIFT_STUDY.md
+**Companion documents (source of truth — this package uses ONLY their parts, prices, and limits):** MISSION_PLAN.md · PARTS_LIST.md ($2,979.27 priced total, purchases ZERO) · FLIGHT_BUDGET.md · POWER_HEATING_BUDGET.md · RADIO_LINK_BUDGET.md · LINK_BUDGET.md · DRIFT_STUDY.md
 **As-of:** Dec 26, 2026 (design v1 — paper design; **zero spend until Gate G0 funding clears**, per MISSION_PLAN §5)
 **Status:** DESIGN ONLY — nothing bought, nothing built, no outreach sent under this document.
 
@@ -37,7 +37,7 @@ North (N) = Iridium/GPS sky face side. South (S) = GoPro window face. All positi
   |  patch ANT up          patch ANT up            own batt, ANT up  |
   |  (30,215)              (150,215)               (225,215)         |
   |                                                                  |
-  | [LoRa RFM95W]         [iCEBreaker FPGA]       [OPENLOG ARTEMIS]  |
+  | [LoRa module]         [iCEBreaker FPGA]       [OPENLOG ARTEMIS]  |
   |  (30,130)              (115,120)  << CORE >>   supervisor/logger |
   |   | SMA down           (150,130)               (215,130)         |
   |   v to base antenna                                              |
@@ -61,7 +61,7 @@ North (N) = Iridium/GPS sky face side. South (S) = GoPro window face. All positi
 | Upper deck, N-centre | RockBLOCK 9603 (Iridium) | Integrated patch antenna faces **up** through a second lid window, ≥ 100 mm from GPS patch (§4 separation rule) | [from-parts-list item; position estimated] |
 | Upper deck, NE | SPOT Trace | Fully independent: own batteries, own antenna up. No wire connects it to the payload bus — that independence is the point (PARTS_LIST §5 recovery logic) | [from-parts-list item; position estimated] |
 | Upper deck, centre | **iCEBreaker FPGA (iCE40UP5K)** — the flight computer / timestamp core | On printed standoff deck (§6), shock-isolated on foam pads; the heart of the layout — everything else is placed around its PPS and UART runs | [from-parts-list item; position estimated] |
-| Upper deck, W | LoRa RFM95W breakout | SMA bulkhead feeds the downward whip in the base (§4); kept at the deck edge opposite the GPS to maximise RF separation | [from-parts-list item; position estimated] |
+| Upper deck, W | LoRa module | SMA bulkhead feeds the downward whip in the base (§4); kept at the deck edge opposite the GPS to maximise RF separation | [from-parts-list item; position estimated] |
 | Upper deck, E | OpenLog Artemis (supervisor / logger) | SD card slot accessible through a taped service flap in the east wall — the log is retrieved without disassembling the payload (MISSION_PLAN §11: first-touch opening is filmed, log read on camera) | [from-parts-list item; position estimated] |
 | Upper deck, SW | BME280 + ICM-20948 (Qwiic chain) | BME280 sits beside a vent slot (§1.5) so it samples outside air, not box air | [from-parts-list items; position estimated] |
 | East wall, internal | **Experiment Bays A + B** (customer slots) | Printed cassette rack, each bay exactly 100 × 100 × 50 mm, 5 V / UART-I2C service stub per bay | [from-parts-list slot spec] |
@@ -139,7 +139,7 @@ All masses **[estimated]** unless marked — hobby-component masses vary by brea
 | 5 | GPS MAX-M10S breakout | 12 | [estimated] |
 | 6 | BME280 breakout | 5 | [estimated] |
 | 7 | ICM-20948 IMU breakout | 12 | [estimated] |
-| 8 | LoRa RFM95W breakout + SMA bulkhead + down-whip | 27 | [estimated] |
+| 8 | LoRa module + SMA bulkhead + down-whip | 27 | [estimated] |
 | 9 | RockBLOCK 9603 Iridium modem | 40 | [estimated — compact SBD modem class] |
 | 10 | GoPro HERO + window frame + mount | 100 | [estimated — camera ≈ 86 g class + printed frame] |
 | 11 | SPOT Trace (independent recovery tracker) | 90 | [estimated — tracker + its own cells] |
@@ -199,7 +199,7 @@ Placement follows the internal slot spec (2 × 250 g + 4 × 100 g = **900 g**):
    (TX bursts to ~450 mA     OpenLog Artemis              (fitted for test T2, which
     [estimated])             GPS MAX-M10S                  decides if warmers or
                              BME280 / ICM-20948            this heater come first,
-                             LoRa RFM95W                   section 8 item 15)
+                             LoRa module                   section 8 item 15)
                              Experiment Bay A/B 5 V feed
                              comes off the 5 V rail via
                              its own 600 mA polyfuse per bay
@@ -218,7 +218,7 @@ Currents **[estimated]** from component class/datasheet-typical behaviour unless
 | GPS MAX-M10S | 3.3 V | 10 mA | 25 mA (acquisition) | 0.03 W | < 25 mW tracking [from-parts-list published spec]; breakout overhead included in estimate |
 | BME280 | 3.3 V | 1 mA | 2 mA | < 0.01 W | Sampled 1 Hz |
 | ICM-20948 IMU | 3.3 V | 3 mA | 5 mA | 0.01 W | Sampled 10 Hz, logged decimated |
-| LoRa RFM95W (915 MHz) | 3.3 V | 2 mA avg | 120 mA [estimated peak] | 0.02 W avg | Current paper setting from [LINK_BUDGET.md](LINK_BUDGET.md): SF12, 500 kHz, 17 dBm. 400 km is not proven. TX burst 0.49 s per 10 s beacon [estimated LINK_BUDGET.md time on air] ≈ 4.9% duty. Peak current at 17 dBm has not been measured; 120 mA stays the earlier [estimated] figure. Packet cadence target remains MISSION_PLAN §3.1 |
+| LoRa module (915 MHz) | 3.3 V | 2 mA avg | 120 mA [estimated peak] | 0.02 W avg | Current paper setting from [LINK_BUDGET.md](LINK_BUDGET.md): SF12, 500 kHz, 17 dBm. 400 km is not proven. TX burst 0.49 s per 10 s beacon [estimated LINK_BUDGET.md time on air] ≈ 4.9% duty. Peak current at 17 dBm has not been measured; 120 mA stays the earlier [estimated] figure. The volts and mA in this row were estimated for an RFM95W, which will not fly. The candidate is a Wio-SX1262-1W, not cleared and not chosen ([LINK_BUDGET.md](LINK_BUDGET.md)). It adds an amplifier and Seeed quotes its draw at 5 V, so redo this row when a module is chosen. Packet cadence target remains MISSION_PLAN §3.1 |
 | RockBLOCK 9603 (Iridium SBD) | 5.0 V | 30 mA avg | ~450 mA (TX burst) | 0.15 W avg | One SBD message / 5 min cruise, / 2 min above 25 km [target — sized to the §3.2 criterion of ≥ 10 messages] |
 | Experiment bays A+B (customer, worst case both at cap) | 5.0 V | — | 500 mA each (contract cap) | ≤ 2.5 W each at cap | **Not budgeted as continuous load** — see §3.3 rule |
 | **Core total (no customer load)** | — | — | **≈ 0.75 A bus peak** (Iridium TX + LoRa TX coincident) | **≈ 0.51 W avg** | |
@@ -246,11 +246,11 @@ Currents **[estimated]** from component class/datasheet-typical behaviour unless
 | W2 | Distro → iCEBreaker | JST-GH 4-pin (3V3, GND, PPS-in, UART-TX) | PPS run kept < 100 mm, twisted with GND — the timestamp experiment's critical net |
 | W3 | GPS → iCEBreaker + OpenLog | Qwiic (I2C) + separate PPS wire to FPGA | PPS does **not** ride I2C; it is its own wire to a dedicated FPGA pin |
 | W4 | iCEBreaker → OpenLog | UART, JST-GH 3-pin | Packet stream mirrored to SD — onboard log = audit trail (MISSION_PLAN §4.1) |
-| W5 | OpenLog → LoRa RFM95W | SPI, short ribbon ≤ 80 mm | Supervisor formats/beacons; FPGA can also key the radio direct (W5b jumper option) |
+| W5 | OpenLog → LoRa module | SPI, short ribbon ≤ 80 mm | Supervisor formats/beacons; FPGA can also key the radio direct (W5b jumper option) |
 | W6 | Distro 5 V → RockBLOCK | JST-XH 2-pin + local 470 µF low-ESR cap at the modem | The cap eats the TX burst so the buck never sees it raw |
 | W7 | Distro 5 V → Bay A / Bay B | 2× JST-XH 2-pin + UART/I2C stub per bay, each via 600 mA polyfuse | Customer interface — keyed, labelled, photographed at integration |
 | W8 | BME280 + ICM-20948 → OpenLog | Qwiic daisy-chain | One bus, two addresses, no harness bulk |
-| W9 | LoRa RFM95W → base SMA bulkhead | RG316 pigtail, 200 mm [estimated] | Only RF coax in the box; routed away from W2/W3 |
+| W9 | LoRa module → base SMA bulkhead | RG316 pigtail, 200 mm [estimated] | Only RF coax in the box; routed away from W2/W3 |
 | W10 | Distro → service flap | USB-C breakout (OpenLog) + FPGA USB | Ground programming/debug access without opening the box |
 
 **Connector doctrine:** everything keyed, everything locking (JST-GH/XH), **no Dupont/breadboard jumpers fly** — vibration + cold + a 30 km fall is not a breadboard environment. All connectors get a tape witness mark after final mate; the dress rehearsal (T10) includes a pull-check.
@@ -452,4 +452,4 @@ Photoreal style block applies to all five: *shot on a full-frame camera, natural
 15. **Heating may close with an inner box** — a minute-by-minute model puts the batteries at −58 to −73 °C as drawn. An inner foam box with a 6 W electric heater holds −30 °C for 4 to 8 Wh, on paper and unvalidated. See [POWER_HEATING_BUDGET.md](POWER_HEATING_BUDGET.md) sections 5 to 10. **Decided 2026-12-27:** build the inner box. Fit both the hand warmers and the heater for test T2 at −78 °C. The result decides which one is the main heating.
 16. **SPOT Trace and the camera are outside their ratings** — SPOT Trace is specified only up to 6,500 m, so it is a landing tracker and not a third link at altitude. The GoPro is rated to −10 °C.
 
-*End of design v1, with the 2026-12-26 paper flight revision. Companion documents: MISSION_PLAN.md · PARTS_LIST.md (priced parts, $2,925.25, purchases ZERO).*
+*End of design v1, with the 2026-12-26 paper flight revision. Companion documents: MISSION_PLAN.md · PARTS_LIST.md (priced parts, $2,979.27, purchases ZERO).*

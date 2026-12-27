@@ -154,6 +154,8 @@ Two HAB Bounders and a $25 reflector would put two flights near $3,212, over the
 | **Total** | **$2,925.25** |
 | Left under $3,000 for every other unpriced part | $74.75 |
 
+This table stops at the cut-downs. `PARTS_LIST.md` has the current total.
+
 - **It is tight.** The temperature probe, flight radio, modem adapter, regulators and FPGA power switch must fit in what is left. The total also counts on getting both cut-downs back after the first flight.
 - **Evidence:** one hobby flight set a [hot-wire cutter](https://balloonnews.wordpress.com/feature/cut-down-mechanisms/) with 30 gauge wire and 4 AA cells for 20,000 m, and it cut at 20,082 m. That is one flight. It says nothing about −80 °C.
 - **Why not a servo:** a [published servo design](https://github.com/PaulZC/Balloon_Cut-Down_Device) exists, but its archery release alone was listed at about $58 to $80, mostly sold out. One shop rates its servo only to −20 °C, and the design needs the servo modified for altitude.
@@ -192,7 +194,7 @@ The HAB-1500 page read on 2026-12-26 states natural latex and states no radar-re
 
 Hobby pages describe a reflector hung on the flight line. The rule text says the balloon envelope is equipped. Whether a line-hung reflector meets that sentence is unconfirmed.
 
-No reflector is chosen. The 2.383 kg design load does not include one.
+No reflector is bought or built. Section 5.1 holds the design adopted as the plan. The 2.383 kg design load does not include one.
 
 | Candidate | Mass | Price | Stock | Radar claim |
 |---|---|---|---|---|
@@ -213,12 +215,58 @@ With full bays, `analysis/flight_budget.py` gives these results. All are [estima
 
 The 115 g allows 85 g for the Bounder and a guess of 100 g for the home-made unit, against 35 g each in the budget. **The 450 g reflector uses up the whole landing margin** (the limit is 5 m/s), so it is rejected. The parts list keeps $25.00 as an allowance for one of about 200 g or less.
 
+### 5.1 The plan: a home-made reflector of about 170 g, OPEN
+
+Adopted as the plan on 2026-12-27, on paper only. Not built, weighed, cooled, flown or seen by any radar. **The line stays OPEN until all three tests are done:**
+
+| Test | Pass | State |
+|---|---|---|
+| Weigh it as built | 200 g or less | OUTSTANDING |
+| Hang it in wind | It holds its shape, and a square still fits its three angles | OUTSTANDING |
+| Leave it at −78 °C with the cold test | The glue and foil hold | OUTSTANDING |
+
+The reflector is a supplement. It is never what makes the flight safe: that is the notices, the weather limits, the trackers and the two cut-downs. Both cut-downs fly whatever the legal reading below says.
+
+**Is one required?** Only if Part 101 applies. The reflector rule, 101.35(a)(3), sits in Subpart D, and 101.1(a)(4) decides which free balloons that covers. On paper this flight falls outside all four tests, with the reflector on board:
+
+| 101.1(a)(4) test | This flight, full bays |
+|---|---|
+| One package over 4 lb and over 3 oz per square inch | 4.67 lb, but 0.64 oz per square inch [estimated], so not met |
+| One package over 6 lb | 4.67 lb; 5.04 lb if the reflector counts as part of it [estimated], so not met |
+| Two or more packages over 12 lb together | 5.04 lb [estimated], so not met |
+| A cord that needs more than 50 lb of force to separate | Not chosen yet. It must part below 50 lb |
+
+So the reflector is **not legally required, provided** the weighed gondola stays inside these limits, the 0.64 figure is confirmed, and the cord parts below 50 lb. This is a reading of the rule, not a legal opinion. The proposal is to carry one anyway as good practice. If it is ever required, the "envelope is equipped" wording and the echo at 200 MHz below would both still be open.
+
+**Design.** Three 18 in squares of dollar-store foam board, paper peeled off, kitchen foil glued flat on both faces, slotted together at right angles. That makes eight corners with 9 in edges. It hangs below the parachute. `analysis/reflector.py` gives these figures, all [estimated]:
+
+| Square side | Mass | Landing at 1,500 m | Echo at 2.7 GHz, best direction / median | Echo at 1.3 GHz, best / median |
+|---:|---:|---:|---:|---:|
+| 12 in | 89 g | 4.67 m/s | 1.7 / 0.08 m² | 0.4 / 0.02 m² |
+| 16 in | 139 g | 4.72 m/s | 5.2 / 0.25 m² | 1.2 / 0.06 m² |
+| **18 in** | **170 g** | **4.74 m/s** | **8.4 / 0.40 m²** | **1.9 / 0.09 m²** |
+| 20 in | 204 g | 4.77 m/s | 12.7 / 0.61 m² | 2.9 / 0.14 m² |
+
+Landing includes the 115 g for heavier cut-downs. Mass uses a peeled foam strip weighed by a hobby site (3.65 g for 5 x 50 cm) and 0.00062 in foil [typical], plus a 25 g guess for glue, tape and cord. The materials are ordinary household ones; no price was checked, so the $25.00 allowance stays.
+
+**Evidence that radar sees reflectors like this**
+
+- *For.* The US Naval Research Laboratory flew four balloon-carried reflectors in 1948 and tracked them on 2.8 GHz radar (report R-3388, https://apps.dtic.mil/sti/pdfs/ADB201000.pdf). A corner reflector with 24 in edges, 2.19 lb, was useful to about 40 miles. A metal-coated mesh cover of 2¼ oz (64 g) over a 100 g balloon was useful to about 30 miles. So light reflectors on balloons do work on tracking radar.
+- *For, on paper.* An ASR-9 airport radar is reported to detect 1 m² at 111 km (60 nautical miles) (https://en.wikipedia.org/wiki/AN/GPN-30). By the usual fourth-root rule, the 0.40 m² median here would be seen at about 48. As the reflector turns, its echo swings between nearly nothing and 8 m².
+- *Against.* One hobby balloon team carried a home-made corner reflector, and radar operators said twice that they could not see it (https://hackaday.io/project/12759-high-altitude-weather-balloon/log/42807-radar-mk1-balloon). The page gives no size or mass.
+- *Against.* The FAA's Aeronautical Information Manual, section 4-5-1, says moving-target processing removes stationary and slow-moving targets. A balloon drifting with the wind can be filtered from a controller's screen even when the echo is strong.
+- *Against.* The 9 in edge is 2 wavelengths at 2.7 GHz, 1 at 1.3 GHz and 0.15 at 200 MHz. The formula is rough at 1.3 GHz and does not hold at 200 MHz, where little echo should be expected at any mass we can carry.
+
+**What this means.** A reflector improves the odds of being seen. It must not be counted as the way aircraft or controllers know where the balloon is. That job stays with the notices, the weather limits and the trackers.
+
+**Before it flies:** all three tests at the top of this section.
+
 ## 6. Later buy
 
 A later buy of cut-downs, envelope-termination hardware, or a radar reflector stays blocked.
 
 - Spend stays ZERO until funded. This study is not a purchase list.
-- No envelope method has been chosen, and no reflector is settled.
+- No envelope method has been chosen, and the reflector in section 5.1 is a paper design with three tests outstanding.
 - HAB Cutter price, HAB Venter price, Leeman PCB price, battery prices, and line prices are unknown.
 - Several stocks are unconfirmed, including the balloon page that showed both in-stock and unavailable.
 - Cold behaviour is unmeasured. HAB Cutter and HAB Venter do not cover −80 °C. SkyGuard and the Leeman PCB have no published temperature, so they remain unknown rather than rated short of −80 °C.

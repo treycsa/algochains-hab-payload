@@ -73,7 +73,8 @@ class Ground(unittest.TestCase):
         self.assertEqual((s["lost"], s["restarts"], s["longest_gap_s"], s["peak_m"]), (2, 1, 30, 90))
         self.assertEqual(s["drift"], [[-12.5, 2.0]])
         self.assertAlmostEqual(s["delivery_pct"], 400 / 6)
-        self.assertEqual(set(s["last"]), {"position", "altitude_m"})   # nothing invented
+        self.assertEqual(set(s["last"]), {"position", "altitude_m", "card_ok", "fpga_resets"})   # nothing invented
+        self.assertFalse(s["last"]["card_ok"])
 
     def test_demo_beacons(self):
         s = summarise_beacons(simulate.beacons(3 * 3600))

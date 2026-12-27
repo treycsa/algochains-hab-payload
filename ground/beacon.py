@@ -6,7 +6,8 @@
   12-15 latitude, 1e-7 deg (signed)   16-19 longitude, 1e-7 deg (signed)
   20-23 altitude, cm (signed)         24-25 outside temperature, 0.01 C (signed)
   26-27 board temperature, 0.01 C     28-31 pressure, Pa
-  32-33 battery, mV                   34    flags of the newest FPGA record
+  32-33 battery, mV                   34    low 4 bits: flags of the newest FPGA record
+                                            high 4 bits: FPGA resets since the logger started, 15 = 15 or more
   35-38 its sequence                  39-42 its interval, ticks
   43-44 CRC-16/CCITT-FALSE over bytes 0-42
 firmware/supervisor/beacon.c is the sending side.
@@ -19,7 +20,8 @@ from dataclasses import dataclass
 from packets import crc16
 
 SYNC, SIZE, VERSION = b"\xa5\x5b", 45, 1
-FIX, OUTSIDE, BOARD, PRESSURE, BATTERY, FPGA = (1 << i for i in range(6))
+# CARD: the logger's memory card is taking data. The others say which fields are fresh.
+FIX, OUTSIDE, BOARD, PRESSURE, BATTERY, FPGA, CARD = (1 << i for i in range(7))
 BODY = struct.Struct(">2sBBIIiiihhIHBII")
 
 
@@ -38,10 +40,13 @@ class Beacon:
     fpga_flags: int = 0
     fpga_seq: int = 0
     fpga_interval: int = 0
+    fpga_resets: int = 0
 
 
 def encode(b: Beacon) -> bytes:
-    body = BODY.pack(SYNC, VERSION, *(getattr(b, f) for f in Beacon.__dataclass_fields__))
+    *fields, resets = (getattr(b, f) for f in Beacon.__dataclass_fields__)
+    fields[-3] = min(resets, 15) << 4 | fields[-3] & 15
+    body = BODY.pack(SYNC, VERSION, *fields)
     return body + struct.pack(">H", crc16(body))
 
 
@@ -54,7 +59,9 @@ def decode(stream: bytes) -> tuple[list[Beacon], int]:
         if len(p) < SIZE and p[:3] == head[: len(p)]:
             break
         if len(p) == SIZE and p[:3] == head and crc16(p[:-2]) == int.from_bytes(p[-2:], "big"):
-            beacons.append(Beacon(*BODY.unpack(p[:-2])[2:]))
+            fields = list(BODY.unpack(p[:-2])[2:])
+            resets, fields[-3] = divmod(fields[-3], 16)
+            beacons.append(Beacon(*fields, resets))
             i += SIZE
         else:
             skipped, i = skipped + 1, i + 1

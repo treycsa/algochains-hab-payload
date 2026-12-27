@@ -16,7 +16,7 @@ static uint8_t fresh(supervisor_age_t *a, uint32_t now) {
 void supervisor_init(supervisor_t *s, uint32_t now) {
     memset(s, 0, sizeof *s);
     s->last_beacon = now - BEACON_EVERY_MS;
-    s->fpga_watch = now;
+    s->fpga_watch = s->wires_watch = now;
     s->gps_setup_at = now - GPS_SETUP_EVERY_MS;
 }
 
@@ -42,6 +42,7 @@ void supervisor_fpga_byte(supervisor_t *s, uint8_t byte, uint32_t now) {
             s->now.fpga_interval = be32(b + 14);
             mark(&s->fpga, now);
             s->fpga_watch = now;
+            s->fpga_tries = 0;
             s->fpga_len = 0;
             return;
         }
@@ -101,7 +102,7 @@ static int32_t scaled(float v) { return (int32_t)(v < 0 ? v - 0.5f : v + 0.5f); 
 
 // The comparisons are false for NaN, so a failed reading is dropped too.
 void supervisor_outside(supervisor_t *s, float c, uint32_t now) {
-    if (c >= -40 && c <= 85) { s->now.outside_cc = (int16_t)scaled(c * 100); mark(&s->outside, now); }
+    if (c >= -120 && c <= 85) { s->now.outside_cc = (int16_t)scaled(c * 100); mark(&s->outside, now); }
 }
 void supervisor_board(supervisor_t *s, float c, uint32_t now) {
     if (c >= -40 && c <= 85) { s->now.board_cc = (int16_t)scaled(c * 100); mark(&s->board, now); }
@@ -112,12 +113,15 @@ void supervisor_pressure(supervisor_t *s, float pa, uint32_t now) {
 void supervisor_battery(supervisor_t *s, float v, uint32_t now) {
     if (v >= 0 && v <= 20) { s->now.battery_mv = (uint16_t)scaled(v * 1000); mark(&s->battery, now); }
 }
+void supervisor_wires(supervisor_t *s, uint32_t now) { s->wires_watch = now; }
+void supervisor_card(supervisor_t *s, uint8_t working) { s->card = working; }
 
 int supervisor_poll(supervisor_t *s, uint32_t now, uint8_t out[BEACON_SIZE]) {
     int todo = 0;
     uint8_t valid = (uint8_t)((fresh(&s->fix, now) ? BEACON_FIX : 0) | (fresh(&s->outside, now) ? BEACON_OUTSIDE : 0)
         | (fresh(&s->board, now) ? BEACON_BOARD : 0) | (fresh(&s->pressure, now) ? BEACON_PRESSURE : 0)
-        | (fresh(&s->battery, now) ? BEACON_BATTERY : 0) | (fresh(&s->fpga, now) ? BEACON_FPGA : 0));
+        | (fresh(&s->battery, now) ? BEACON_BATTERY : 0) | (fresh(&s->fpga, now) ? BEACON_FPGA : 0)
+        | (s->card ? BEACON_CARD : 0));
     if (!fresh(&s->gps_report, now) && s->gps_set_up && now - s->gps_setup_at > STALE_MS) s->gps_set_up = 0;
     if (!s->gps_set_up && now - s->gps_setup_at >= GPS_SETUP_EVERY_MS) {
         s->gps_setup_at = now;
@@ -126,8 +130,16 @@ int supervisor_poll(supervisor_t *s, uint32_t now, uint8_t out[BEACON_SIZE]) {
     if (now - s->fpga_watch >= FPGA_SILENT_MS) {
         s->fpga_watch = now;               // give it a full window before the next reset
         s->fpga_len = 0;
-        s->fpga_resets++;
-        todo |= SUPERVISOR_RESET_FPGA;
+        if (s->fpga_tries < FPGA_TRIES) {
+            s->fpga_tries++;
+            if (s->now.fpga_resets < 15) s->now.fpga_resets++;
+            todo |= SUPERVISOR_RESET_FPGA;
+        }
+    }
+    // Signed: an answer can carry a slightly later time than the pass that polls.
+    if ((int32_t)(now - s->wires_watch) >= (int32_t)WIRES_SILENT_MS) {
+        s->wires_watch = now;
+        todo |= SUPERVISOR_RESET_WIRES;
     }
     if (now - s->last_beacon >= BEACON_EVERY_MS) {
         uint32_t late = now - s->last_beacon - BEACON_EVERY_MS;

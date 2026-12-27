@@ -24,38 +24,41 @@
 | Parachute — Rocketman 6 ft High Altitude Balloon Parachute (6.5 lb @ 15 ft/s, 11.5 lb @ 20 ft/s, 6.0 oz) | 1 | $65.50 | $65.50 | Scientific Sales 6 ft variant; maker ratings from the Rocketman page | Stock unknown. Rechecked 2026-12-26: Scientific Sales SKU RMP-HABP-06 showed $65.50, “6 Ft is backordered,” and “Unavailable,” and the same page also said “In Stock, Ships Immediately.” The maker page showed 6 ft ratings and no 6 ft stock flag. | ESSENTIAL | https://scientificsales.com/products/rocketman-parachutes-high-altitude-balloon-parachute?variant=43141020876836 |
 | Cut-down, first independent payload release — HAB Bounder | 1 | $315.00 | $315.00 | Loonatec | Marked in stock on the page | ESSENTIAL | https://loonatec.com/product/balloon-cut-down-system/ Decided 2026-12-27. Batteries and line are not included. |
 | Cut-down, second independent payload release — home-made hot-wire cutter with its own timer and cells: Arduino Pro Mini 3.3 V $11.25, MOSFET driver board $3.95, 30 gauge Nichrome 80 $4.25 | 1 | $19.45 | $19.45 | SparkFun, Adafruit, Jacobs | See study | ESSENTIAL | `CUTDOWN_PART101_STUDY.md` section 3.6. Decided 2026-12-27, but it may not fly until it makes a full cut at −78 °C in test T2. 14 CFR 101.35 asks for two independent payload cut-downs. |
-| Radar reflector — OPEN, must weigh about 200 g or less | 1 | $25.00 | $25.00 | not chosen | n/a | ESSENTIAL | The $25.00 is an allowance, not a price. The 450 g reflector found so far is rejected: it uses up the whole landing margin, and its echo on a balloon is unproven. `CUTDOWN_PART101_STUDY.md` section 5. |
+| Radar reflector — OPEN until weighed, wind-hung and cold-tested. Home-made plan: three 18 in foam squares faced with foil, about 170 g [estimated] | 1 | $25.00 | $25.00 | household materials, not chosen | n/a | GOOD PRACTICE; required only if Part 101 applies | The $25.00 is an allowance, not a price. The 450 g reflector found so far is rejected: it uses up the whole landing margin, and its echo on a balloon is unproven. `CUTDOWN_PART101_STUDY.md` sections 5 and 5.1. |
 
 **Helium note (the known budget risk):** Helium is the single most volatile line. The $297 figure is a published rental example (gas + filler + 3 rental days, Phoenix Welding Supply, AZ), not a local quote. A local supplier will quote differently, may require a refundable cylinder deposit (one published example: $450), and 219 cu ft pricing at several suppliers is "call for quote" only. Two tanks are listed because one tank does not cover two full-payload flights. Get the local quote BEFORE the sponsor ask goes out. This is also the #1 sponsor-ask item.
 **Neck lift:** the full-bay fill target is 3.76 kg of neck lift [estimated]. The scale reading at filling is unknown until that fill. See `FLIGHT_BUDGET.md`.
 **Landing:** the 6 ft chute lands the full design at 4.2 m/s at sea level and 4.5 m/s at 1,500 m [estimated], **only if the burst latex is cut away**. With 1.5 kg of latex still attached, landing is 5.7 m/s at 1,500 m [estimated], over the 5 m/s limit.
 **Hydrogen alternative (one line):** Hydrogen gives slightly more lift at a fraction of helium's cost, but it is flammable, needs stricter handling/grounding/no-spark discipline and site/insurance acceptance — only with an experienced HAB partner's written procedures, never as a solo cost-cut.
 
-## 2. PAYLOAD — subtotal $505.21
+## 2. PAYLOAD — subtotal $544.42
 
 | Item / exact spec | Qty | Price (ea) | Line total | Retailer | Stock (as shown) | Flag | Source |
 |---|---|---:|---:|---|---|---|---|
 | FPGA (flight) — iCEBreaker FPGA, Lattice iCE40UP5K, DEV-16440 | 1 | $84.95 | $84.95 | SparkFun | In stock (1BitSquared direct lists the same board $79.95 but OutOfStock — buy via SparkFun) | ESSENTIAL · SPONSOR-ABLE | https://www.sparkfun.com/icebreaker-fpga.html |
-| FPGA (spare/backup) — Sipeed Tang Nano 9K, Gowin GW1NR-9, 8,640 LUT4 | 1 | $27.99 | $27.99 | Sunthen (Sipeed board) | In Stock | NICE · SPONSOR-ABLE | https://www.sunthen.com/Sipeed-Tang-Nano-9K-High-Cloud-FPGA-Development-Board-230041610 |
 | GPS — SparkFun GNSS Receiver Breakout MAX-M10S (Qwiic), u-blox MAX-M10S, max altitude 80,000 m, <25 mW tracking | 1 | $45.95 | $45.95 | SparkFun | Not stated on listing snippet | ESSENTIAL | https://www.sparkfun.com/sparkfun-gnss-receiver-breakout-max-m10s-qwiic.html |
 | Temp/pressure/humidity — SparkFun Atmospheric Sensor Breakout BME280 (Qwiic). Box temperature, and pressure only down to 300 hPa (about 9 km). It cannot measure pressure at balloon altitude. GPS altitude is primary. | 1 | $16.95 | $16.95 | SparkFun | In stock / Backorder (listing pages disagreed — verify at order) | ESSENTIAL | https://www.sparkfun.com/special-categories/qwiic.html?sf_ecosystem=3136&sf_global_micropython_libraries=1&sf_qwiic_product_type=8291%2C8300%2C8273&sf_qwiic_sensor_type=8345%2C8354%2C8369 |
 | IMU — SparkFun 9DoF IMU Breakout ICM-20948 (Qwiic) | 1 | $21.95 | $21.95 | SparkFun | In stock | ESSENTIAL | https://www.sparkfun.com/special-categories/qwiic.html?sf_ecosystem=3136&sf_global_micropython_libraries=1&sf_qwiic_product_type=8291%2C8300%2C8273&sf_qwiic_sensor_type=8345%2C8354%2C8369 |
 | Data logger — SparkFun OpenLog Artemis (without IMU) | 1 | $48.95 | $48.95 | SparkFun | In stock (the with-IMU version at $59.95 is Backorder — not needed, ICM-20948 above covers IMU) | ESSENTIAL | https://www.sparkfun.com/sparkfun-openlog-artemis-without-imu.html |
 | Camera — GoPro HERO (CHDHF-131), 4K, Black | 1 | $219.99 | $219.99 | Best Buy | In Stock | ESSENTIAL (the YouTube product) · SPONSOR-ABLE | https://www.bestbuy.com/product/gopro-hero-action-camera-black/J3GW35FPVK/sku/6579901?utm_source=meta&utm_medium=feed&fs=tpn12g |
 | Storage — SanDisk 128 GB microSDXC UHS-I (U1), 190 MB/s read | 1 | $38.48 | $38.48 | Best Buy (Marketplace seller) | In Stock | ESSENTIAL | https://www.bestbuy.com/product/sandisk-128-gb-class-10-uhs-i-u1-microsdxc-190-mb-s-read/JXJ62CQ65G/sku/13160226?loc=marketplace |
-| Outside-air temperature probe — rated to −85 °C or colder, with an interface the logger can read | 1 | unknown | unknown | not chosen | n/a | ESSENTIAL · OPEN | The BME280 stops at −40 °C, and two real flights met −76 and −77 °C. |
-| I2C-to-serial adapter for the Iridium modem — SC16IS750 type | 1 | about $15, unverified | not in the total | not chosen | n/a | ESSENTIAL · OPEN | The logger's one serial port is taken by the FPGA. Exact part and price at selection. |
+| Outside-air temperature probe, amplifier board — Adafruit MCP9601 thermocouple amplifier (PID 5165). It stays in the warm inner box | 1 | $14.95 | $14.95 | Adafruit | In stock | ESSENTIAL · OPEN | https://www.adafruit.com/product/5165 The BME280 stops at −40 °C, and two real flights met −76 and −77 °C. |
+| Outside-air temperature probe, sensor wire — Adafruit type K thermocouple (PID 270) | 1 | $9.95 | $9.95 | Adafruit | In stock | ESSENTIAL · OPEN | https://www.adafruit.com/product/270 The amplifier's page rates type K down to −200 °C. This wire's own cold rating is not stated. |
+| I2C-to-serial adapter for the Iridium modem — Sandbox Electronics SC16IS750 module | 1 | $16.50 | $16.50 | Sandbox Electronics | In stock | ESSENTIAL · OPEN | https://sandboxelectronics.com/?product=sc16is750-i2cspi-to-uart-bridge-module The logger's one serial port is taken by the FPGA. Check the board's clock crystal and address against the program. |
+| 5 V step-down converters, up to 21 V in — Adafruit MPM3610 (PID 4739). One for the FPGA, one for the rest | 2 | $6.95 | $13.90 | Adafruit | In stock | ESSENTIAL · OPEN | https://www.adafruit.com/product/4739 Cold rating not checked. |
+| Heater switch — Adafruit MOSFET driver (PID 5648) | 1 | $3.95 | $3.95 | Adafruit | In stock | ESSENTIAL · OPEN | https://www.adafruit.com/product/5648 |
+| Heating pad, 10 × 5 cm — Adafruit (PID 1481) | 1 | $7.95 | $7.95 | Adafruit | In stock | ESSENTIAL · OPEN | https://www.adafruit.com/product/1481 Its output on our battery is not checked. The plan needs about 6 W. |
 
 **Battery-voltage wire, unpriced:** two resistors, 100 kohm and 10 kohm (logger pin 11).
-**Power path, all OPEN and unpriced:** the supply (decided: 8 cells in series into a step-down converter that accepts about 15 V, `POWER_HEATING_BUDGET.md` section 7; a cold load test of the full string is still owed), the voltage regulators, and the switch that lets the logger turn the FPGA off and on. Do not order these until the cold test.
+**Power path, OPEN:** 8 cells in series feed the step-down converters, `POWER_HEATING_BUDGET.md` section 7. A cold load test of the full string is still owed. The logger turns the FPGA off through its converter's enable pin, so it needs no part of its own. That pin may be pulled up to battery voltage, which would damage the logger's 3.3 V pin, so check the board first. The heater needs its own thermostat, because the logger has no spare pin. None has been found for −30 °C. Do not order any of this until the cold test.
 
-**Design note:** The Nexys A7 is deliberately NOT on this list — it is the ground twin running the identical bitstream. The iCEBreaker stays the flight board. The Tang Nano 9K is the cheap bench spare so a dead board never scrubs a launch window. No board has been bought.
+**Design note:** The Nexys A7 is deliberately NOT on this list — it is the ground twin running the identical bitstream. The iCEBreaker stays the flight board. There is no spare flight board. A Tang Nano 9K ($27.99) was on the list and came off on 2026-12-27 to pay for the parts above. It goes back on if a sponsor covers something else. No board has been bought.
 
-## 3. COMMS (sky-to-ground) — subtotal $388.45
+## 3. COMMS (sky-to-ground) — subtotal $398.35
 
 | Item / exact spec | Qty | Price (ea) | Line total | Retailer | Stock (as shown) | Flag | Source |
 |---|---|---:|---:|---|---|---|---|
-| LoRa flight module — an FCC-certified Part 15 module, with its certification ID recorded at selection. It must use at least 500 kHz of bandwidth or hop between channels. Candidate: Seeed Wio-SX1262-1W, not cleared: its approval and the finished payload's antenna still need checking (`LINK_BUDGET.md`) | 1 | unknown | unknown | not chosen | n/a | ESSENTIAL · OPEN | The RFM95W breakout below does not fly as it is. Amateur radio rules do not cover a sponsored flight. |
+| LoRa flight module — an FCC-certified Part 15 module, with its certification ID recorded at selection. It must use at least 500 kHz of bandwidth or hop between channels. Candidate: Seeed Wio-SX1262-1W, not cleared: its approval and the finished payload's antenna still need checking (`LINK_BUDGET.md`) | 1 | $9.90 | $9.90 | Seeed | n/a | ESSENTIAL · OPEN | The RFM95W breakout below does not fly as it is. Amateur radio rules do not cover a sponsored flight. |
 | LoRa bench radio, not for flight — Adafruit RFM95W LoRa Radio Transceiver Breakout, 868/915 MHz (PID 3072) | 1 | $19.95 | $19.95 | Adafruit | In stock | ESSENTIAL · SPONSOR-ABLE | https://www.adafruit.com/product/3072 |
 | LoRa ground — Adafruit LoRa Radio Bonnet with OLED, RFM95W @ 915 MHz (PID 4074, for Raspberry Pi ground station) | 1 | $32.50 | $32.50 | Adafruit | In stock | ESSENTIAL · SPONSOR-ABLE | https://www.adafruit.com/product/4074 |
 | Iridium modem — RockBLOCK 9603, Iridium SBD, integrated patch antenna (FP-RB-9603) | 1 | $302.00 | $302.00 | Ground Control Store | Listing showed "Sold out" on one variant at check time — confirm before sponsor money is committed; SparkFun lists the sibling 9603N at $299.95 | ESSENTIAL · SPONSOR-ABLE | https://store.groundcontrol.com/products/rockblock-9603 |
@@ -94,41 +97,36 @@
 | Group | Subtotal |
 |---|---:|
 | 1. Flight | $1,248.95 |
-| 2. Payload | $505.21 |
-| 3. Comms | $388.45 |
+| 2. Payload | $544.42 |
+| 3. Comms | $398.35 |
 | 4. Ground | $81.93 |
 | 5. Recovery | $282.34 |
 | 6. Consumables | $152.44 |
-| **Merchandise + services subtotal, priced lines only** | **$2,659.32** |
-| Shipping + sales tax buffer (10% — covers multi-retailer shipping and sales tax) | $265.93 |
-| **PRICED TOTAL** | **$2,925.25** |
+| **Merchandise + services subtotal, priced lines only** | **$2,708.43** |
+| Shipping + sales tax buffer (10% — covers multi-retailer shipping and sales tax) | $270.84 |
+| **PRICED TOTAL** | **$2,979.27** |
 | **Budget** | **$3,000.00** |
-| **HEADROOM on priced lines** | **$74.75** |
+| **HEADROOM on priced lines** | **$20.73** |
 
-**Status: priced lines UNDER budget by $74.75. Purchases: ZERO.** Every line marked OPEN is still unpriced, and they have first claim on the $74.75:
+**Status: priced lines UNDER budget by $20.73. Purchases: ZERO.** Lines marked OPEN are priced as candidates and are not chosen yet. These have no price, and must fit in the $20.73:
 
-| First claim on what is left | Price before 10% buffer |
-|---|---:|
-| I2C-to-serial adapter | about $15, unverified |
-| LoRa flight module | $9.90 for the candidate, not cleared |
-| Outside-air temperature probe | unknown |
-| Voltage regulators | unknown |
-| FPGA power switch | unknown |
-
-The two known ones take about $27 with the buffer. That leaves about $47 for the other three, before the fill scale, the resistors and the programming cable.
+- a fill scale
+- a thermostat for the heater
+- two resistors, a programming cable, wire and connectors
+- a low-pressure sensor, if pressure is wanted above 9 km
 
 **Assumption:** both cut-downs come back from Flight 1. If the Bounder is lost, Flight 2 needs another $315 plus the buffer. That breaks the $3,000 limit, so Flight 2 would wait for more sponsor money.
 
 Suggested uses for the priced headroom, in priority order (none spent without owner approval / sponsor funding):
-1. **The OPEN parts above and a fill scale** — required for flight and for the neck-lift measurement.
+1. **The unpriced items above** — required for flight and for the neck-lift measurement.
 
 There is no longer room for a helium reserve (about $200), a spare balloon ($115) or launch-day fuel and food. Those need sponsor money or gifts in kind.
 
-**If a sponsor funds only part of it, cut in this order:** Tang Nano 9K spare ($27.99) → AirTag ($29.00) → second month of Iridium line rental held until flight month ($17.00). Never cut: SPOT Trace + service, parachute, the two cut-downs, lithium batteries, or the RockBLOCK — those are the recovery, termination and link-proof core.
+**If a sponsor funds only part of it, cut in this order:** AirTag ($29.00) → second month of Iridium line rental held until flight month ($17.00). Never cut: SPOT Trace + service, parachute, the two cut-downs, lithium batteries, or the RockBLOCK — those are the recovery, termination and link-proof core.
 
 ## Sponsor-ask summary (what to put in front of sponsors)
 
-- **Cash-equivalent ask on priced lines: $2,925.25** for the two-flight program as priced above, cut-downs included. The parts marked OPEN are extra. Nothing is bought until funded.
+- **Cash-equivalent ask on priced lines: $2,979.27** for the two-flight program as priced above, with the cut-downs and the OPEN candidates included. The unpriced items above are extra. Nothing is bought until funded.
 - **In-kind asks that map 1:1 to real lines:** two helium tanks (gas supplier, $297 each) · GoPro HERO (electronics retailer, $219.99) · RockBLOCK 9603 (Ground Control / satcom reseller, $302) · iCEBreaker + Adafruit/SparkFun boards (maker-electronics sponsor, ~$137) · 1500 g balloons ×2 (Scientific Sales, $230).
 - **Every SPONSOR-ABLE line above is a logo-on-the-gondola / logo-in-frame-at-100,000-ft placement.**
 

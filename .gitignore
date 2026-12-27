@@ -5,4 +5,9 @@ __pycache__/
 *.jou
 .Xil/
 .env*
+# recordings of a flight: they hold real positions, and this repo is public
+*.[bB][iI][nN]
+*.jsonl
 *.jsonl.lock
+*.eml
+ground/**/*.csv

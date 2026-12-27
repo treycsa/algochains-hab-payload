@@ -10,6 +10,8 @@
 //   Pin 11          battery voltage, through 100 kohm from the battery's + side and
 //                   10 kohm to ground: 22 V at most
 //   Qwiic           GPS (MAX-M10S, 0x42), BME280 (0x77) and ICM-20948 (0x69)
+//                   MCP9601 (0x67) with a type K wire for the outside air. Once it
+//                   has answered, the BME280 no longer stands in for it.
 //                   With --satellite: SC16IS750 serial adapter (0x4D) to the modem
 //
 // Each start makes a new set of files, so a restart in flight loses nothing:
@@ -21,6 +23,7 @@
 #include <WDT.h>
 #include <Wire.h>
 #include "motion.h"
+#include "probe.h"
 #include "satellite.h"
 #include "supervisor.h"
 
@@ -32,7 +35,7 @@ const uint8_t PIN_SD_CS = 23, PIN_SD_POWER = 15, PIN_IMU_CS = 44, PIN_QWIIC_POWE
 const uint8_t PIN_FPGA_POWER = 32, PIN_BATTERY = 11;
 const uint8_t GPS = 0x42, MOTION = 0x69;
 const float BATTERY_VOLTS = 11 * 2.0f / 16384;   // the divider, then 14 bits over 2 V
-const uint32_t FPGA_OFF_MS = 500, SD_RETRY_MS = 60000;
+const uint32_t FPGA_OFF_MS = 500, WIRES_OFF_MS = 2000, SD_RETRY_MS = 60000;
 
 TwoWire qwiic(9, 8);
 BME280 bme;
@@ -40,8 +43,9 @@ SdFs sd;
 FsFile beacons, packets, motions;
 supervisor_t sup;
 motion_t motion;
-bool bme_ok, sd_ok, fpga_off;
-uint32_t second, sd_tried, fpga_off_at;
+probe_t probe;
+bool bme_ok, sd_ok, fpga_off, wires_off;
+uint32_t second, sd_tried, fpga_off_at, wires_off_at;
 
 #if SATELLITE
 // Serial adapter registers. The divisor is for a 14.7456 MHz crystal: check the
@@ -64,7 +68,9 @@ int uart_get(uint8_t reg, uint8_t count) {
   qwiic.beginTransmission(UART);
   qwiic.write((uint8_t)(reg << 3));
   if (qwiic.endTransmission(false) != 0) return 0;
-  return qwiic.requestFrom(UART, count);
+  int got = qwiic.requestFrom(UART, count);
+  if (got > 0) supervisor_wires(&sup, millis());
+  return got;
 }
 
 void satellite_run(uint32_t now) {
@@ -124,20 +130,26 @@ void open_files() {
   }
 }
 
-int motion_write(uint8_t reg, uint8_t value) {
-  qwiic.beginTransmission(MOTION);
+int set_register(uint8_t device, uint8_t reg, uint8_t value) {
+  qwiic.beginTransmission(device);
   qwiic.write(reg);
   qwiic.write(value);
   return qwiic.endTransmission() == 0;
 }
 
-int motion_read(uint8_t reg, uint8_t *data, uint8_t size) {
-  qwiic.beginTransmission(MOTION);
+int get_registers(uint8_t device, uint8_t reg, uint8_t *data, uint8_t size) {
+  qwiic.beginTransmission(device);
   qwiic.write(reg);
-  if (qwiic.endTransmission(false) != 0 || qwiic.requestFrom(MOTION, size) != size) return 0;
+  if (qwiic.endTransmission(false) != 0 || qwiic.requestFrom(device, size) != size) return 0;
   for (uint8_t i = 0; i < size; i++) data[i] = qwiic.read();
+  supervisor_wires(&sup, millis());
   return 1;
 }
+
+int motion_write(uint8_t reg, uint8_t value) { return set_register(MOTION, reg, value); }
+int motion_read(uint8_t reg, uint8_t *data, uint8_t size) { return get_registers(MOTION, reg, data, size); }
+int probe_write(uint8_t reg, uint8_t value) { return set_register(PROBE_ADDRESS, reg, value); }
+int probe_read(uint8_t reg, uint8_t *data, uint8_t size) { return get_registers(PROBE_ADDRESS, reg, data, size); }
 
 void gps_send(const uint8_t *data, uint8_t size) {
   qwiic.beginTransmission(GPS);
@@ -151,6 +163,7 @@ void gps_read(uint32_t now) {
   if (qwiic.endTransmission(false) != 0 || qwiic.requestFrom(GPS, (uint8_t)2) != 2) return;
   uint16_t waiting = (uint16_t)qwiic.read() << 8;
   waiting |= (uint8_t)qwiic.read();
+  supervisor_wires(&sup, now);
   if (waiting == 0xFFFF) return;
   if (waiting > 512) waiting = 512;            // the rest is read on the next pass
   while (waiting) {
@@ -160,6 +173,17 @@ void gps_read(uint32_t now) {
     for (uint8_t i = 0; i < got; i++) supervisor_gps_byte(&sup, qwiic.read(), now);
     waiting -= got < waiting ? got : waiting;
   }
+}
+
+void wires_read(uint32_t now) {
+  gps_read(now);
+  float outside;
+  if (probe_poll(&probe, &outside)) supervisor_outside(&sup, outside, now);
+  if (!bme_ok) bme_ok = bme.beginI2C(qwiic);
+  if (!bme_ok) return;
+  float near_vent = bme.readTempC();           // it is rated only down to -40 C
+  if (!probe.found && near_vent >= -40) supervisor_outside(&sup, near_vent, now);
+  supervisor_pressure(&sup, bme.readFloatPressure(), now);
 }
 
 void setup() {
@@ -182,6 +206,7 @@ void setup() {
   analogReadResolution(14);
   supervisor_init(&sup, millis());
   motion_init(&motion, motion_write, motion_read, millis());
+  probe_init(&probe, probe_write, probe_read);
 #if SATELLITE
   satellite_init(&sat, millis());
 #endif
@@ -198,25 +223,38 @@ void loop() {
     if (sd_ok && packets.write(byte) != 1) sd_ok = false;
   }
 
+  if (wires_off && now - wires_off_at >= WIRES_OFF_MS) {
+    digitalWrite(PIN_QWIIC_POWER, HIGH);
+    delay(100);
+    qwiic.begin();
+    wires_off = bme_ok = false;                // everything on the wires is set up again
+    motion_init(&motion, motion_write, motion_read, now);
+#if SATELLITE
+    uart_ok = false;
+#endif
+  }
+
   if (now - second >= 1000) {
     second = now;
-    gps_read(now);
-    if (!bme_ok) bme_ok = bme.beginI2C(qwiic);
-    if (bme_ok) {
-      supervisor_outside(&sup, bme.readTempC(), now);
-      supervisor_pressure(&sup, bme.readFloatPressure(), now);
-    }
     supervisor_board(&sup, getTempDegC(), now);          // the logger's own chip: a rough reading
     float volts = analogRead(PIN_BATTERY) * BATTERY_VOLTS;
     if (volts > 2) supervisor_battery(&sup, volts, now); // less means that the wire is off
+    if (!wires_off) wires_read(now);
   }
 
   uint8_t record[MOTION_SIZE];
-  if (motion_poll(&motion, now, record) && sd_ok) sd_ok = motions.write(record, sizeof record) == sizeof record;
+  if (!wires_off && motion_poll(&motion, now, record) && sd_ok) sd_ok = motions.write(record, sizeof record) == sizeof record;
 
   uint8_t beacon[BEACON_SIZE], setup_message[GPS_SETUP_SIZE];
+  supervisor_card(&sup, sd_ok);
   int todo = supervisor_poll(&sup, now, beacon);
-  if (todo & SUPERVISOR_SETUP_GPS) {
+  if (todo & SUPERVISOR_RESET_WIRES) {         // one stuck part can block all the others
+    qwiic.end();
+    digitalWrite(PIN_QWIIC_POWER, LOW);
+    wires_off = true;
+    wires_off_at = now;
+  }
+  if (todo & SUPERVISOR_SETUP_GPS && !wires_off) {
     supervisor_gps_setup(setup_message);
     gps_send(setup_message, sizeof setup_message);
   }
@@ -240,7 +278,7 @@ void loop() {
     }
   }
 #if SATELLITE
-  satellite_run(now);
+  if (!wires_off) satellite_run(now);
 #endif
   if (!sd_ok && now - sd_tried >= SD_RETRY_MS) open_files();
 }
