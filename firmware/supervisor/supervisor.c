@@ -17,6 +17,7 @@ void supervisor_init(supervisor_t *s, uint32_t now) {
     memset(s, 0, sizeof *s);
     s->last_beacon = now - BEACON_EVERY_MS;
     s->fpga_watch = now;
+    s->gps_setup_at = now - GPS_SETUP_EVERY_MS;
 }
 
 // Drop the first byte and move on to the next one that could start a frame.
@@ -65,6 +66,11 @@ void supervisor_gps_byte(supervisor_t *s, uint8_t byte, uint32_t now) {
     // sync, class 1, id 7, length 92, payload, checksum: 100 bytes
     static const uint8_t head[6] = {0xB5, 0x62, 0x01, 0x07, 92, 0};
     uint8_t *b = s->gps_buf, sum[2];
+    // UBX-ACK-ACK for the setup message (class 6, id 0x8A)
+    static const uint8_t ack[10] = {0xB5, 0x62, 0x05, 0x01, 2, 0, 0x06, 0x8A, 0x98, 0xC1};
+    memmove(s->gps_tail, s->gps_tail + 1, 9);
+    s->gps_tail[9] = byte;
+    if (memcmp(s->gps_tail, ack, 10) == 0) s->gps_set_up = 1;
     b[s->gps_len++] = byte;
     while (s->gps_len) {
         uint8_t n = s->gps_len < 6 ? s->gps_len : 6;
@@ -73,6 +79,7 @@ void supervisor_gps_byte(supervisor_t *s, uint8_t byte, uint32_t now) {
         if (good) ubx_sum(b + 2, 96, sum);
         if (good && sum[0] == b[98] && sum[1] == b[99]) {
             const uint8_t *p = b + 6;
+            mark(&s->gps_report, now);
             int time_ok = (p[11] & 0x07) == 0x07;                       // date, time, resolved
             int fix_ok = (p[20] == 3 || p[20] == 4) && (p[21] & 0x01)   // 3D, within limits,
                 && !(p[78] & 0x01);                                     // position not marked invalid
@@ -111,6 +118,11 @@ int supervisor_poll(supervisor_t *s, uint32_t now, uint8_t out[BEACON_SIZE]) {
     uint8_t valid = (uint8_t)((fresh(&s->fix, now) ? BEACON_FIX : 0) | (fresh(&s->outside, now) ? BEACON_OUTSIDE : 0)
         | (fresh(&s->board, now) ? BEACON_BOARD : 0) | (fresh(&s->pressure, now) ? BEACON_PRESSURE : 0)
         | (fresh(&s->battery, now) ? BEACON_BATTERY : 0) | (fresh(&s->fpga, now) ? BEACON_FPGA : 0));
+    if (!fresh(&s->gps_report, now) && s->gps_set_up && now - s->gps_setup_at > STALE_MS) s->gps_set_up = 0;
+    if (!s->gps_set_up && now - s->gps_setup_at >= GPS_SETUP_EVERY_MS) {
+        s->gps_setup_at = now;
+        todo |= SUPERVISOR_SETUP_GPS;
+    }
     if (now - s->fpga_watch >= FPGA_SILENT_MS) {
         s->fpga_watch = now;               // give it a full window before the next reset
         s->fpga_len = 0;
@@ -128,10 +140,13 @@ int supervisor_poll(supervisor_t *s, uint32_t now, uint8_t out[BEACON_SIZE]) {
     return todo;
 }
 
-int supervisor_gps_airborne(uint8_t out[17]) {
-    // UBX-CFG-VALSET, RAM layer, CFG-NAVSPG-DYNMODEL (0x20110021) = 8
-    static const uint8_t m[15] = {0xB5, 0x62, 0x06, 0x8A, 9, 0, 0, 0x01, 0, 0, 0x21, 0x00, 0x11, 0x20, 8};
-    memcpy(out, m, 15);
-    ubx_sum(out + 2, 13, out + 15);
-    return 17;
+void supervisor_gps_setup(uint8_t out[GPS_SETUP_SIZE]) {
+    static const uint8_t m[GPS_SETUP_SIZE - 2] = {
+        0xB5, 0x62, 0x06, 0x8A, 24, 0, 0, 0x01, 0, 0,    // UBX-CFG-VALSET, RAM layer
+        0x21, 0x00, 0x11, 0x20, 8,                       // CFG-NAVSPG-DYNMODEL: airborne <4 g
+        0x01, 0x00, 0x72, 0x10, 1,                       // CFG-I2COUTPROT-UBX: on
+        0x02, 0x00, 0x72, 0x10, 0,                       // CFG-I2COUTPROT-NMEA: off
+        0x06, 0x00, 0x91, 0x20, 1};                      // CFG-MSGOUT-UBX_NAV_PVT_I2C: every fix
+    memcpy(out, m, sizeof m);
+    ubx_sum(out + 2, (int)sizeof m - 2, out + sizeof m);
 }

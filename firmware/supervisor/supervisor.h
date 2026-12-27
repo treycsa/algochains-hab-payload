@@ -6,18 +6,20 @@
 
 #define BEACON_EVERY_MS   10000u
 #define FPGA_SILENT_MS    30000u   // three missed 10 s heartbeats, plan section 3.5
+#define GPS_SETUP_EVERY_MS 5000u  // until the receiver confirms and reports
 #define STALE_MS          30000u   // older readings are left out of the beacon
 
-enum { SUPERVISOR_BEACON = 1, SUPERVISOR_RESET_FPGA = 2 };
+enum { SUPERVISOR_BEACON = 1, SUPERVISOR_RESET_FPGA = 2, SUPERVISOR_SETUP_GPS = 4 };
 
 typedef struct { uint32_t at; uint8_t seen; } supervisor_age_t;
 
 typedef struct {
     beacon_t now;
-    supervisor_age_t fix, outside, board, pressure, battery, fpga;
-    uint32_t last_beacon, fpga_watch, fpga_resets;
+    supervisor_age_t fix, outside, board, pressure, battery, fpga, gps_report;
+    uint32_t last_beacon, fpga_watch, fpga_resets, gps_setup_at;
     uint8_t fpga_buf[20], fpga_len;
     uint8_t gps_buf[100], gps_len;
+    uint8_t gps_tail[10], gps_set_up;
 } supervisor_t;
 
 #ifdef __cplusplus
@@ -33,10 +35,12 @@ void supervisor_pressure(supervisor_t *s, float pascal, uint32_t now_ms);
 void supervisor_battery(supervisor_t *s, float volts, uint32_t now_ms);
 // Call often. Returns SUPERVISOR_ bits; with SUPERVISOR_BEACON, out holds a beacon.
 int supervisor_poll(supervisor_t *s, uint32_t now_ms, uint8_t out[BEACON_SIZE]);
-// Message that puts a u-blox M10 in its airborne (<4 g) mode. Without it the
-// receiver assumes ground use and can stop reporting at altitude. Send it at
-// every power-up and check for the receiver's UBX-ACK-ACK. Returns the length.
-int supervisor_gps_airborne(uint8_t out[17]);
+#define GPS_SETUP_SIZE 32
+// Message to send to the u-blox M10 (I2C) on SUPERVISOR_SETUP_GPS: airborne
+// (<4 g) mode, NAV-PVT reports on, NMEA off. Without airborne mode the receiver
+// assumes ground use and can stop reporting at altitude. The setting is lost
+// when the receiver loses power, so it is asked for again when reports stop.
+void supervisor_gps_setup(uint8_t out[GPS_SETUP_SIZE]);
 #ifdef __cplusplus
 }
 #endif

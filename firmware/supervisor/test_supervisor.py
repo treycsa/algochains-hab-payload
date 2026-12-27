@@ -155,10 +155,29 @@ class Supervisor(unittest.TestCase):
             hits += r.poll(1000)[1]
         self.assertEqual(hits, 1)
 
-    def test_airborne_message(self):
-        out = C.create_string_buffer(17)
-        self.assertEqual(lib.supervisor_gps_airborne(out), 17)
-        self.assertEqual(out.raw, ubx(0x06, 0x8A, bytes([0, 1, 0, 0]) + struct.pack("<IB", 0x20110021, 8)))
+    def test_gps_setup_message(self):
+        out = C.create_string_buffer(32)
+        lib.supervisor_gps_setup(out)
+        keys = ((0x20110021, 8), (0x10720001, 1), (0x10720002, 0), (0x20910006, 1))
+        self.assertEqual(out.raw, ubx(0x06, 0x8A, bytes([0, 1, 0, 0]) + b"".join(struct.pack("<IB", *k) for k in keys)))
+
+    def test_gps_setup_repeats_until_confirmed_and_after_a_power_loss(self):
+        def asks(r, seconds, data=b""):
+            got = []
+            for s in range(1, seconds + 1):
+                r.t += 1000
+                r.bytes("gps", data)
+                if lib.supervisor_poll(r.s, C.c_uint32(r.t), r.out) & 4:
+                    got.append(s)
+            return got
+        r = Rig()
+        self.assertTrue(lib.supervisor_poll(r.s, C.c_uint32(0), r.out) & 4)
+        self.assertEqual(asks(r, 11, nav_pvt()), [5, 10])                 # reports alone are not enough
+        r.bytes("gps", ubx(5, 0, b"\x06\x8a") + ubx(5, 1, b"\x06\x01"))   # refused, and another message
+        self.assertEqual(asks(r, 5), [4])
+        r.bytes("gps", ubx(5, 1, b"\x06\x8a"))
+        self.assertEqual(asks(r, 100, nav_pvt(fix=0)), [])                # confirmed; no fix yet is fine
+        self.assertEqual(asks(r, 45), [31, 36, 41])                       # silent: it lost its settings
 
 
 if __name__ == "__main__":
