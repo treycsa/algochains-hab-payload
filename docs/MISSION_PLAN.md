@@ -108,7 +108,10 @@ The link is "proved" only if the criteria below are met with logged data, not an
 
 - Chase vehicle with: Starlink backhaul, LoRa mobile receiver, backup-tracker receiver (ham/APRS or cellular tracker app as applicable), recovery kit (gloves, cutting tools, land-access courtesy kit, water).
 - Pre-flight trajectory prediction (standard HAB predictors using forecast winds) run the morning of flight; chase positions pre-planned against the predicted landing ellipse.
-- Two-person minimum ground crew roles **TARGET**: Flight Director (calls go/no-go, owns the checklist), Ground Station Operator, Chase Lead. One person may hold two roles only if Flight Director is not one of them.
+- **Crew: one person in the field, plus one contact at home.** The owner is Flight Director, Ground Station Operator and Chase Lead. Because nobody else on site checks the go/no-go, the home contact reads the checklist back before the fill, holds the route, and raises the alarm if a check-in is missed.
+  - No chase during the flight. Stay with the ground station until landing, then drive to the last reported position.
+  - A second person on site is needed to lift the helium cylinder without a cart, to recover anything off maintained roads, and, strongly advised, for the first fill and release (about 2 hours).
+  - Surface wind limit: 10 mph with a helper, 5 mph and gusts under 8 mph alone [estimated starting limits, tested at T10]. Alone, the balloon is tied to a ground anchor before gas flows and is never held by hand only.
 
 ---
 
@@ -120,7 +123,7 @@ The link is "proved" only if the criteria below are met with logged data, not an
 
 ### Phase 1 — Build, Test, Fly the Balloon Satellite
 **Work:** procure parts (post-G0 only); bench build; environmental and range tests (§8); Flight 1; recovery; data analysis; video release.
-**GATE G1 — Flight readiness (hard):** all §8 tests passed or formally waived in writing by the Flight Director with the risk noted; regulatory checklist (§6) complete including NOTAM filed; weather within limits on the day (surface winds within the ops checklist limits; predicted drift within the limit for the month, with a recovery plan for the predicted landing area: at most 200 km from May to September, and never over 400 km in any month. The predicted drift is the forecast's 90th percentile for that day, not its average; [DRIFT_STUDY.md](DRIFT_STUDY.md) gives the basis); backup tracker independently verified live that morning.
+**GATE G1 — Flight readiness (hard):** all §8 tests passed or formally waived in writing by the Flight Director with the risk noted; regulatory checklist (§6) complete including NOTAM filed; weather within limits on the day (surface winds within the ops checklist limits; predicted drift within the limit for the month, with a recovery plan for the predicted landing area: at most 200 km from May to September, and never over 400 km in any month. The predicted drift is the 90th percentile of an ensemble forecast made the evening before, not its average, and a late-burst, slow-fall case must meet the same limit; [DRIFT_STUDY.md](DRIFT_STUDY.md) gives the basis); backup tracker independently verified live that morning.
 **GATE G2 — Post-flight:** onboard log + ground log reconciled against §3 criteria; verdict (full / partial / failure per §3.4) published with the data, whatever it is.
 
 ### Phase 2 — Rockoon Test (partner-led rocket segment)
@@ -217,7 +220,7 @@ All tests are pass/fail against written criteria, logged, and filmed (test foota
 | T7 | Iridium end-to-end | Modem activated, messages sent from indoors-with-sky-view and from the launch-site candidate area | Messages delivered to inbox, latency measured and consistent with §3.2 target |
 | T8 | GPS high-altitude behaviour | Receiver configuration verified against manufacturer HAB/balloon-mode documentation; simulated or prior-flight data reviewed; PPS output verified against the FPGA counter on the bench | Receiver specified to report above 18 km in balloon mode; PPS-to-counter logging demonstrated on the bench for ≥ 1 h with zero dropped samples **TARGET** |
 | T9 | Cut-down / termination | Ground test of the flight-termination/cut-down device, 3 actuations | 3/3 successful separations |
-| T10 | Full dress rehearsal | Complete flight train assembled, crew runs the real checklist and a simulated flight day (no balloon release), including a mock recovery drive | Checklist completes with no unresolved red items; all roles staffed; comms check on every link |
+| T10 | Full dress rehearsal | Complete flight train assembled, crew runs the real checklist and a simulated flight day (no balloon release), including a mock recovery drive | Checklist completes with no unresolved red items; the fill and release sequence is done three times by the people who will do it on the day, with a weight in place of the balloon's pull; home contact reached; comms check on every link |
 
 ---
 

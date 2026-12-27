@@ -7,6 +7,7 @@ The first run downloads a few GB of ERA5 winds from Google's public bucket and k
 """
 import csv
 import datetime
+import http.client
 import math
 import pathlib
 import struct
@@ -36,7 +37,7 @@ def fetch(url, first, last):
         try:
             request = urllib.request.Request(url, headers={"Range": f"bytes={first}-{last}"})
             return urllib.request.urlopen(request, timeout=60).read()
-        except OSError:
+        except (OSError, http.client.HTTPException):
             if attempt == 3:
                 raise
             time.sleep(1 + attempt)
