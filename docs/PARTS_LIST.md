@@ -111,7 +111,7 @@
 **Status: priced lines UNDER budget by $20.73. Purchases: ZERO.** Lines marked OPEN are priced as candidates and are not chosen yet. These are not in the total yet, and together they do not fit in the $20.73:
 
 - a fill scale that reads to 50 g or better: candidate $10.99, OPEN
-- two power meters for T2, one for each string: Adafruit INA228 (PID 5832), $14.95 each, $29.90 together, OPEN
+- two power meters for T2, one for each string: Adafruit INA228 (PID 5832), $14.95 each, $29.90 together, OPEN. No meter is owned, so B rows 9 and 10 wait for them too. They need a small board that reads them, not chosen yet
 - the heater's own cells, ruled 2026-12-27: one more 8-pack ($17.49), a second pad ($7.95) and a second switch ($3.95), together $29.39, OPEN. The holder for four cells has no price yet
 - the cells that T2 empties: up to two more 8-packs, $34.98, OPEN. The payload packs above cover only the flights
 - a converter for the experiment bays, $6.95, OPEN. Each bay keeps its 500 mA (`PART_LIMITS.md`)
