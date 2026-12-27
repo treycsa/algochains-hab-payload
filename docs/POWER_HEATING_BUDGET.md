@@ -176,11 +176,23 @@ No maker or lab figure in watts was found for these packs, so their heat is stil
 | **−30 °C** | **7.5 / 3.9 Wh** | **10 °C** |
 | −40 °C | 4.5 / 1.4 Wh | none |
 
-**Proposal: guarantee −30 °C.** Holding −40 °C saves 3 Wh but leaves nothing for a wrong model, a cold corner or a thermostat that is a few degrees off.
+**Proposal: guarantee −30 °C.** Holding −40 °C saves 3 Wh of heat, but the cells then deliver about half as much (next heading), and nothing is left for a wrong model, a cold corner or a thermostat that is a few degrees off.
 
 ### Battery count and the 5 V supply
 
-Energizer's handbook charts L91 capacity against temperature down to −40 °C, at 50, 250, 500 and 1,000 mA. Only its text could be read here, and the text gives no numbers from those charts. **Someone needs to read the −30 °C points at 50 and 500 mA off figures 2 and 3** of the [handbook](https://data.energizer.com/pdfs/lithiuml91l92_appman.pdf). Until then the count is set by what the cold test must show:
+These are read from the charts in Energizer's [handbook](https://data.energizer.com/pdfs/lithiuml91l92_appman.pdf), figures 2 and 3, by measuring the picture. They are good to a few percent at best, and are **[typical]** for a fresh cell, not guaranteed.
+
+| One cell at −30 °C (figure 2) | 50 mA | 250 mA | 500 mA | 1,000 mA |
+|---|---:|---:|---:|---:|
+| Capacity, mAh | 3,350 | 2,900 | 2,490 | 1,990 |
+
+| All 8 cells | Energy | Share of the 42.0 Wh nameplate |
+|---|---:|---:|
+| −30 °C, 250 mA, down to 0.8 V a cell (figure 3) | 28 Wh | 67% |
+| −30 °C, about 500 mA | 24 Wh at the most [estimated]: the handbook has no voltage curve there | 57% |
+| −40 °C, 250 mA (figure 3) | 14.8 Wh | 35% |
+
+**Eight cells are enough on paper at −30 °C, and not at −40 °C.** At −40 °C they would deliver about the 14.7 Wh of section 6 with no margin, although a −40 °C setting would also need 3 Wh less heat. With the heater on, the load is about 0.6 A, and the margin over 22.1 Wh is thin. The cold load test still decides, against these limits:
 
 | The 8-cell string, held at −30 °C, must | Figure | Basis |
 |---|---:|---|
