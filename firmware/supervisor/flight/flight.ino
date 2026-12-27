@@ -7,16 +7,20 @@
 //   RX (pin 13)     FPGA packets, 115200 baud, 3.3 V
 //   Pin 32          FPGA power switch, high = on. Pull it up so that the FPGA
 //                   keeps running while this board restarts.
-//   Qwiic           GPS (MAX-M10S, 0x42) and BME280 (0x77)
+//   Pin 11          battery voltage, through 100 kohm from the battery's + side and
+//                   10 kohm to ground: 22 V at most
+//   Qwiic           GPS (MAX-M10S, 0x42), BME280 (0x77) and ICM-20948 (0x69)
 //                   With --satellite: SC16IS750 serial adapter (0x4D) to the modem
 //
-// Each start makes a new pair of files, so a restart in flight loses nothing:
+// Each start makes a new set of files, so a restart in flight loses nothing:
 //   Bnnnnn.BIN  beacons (ground/beacon.py)    Fnnnnn.BIN  raw FPGA bytes (ground/packets.py)
+//   Mnnnnn.BIN  motion readings (ground/motion.py)
 #include <SPI.h>
 #include <SdFat.h>
 #include <SparkFunBME280.h>
 #include <WDT.h>
 #include <Wire.h>
+#include "motion.h"
 #include "satellite.h"
 #include "supervisor.h"
 
@@ -25,15 +29,17 @@
 #endif
 
 const uint8_t PIN_SD_CS = 23, PIN_SD_POWER = 15, PIN_IMU_CS = 44, PIN_QWIIC_POWER = 18;
-const uint8_t PIN_FPGA_POWER = 32;
-const uint8_t GPS = 0x42;
+const uint8_t PIN_FPGA_POWER = 32, PIN_BATTERY = 11;
+const uint8_t GPS = 0x42, MOTION = 0x69;
+const float BATTERY_VOLTS = 11 * 2.0f / 16384;   // the divider, then 14 bits over 2 V
 const uint32_t FPGA_OFF_MS = 500, SD_RETRY_MS = 60000;
 
 TwoWire qwiic(9, 8);
 BME280 bme;
 SdFs sd;
-FsFile beacons, packets;
+FsFile beacons, packets, motions;
 supervisor_t sup;
+motion_t motion;
 bool bme_ok, sd_ok, fpga_off;
 uint32_t second, sd_tried, fpga_off_at;
 
@@ -101,6 +107,7 @@ void open_files() {
   sd_tried = millis();
   beacons.close();
   packets.close();
+  motions.close();
   sd_ok = false;
   if (!sd.begin(SdSpiConfig(PIN_SD_CS, SHARED_SPI, SD_SCK_MHZ(12)))) return;
   char name[12];
@@ -110,9 +117,26 @@ void open_files() {
     if (sd.exists(name)) continue;
     if (!beacons.open(name, O_WRONLY | O_CREAT | O_EXCL)) return;
     name[0] = 'F';
-    sd_ok = packets.open(name, O_WRONLY | O_CREAT | O_EXCL);
+    if (!packets.open(name, O_WRONLY | O_CREAT | O_EXCL)) return;
+    name[0] = 'M';
+    sd_ok = motions.open(name, O_WRONLY | O_CREAT | O_EXCL);
     return;
   }
+}
+
+int motion_write(uint8_t reg, uint8_t value) {
+  qwiic.beginTransmission(MOTION);
+  qwiic.write(reg);
+  qwiic.write(value);
+  return qwiic.endTransmission() == 0;
+}
+
+int motion_read(uint8_t reg, uint8_t *data, uint8_t size) {
+  qwiic.beginTransmission(MOTION);
+  qwiic.write(reg);
+  if (qwiic.endTransmission(false) != 0 || qwiic.requestFrom(MOTION, size) != size) return 0;
+  for (uint8_t i = 0; i < size; i++) data[i] = qwiic.read();
+  return 1;
 }
 
 void gps_send(const uint8_t *data, uint8_t size) {
@@ -142,7 +166,7 @@ void setup() {
   wdt.configure(WDT_16HZ, 64, 128);
   wdt.start();
   output(PIN_FPGA_POWER, HIGH);
-  output(PIN_IMU_CS, HIGH);                    // the unused motion sensor shares the card's bus
+  output(PIN_IMU_CS, HIGH);                    // a built-in motion sensor, if fitted, shares the card's bus
   output(PIN_SD_CS, HIGH);
   output(PIN_QWIIC_POWER, HIGH);
   Serial.begin(115200);
@@ -155,7 +179,9 @@ void setup() {
   bme.setI2CAddress(0x77);
   bme_ok = bme.beginI2C(qwiic);
   open_files();
+  analogReadResolution(14);
   supervisor_init(&sup, millis());
+  motion_init(&motion, motion_write, motion_read, millis());
 #if SATELLITE
   satellite_init(&sat, millis());
 #endif
@@ -180,7 +206,13 @@ void loop() {
       supervisor_outside(&sup, bme.readTempC(), now);
       supervisor_pressure(&sup, bme.readFloatPressure(), now);
     }
+    supervisor_board(&sup, getTempDegC(), now);          // the logger's own chip: a rough reading
+    float volts = analogRead(PIN_BATTERY) * BATTERY_VOLTS;
+    if (volts > 2) supervisor_battery(&sup, volts, now); // less means that the wire is off
   }
+
+  uint8_t record[MOTION_SIZE];
+  if (motion_poll(&motion, now, record) && sd_ok) sd_ok = motions.write(record, sizeof record) == sizeof record;
 
   uint8_t beacon[BEACON_SIZE], setup_message[GPS_SETUP_SIZE];
   int todo = supervisor_poll(&sup, now, beacon);
@@ -204,7 +236,7 @@ void loop() {
     have_newest = true;
 #endif
     if (sd_ok) {
-      sd_ok = beacons.write(beacon, sizeof beacon) == sizeof beacon && beacons.sync() && packets.sync();
+      sd_ok = beacons.write(beacon, sizeof beacon) == sizeof beacon && beacons.sync() && packets.sync() && motions.sync();
     }
   }
 #if SATELLITE
