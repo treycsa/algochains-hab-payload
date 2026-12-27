@@ -15,7 +15,7 @@ Currents in DESIGN_BLUEPRINTS section 3.2 are [estimated] from component class. 
 | GPS MAX-M10S | 0.03 W | [estimated]; tracking under 25 mW is the parts-list published figure [typical] |
 | BME280 | 0.01 W | [estimated] |
 | ICM-20948 | 0.01 W | [estimated] |
-| LoRa RFM95W average | 0.02 W | [estimated]; the radio has not transmitted |
+| LoRa module average | 0.02 W | [estimated]; the radio has not transmitted |
 | RockBLOCK 9603 average | 0.15 W | [estimated] |
 | **Core total** | **0.52 W** | [estimated] sum. The blueprint rounded the same set to 0.51 W |
 
