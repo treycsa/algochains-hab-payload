@@ -115,12 +115,15 @@
 - the heater's own cells, ruled 2026-12-27: one more 8-pack ($17.49), a second pad ($7.95) and a second switch ($3.95), together $29.39, OPEN. The holder for four cells has no price yet
 - the cells that T2 empties: up to two more 8-packs, $34.98, OPEN. The payload packs above cover only the flights
 - a converter for the experiment bays, $6.95, OPEN. Each bay keeps its 500 mA (`PART_LIMITS.md`)
-- two memory cards in place of the one listed: V30 for the camera, rated to −40 °C for the logger, OPEN. No price yet. The one cold-rated card found costs $97.02, so the search goes on
-- a thermostat for the heater, and a thermal cut-off with a DC rating. None found
+- two memory cards in place of the one listed: V30 for the camera, rated to −40 °C for the logger, OPEN. The V30 card has no price yet. Cold-rated candidate: Transcend TS8GUSDC10I, $12.99, on backorder (`PART_LIMITS.md`)
+- a thermostat for the heater. None found
+- a thermal cut-off for the heater: Sensata Airpax 67L045, candidate $10.95, with two more switch boards at $3.95 each, OPEN (`POWER_HEATING_BUDGET.md` section 11)
 - two resistors, a programming cable, wire and connectors
 - a low-pressure sensor, if pressure is wanted above 9 km
 
-**Priced candidates together: $112.21.** That is **$91.48 over the $3,000**, before their shipping and tax and before everything in the list that has no price. Nothing is ordered. Before any order, the overage has to be found inside the list or come from a sponsor. The outside-air probe and the safety lines may not be cut for it.
+**Priced candidates together: $144.05.** That is **$123.32 over the $3,000**, before their shipping and tax and before everything in the list that has no price. Nothing is ordered. Before any order, the overage has to be found inside the list or come from a sponsor. The outside-air probe and the safety lines may not be cut for it.
+
+**Going over the $3,000 by this $123.32** is reported as accepted by the project owner on 2026-12-27, for these candidates only. The owner still has to confirm it before the first order. Nothing is ordered before sponsor money has arrived.
 
 **Assumption:** both cut-downs come back from Flight 1. If the Bounder is lost, Flight 2 needs another $315 plus the buffer. That breaks the $3,000 limit, so Flight 2 would wait for more sponsor money.
 

@@ -155,7 +155,7 @@ def main():
     except OSError:
         sys.exit("yosys is not installed. See https://github.com/YosysHQ/oss-cad-suite-build")
     boards = {top.parent.name: re.findall(r"\.CLKS_PER_BIT\((\d+)\), \.TIMEOUT_TICKS\(32'd([\d_]+)\)", top.read_text()) for top in HERE.parents[1].glob("boards/*/top.v")}
-    assert len(boards) == 2 and all(len(s) == 1 for s in boards.values()), boards
+    assert len(boards) == 3 and all(len(s) == 1 for s in boards.values()), boards
     bad, names = 0, []
     for bit, timeout in sorted({(int(s[0][0]), int(s[0][1])) for s in boards.values()}):
         users = " and ".join(sorted(b for b, s in boards.items() if (int(s[0][0]), int(s[0][1])) == (bit, timeout)))
