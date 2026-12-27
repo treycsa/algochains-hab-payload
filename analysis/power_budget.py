@@ -13,7 +13,7 @@ LOADS_W = {
     "GPS MAX-M10S": 0.03,
     "BME280": 0.01,
     "ICM-20948": 0.01,
-    "LoRa RFM95W average": 0.02,
+    "LoRa module average": 0.02,
     "RockBLOCK 9603 average": 0.15,
 }
 CORE_W = sum(LOADS_W.values())  # 0.52 W; the blueprint rounded the same sum to 0.51 W
