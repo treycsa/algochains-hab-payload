@@ -8,7 +8,10 @@
 #define FPGA_SILENT_MS    30000u   // three missed 10 s heartbeats, plan section 3.5
 #define FPGA_TRIES        10u      // resets in a row without an answer. Then its data wire is
                                    // the likelier fault, and it is left on
-#define WIRES_SILENT_MS   60000u   // nothing on the shared Qwiic wires has answered
+#define WIRES_SILENT_MS   60000u   // nothing on the shared Qwiic wires has answered, or no
+                                   // report has come from the GPS receiver
+#define GPS_TRIES         10u      // resets in a row for the GPS receiver alone. Then the other
+                                   // parts are left in peace
 #define GPS_SETUP_EVERY_MS 5000u  // until the receiver confirms and reports
 #define STALE_MS          30000u   // older readings are left out of the beacon
 
@@ -19,8 +22,8 @@ typedef struct { uint32_t at; uint8_t seen; } supervisor_age_t;
 typedef struct {
     beacon_t now;
     supervisor_age_t fix, outside, board, pressure, battery, fpga, gps_report;
-    uint32_t last_beacon, fpga_watch, wires_watch, gps_setup_at;
-    uint8_t fpga_tries, card;
+    uint32_t last_beacon, fpga_watch, wires_watch, gps_watch, gps_setup_at;
+    uint8_t fpga_tries, gps_tries, card;
     uint8_t fpga_buf[20], fpga_len;
     uint8_t gps_buf[100], gps_len;
     uint8_t gps_tail[10], gps_set_up;

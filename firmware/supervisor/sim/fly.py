@@ -63,18 +63,15 @@ class World(C.Structure):
 
 
 @functools.lru_cache
-def program(satellite, repaired):
-    """Compile the flight program. As build.sh and the Arduino builder do, this changes one line and adds one. `repaired` is not
-    the program as it is: it lacks the crash after the Qwiic wires were off, which hides what the program does next."""
-    to = pathlib.Path(folder.name, f"build{satellite:d}{repaired:d}")
+def program(satellite):
+    """Compile the flight program. As build.sh and the Arduino builder do, this changes one line and adds one."""
+    to = pathlib.Path(folder.name, f"build{satellite:d}")
     to.mkdir()
     for name in ("Arduino", "SPI", "SdFat", "SparkFunBME280", "WDT", "Wire"):
         (to / f"{name}.h").write_text('#include "board.h"\n')
     text = (HERE.parent / "flight" / "flight.ino").read_text(encoding="utf-8")
     assert "\n#define SATELLITE 0\n" in text
     text = text.replace("\n#define SATELLITE 0\n", f"\n#define SATELLITE {satellite:d}\n")
-    if repaired:                                                             # no part has address 8: its refusal empties the buffer
-        text = text.replace("    qwiic.end();\n", "").replace("    qwiic.begin();\n", "    set_register(8, 0, 0);\n")
     (to / "flight.cpp").write_text("#include <Arduino.h>\n" + text)
     # The board's compiler takes a plain char as unsigned.
     same = ["-O2", "-fPIC", "-funsigned-char", "-fvisibility=hidden", "-fsanitize=undefined", "-fsanitize-trap=undefined",
@@ -300,8 +297,8 @@ class Adapter:
 
 
 class Flight:
-    def __init__(self, satellite, repaired=False):
-        self.satellite, self.program = satellite, str(program(satellite, repaired))
+    def __init__(self, satellite):
+        self.satellite, self.program = satellite, str(program(satellite))
         self.random, self.end, self.events, self.order = random.Random(1), END, [], itertools.count()
         self.world, self.error, self.why = World(byte_at=NEVER, busy=2000, room=10**6), None, None           # 2 ms a write: assumed
         for name in ("tick", "transfer", "pin", "said", "find", "save"):
@@ -315,7 +312,8 @@ class Flight:
                       "battery": [12 - 2 * t / END for t in range(len(HEIGHT))]}                              # assumed
         self.wired, self.off_at, self.battery_wire, self.pulse_wire, self.in_the_box = False, -1, True, True, False
         self.grabs, self.held_again, self.stops = None, False, None
-        self.raw, self.beacons, self.restarts, self.fpga_cuts, self.wire_cuts = [], [], [], [], []
+        self.raw, self.beacons, self.restarts = [], [], []
+        self.fpga_cuts, self.wire_cuts = {}, {}                              # when the program cut their power: for how long
         self.card, self.unsaved, self.place, self.clock, self.saved = {}, {}, {}, {}, []
 
     t = property(lambda self: self.world.now / 1e6)
@@ -386,11 +384,16 @@ class Flight:
         return part.read(self.data, wanted)
 
     def pin(self, number, level):
+        def note(cuts, off_at):
+            if not level:
+                cuts[self.t] = math.inf
+            elif off_at in cuts:
+                cuts[off_at] = self.t - off_at
         if number == 18 and level != self.wired:
-            self.wire_cuts += [self.t] * (not level)
+            note(self.wire_cuts, self.off_at)
             self.wires_power(level)
         if number == 32 and level != self.fpga.on:
-            self.fpga_cuts += [self.t] * (not level)
+            note(self.fpga_cuts, self.fpga.off_at)
             self.fpga.power(level)
 
     def wires_power(self, on):
@@ -541,8 +544,8 @@ FAULTS = {
     "card-pauses": ("", lambda f: f.at(MID, f.world, pause=400_000)),
     "300-old-files": ("", old_files(300)),
     "500-old-files": ("", old_files(500)),
-    "gps-silent": ("", lambda f: f.during(f.gps, silent=True)),
     "gps-hangs": ("", lambda f: f.at(MID, f.gps, silent=True)),
+    "gps-dies": ("", lambda f: f.at(MID, f.gps, there=False)),
     "gps-unplugged": ("", lambda f: (f.during(f.gps, there=False), f.at(MID + 600, f.gps.power_on))),
     "gps-restarts": ("G1", lambda f: f.at(reach(20000), f.gps.power_on)),
     "gps-no-fix": ("G2", lambda f: f.during(f.gps, reach(25000) - reach(12000), reach(12000), blind=True)),
@@ -553,6 +556,7 @@ FAULTS = {
     "wires-held-again": ("", lambda f: (f.at(MID, f.world, wires=CLOCK_HELD), f.at(MID, f, held_again=True))),
     "wires-dead": ("L2", lambda f: f.during(f.world, start=reach(15000), wires=DEAD)),
     "wires-slow": ("", lambda f: f.during(f.world, wires=SLOW)),
+    "wires-break": ("", lambda f: [f.at(MID, part, there=False) for part in (f.gps, f.sensor, f.bme, f.chip)]),
     "motion-silent": ("G5", lambda f: f.during(f.sensor, 120, there=False)),
     "pressure-gone": ("", lambda f: f.at(MID, f.bme, there=False)),
     "pressure-restarts": ("", lambda f: f.at(MID, f.bme.power_on)),
@@ -573,13 +577,13 @@ FAULTS = {
     "no-sky-40-minutes": ("R2", lambda f: f.during(f.adapter, 2400, no_sky=True)),
     "no-sky-hour": ("", lambda f: f.during(f.adapter, 3600, no_sky=True))}
 # These say something about messages, so they are flown with the program that sends them.
-WITH_MODEM = {"power-cut", "restart-every-5-minutes", "restart-every-45-seconds", "wires-held", "wires-slow", "adapter-missing",
-              "adapter-restarts", "modem-dead", "no-sky-40-minutes", "no-sky-hour"}
+WITH_MODEM = {"power-cut", "restart-every-5-minutes", "restart-every-45-seconds", "wires-held", "wires-slow", "wires-break",
+              "adapter-missing", "adapter-restarts", "modem-dead", "no-sky-40-minutes", "no-sky-hour"}
 
 
 @functools.lru_cache(4)
-def fly(fault="none", satellite=None, repaired=False):
-    f = Flight(fault in WITH_MODEM if satellite is None else satellite, repaired)
+def fly(fault="none", satellite=None):
+    f = Flight(fault in WITH_MODEM if satellite is None else satellite)
     FAULTS[fault][1](f)
     f.run()
     return f

@@ -83,18 +83,18 @@ class Modem:
 
 
 def packet(counter, alt_m=1000.0, fix=True):
-    return beacon.encode(beacon.Beacon(valid=beacon.FIX if fix else 0, counter=counter, time=100, lat_e7=1, lon_e7=2, alt_cm=round(alt_m * 100),
-                                       outside_cc=0, board_cc=0, pressure_pa=0, battery_mv=0, fpga_flags=0, fpga_seq=0, fpga_interval=0))
+    return beacon.encode(beacon.Beacon(valid=beacon.FIX if fix else 0, counter=counter, time=100, lat_e7=1, lon_e7=2,
+                                       alt_cm=round(alt_m * 100)))
 
 
-def fly(modem, minutes, altitude=lambda s: 1000.0, start=0, have_beacon=True):
+def fly(modem, minutes, altitude=lambda s: 1000.0, start=0, have_beacon=True, first_fix=0):
     s, out = C.create_string_buffer(256), C.create_string_buffer(47)
     lib.satellite_init(s, C.c_uint32(start))
     newest = None
     for ms in range(0, int(minutes * 60000), 100):
         now = C.c_uint32((start + ms) & 0xFFFFFFFF)
         if have_beacon and ms % 10000 == 0:
-            newest = packet(ms // 10000, altitude(ms / 1000))
+            newest = packet(ms // 10000, altitude(ms / 1000), ms / 1000 >= first_fix)
         for x in modem.read(ms):
             lib.satellite_byte(s, C.c_uint8(x), now)
         n = lib.satellite_poll(s, newest, now, out)
@@ -120,6 +120,15 @@ class Satellite(unittest.TestCase):
     def test_sends_more_often_above_25_km(self):
         m = fly(Modem(), 60, altitude=lambda s: 26000.0)
         self.assertTrue(all(120 <= g <= 150 for g in gaps([t for t, _ in m.received])))
+
+    def test_a_start_without_a_position_sends_one_soon_after(self):
+        m = fly(Modem(), 30, first_fix=40)                # the first message leaves after 30 s, before the GPS receiver is ready
+        placed = [bool(beacon.decode(data)[0][0].valid & beacon.FIX) for _, data in m.received]
+        self.assertEqual(placed, [False] + [True] * (len(placed) - 1))
+        g = gaps([t for t, _ in m.received])
+        self.assertTrue(80 <= g[0] <= 90 and all(300 <= x <= 330 for x in g[1:]), g)
+        g = gaps([t for t, _ in fly(Modem(), 30, first_fix=10**6).received])        # there is never one: once is enough
+        self.assertTrue(80 <= g[0] <= 90 and all(300 <= x <= 330 for x in g[1:]), g)
 
     def test_waits_after_failures(self):
         m = fly(Modem([32, 18, 13, 17, 32, 32]), 60)

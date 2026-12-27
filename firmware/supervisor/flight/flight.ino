@@ -14,7 +14,8 @@
 //                   has answered, the BME280 no longer stands in for it.
 //                   With --satellite: SC16IS750 serial adapter (0x4D) to the modem
 //
-// Each start makes a new set of files, so a restart in flight loses nothing:
+// Each start makes a new set of files. A restart in flight loses at most the last
+// 10 s, and the position until the GPS receiver has a fix again:
 //   Bnnnnn.BIN  beacons (ground/beacon.py)    Fnnnnn.BIN  raw FPGA bytes (ground/packets.py)
 //   Mnnnnn.BIN  motion readings (ground/motion.py)
 #include <SPI.h>
@@ -68,9 +69,7 @@ int uart_get(uint8_t reg, uint8_t count) {
   qwiic.beginTransmission(UART);
   qwiic.write((uint8_t)(reg << 3));
   if (qwiic.endTransmission(false) != 0) return 0;
-  int got = qwiic.requestFrom(UART, count);
-  if (got > 0) supervisor_wires(&sup, millis());
-  return got;
+  return qwiic.requestFrom(UART, count);
 }
 
 void satellite_run(uint32_t now) {
@@ -81,6 +80,8 @@ void satellite_run(uint32_t now) {
            && uart_set(UART_LINE, 0x03) && uart_set(UART_FIFO, 0x07);   // 8N1, buffers on and empty
     return;
   }
+  if (uart_get(UART_LINE, 1) != 1 || qwiic.read() != 0x03) { uart_ok = false; return; }   // it has started again
+  supervisor_wires(&sup, now);
   if (uart_get(UART_WAITING, 1) != 1) { uart_ok = false; return; }
   uint8_t waiting = qwiic.read();
   while (waiting) {
@@ -109,6 +110,13 @@ void output(uint8_t pin, uint8_t level) {
   digitalWrite(pin, level);
 }
 
+bool taken(uint32_t n) {                       // the longer the folder, the longer this takes
+  char name[12];
+  snprintf(name, sizeof name, "B%05lu.BIN", (unsigned long)n);
+  wdt.restart();
+  return sd.exists(name);
+}
+
 void open_files() {
   sd_tried = millis();
   beacons.close();
@@ -116,18 +124,16 @@ void open_files() {
   motions.close();
   sd_ok = false;
   if (!sd.begin(SdSpiConfig(PIN_SD_CS, SHARED_SPI, SD_SCK_MHZ(12)))) return;
+  uint32_t sets = 0, step = 1;                 // sets of files on the card. In steps that double, then halve, 500 take 18 looks
+  while (step < 65536 && taken(sets + step - 1)) { sets += step; step *= 2; }
+  while (step /= 2) if (taken(sets + step - 1)) sets += step;
   char name[12];
-  for (uint32_t n = 0; n < 100000; n++) {
-    if (n % 100 == 0) wdt.restart();
-    snprintf(name, sizeof name, "B%05lu.BIN", (unsigned long)n);
-    if (sd.exists(name)) continue;
-    if (!beacons.open(name, O_WRONLY | O_CREAT | O_EXCL)) return;
-    name[0] = 'F';
-    if (!packets.open(name, O_WRONLY | O_CREAT | O_EXCL)) return;
-    name[0] = 'M';
-    sd_ok = motions.open(name, O_WRONLY | O_CREAT | O_EXCL);
-    return;
-  }
+  snprintf(name, sizeof name, "B%05lu.BIN", (unsigned long)sets);
+  if (!beacons.open(name, O_WRONLY | O_CREAT | O_EXCL)) return;
+  name[0] = 'F';
+  if (!packets.open(name, O_WRONLY | O_CREAT | O_EXCL)) return;
+  name[0] = 'M';
+  sd_ok = motions.open(name, O_WRONLY | O_CREAT | O_EXCL);
 }
 
 int set_register(uint8_t device, uint8_t reg, uint8_t value) {
@@ -141,10 +147,14 @@ int get_registers(uint8_t device, uint8_t reg, uint8_t *data, uint8_t size) {
   qwiic.beginTransmission(device);
   qwiic.write(reg);
   if (qwiic.endTransmission(false) != 0 || qwiic.requestFrom(device, size) != size) return 0;
-  for (uint8_t i = 0; i < size; i++) data[i] = qwiic.read();
-  supervisor_wires(&sup, millis());
+  uint8_t any = 0;
+  for (uint8_t i = 0; i < size; i++) any |= data[i] = qwiic.read();
+  if (any) supervisor_wires(&sup, millis());   // a data wire that is held low reads as zeros
   return 1;
 }
+
+// After a stuck reading the driver gives the next one old bytes, until a part refuses its address. No part has this one.
+void wires_clear() { set_register(0x08, 0, 0); }
 
 int motion_write(uint8_t reg, uint8_t value) { return set_register(MOTION, reg, value); }
 int motion_read(uint8_t reg, uint8_t *data, uint8_t size) { return get_registers(MOTION, reg, data, size); }
@@ -163,7 +173,7 @@ void gps_read(uint32_t now) {
   if (qwiic.endTransmission(false) != 0 || qwiic.requestFrom(GPS, (uint8_t)2) != 2) return;
   uint16_t waiting = (uint16_t)qwiic.read() << 8;
   waiting |= (uint8_t)qwiic.read();
-  supervisor_wires(&sup, now);
+  if (waiting) supervisor_wires(&sup, now);
   if (waiting == 0xFFFF) return;
   if (waiting > 512) waiting = 512;            // the rest is read on the next pass
   while (waiting) {
@@ -176,9 +186,12 @@ void gps_read(uint32_t now) {
 }
 
 void wires_read(uint32_t now) {
+  wires_clear();
   gps_read(now);
   float outside;
   if (probe_poll(&probe, &outside)) supervisor_outside(&sup, outside, now);
+  uint8_t mode;                                // its library hides failed readings. 3 = it measures
+  if (bme_ok && (!get_registers(0x77, 0xF4, &mode, 1) || (mode & 3) != 3)) bme_ok = false;
   if (!bme_ok) bme_ok = bme.beginI2C(qwiic);
   if (!bme_ok) return;
   float near_vent = bme.readTempC();           // it is rated only down to -40 C
@@ -226,9 +239,9 @@ void loop() {
   if (wires_off && now - wires_off_at >= WIRES_OFF_MS) {
     digitalWrite(PIN_QWIIC_POWER, HIGH);
     delay(100);
-    qwiic.begin();
+    wires_clear();
     wires_off = bme_ok = false;                // everything on the wires is set up again
-    motion_init(&motion, motion_write, motion_read, now);
+    motion_init(&motion, motion_write, motion_read, millis());
 #if SATELLITE
     uart_ok = false;
 #endif
@@ -240,6 +253,7 @@ void loop() {
     float volts = analogRead(PIN_BATTERY) * BATTERY_VOLTS;
     if (volts > 2) supervisor_battery(&sup, volts, now); // less means that the wire is off
     if (!wires_off) wires_read(now);
+    wdt.restart();                             // slow wires can take 9 s in one pass
   }
 
   uint8_t record[MOTION_SIZE];
@@ -249,10 +263,9 @@ void loop() {
   supervisor_card(&sup, sd_ok);
   int todo = supervisor_poll(&sup, now, beacon);
   if (todo & SUPERVISOR_RESET_WIRES) {         // one stuck part can block all the others
-    qwiic.end();
-    digitalWrite(PIN_QWIIC_POWER, LOW);
+    digitalWrite(PIN_QWIIC_POWER, LOW);        // without qwiic.end(): in core 2.2.1 the next transfer would crash
     wires_off = true;
-    wires_off_at = now;
+    wires_off_at = millis();                   // not `now`: this pass can have taken longer than the 2 s
   }
   if (todo & SUPERVISOR_SETUP_GPS && !wires_off) {
     supervisor_gps_setup(setup_message);
@@ -261,9 +274,9 @@ void loop() {
   if (todo & SUPERVISOR_RESET_FPGA) {
     digitalWrite(PIN_FPGA_POWER, LOW);
     fpga_off = true;
-    fpga_off_at = now;
+    fpga_off_at = millis();
   }
-  if (fpga_off && now - fpga_off_at >= FPGA_OFF_MS) {
+  if (fpga_off && millis() - fpga_off_at >= FPGA_OFF_MS) {
     digitalWrite(PIN_FPGA_POWER, HIGH);
     fpga_off = false;
   }

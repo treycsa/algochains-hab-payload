@@ -113,11 +113,38 @@ class Supervisor(unittest.TestCase):
             r.t += 1000
             if s <= 100:
                 lib.supervisor_wires(r.s, C.c_uint32(r.t))
+                r.bytes("gps", nav_pvt())
             if lib.supervisor_poll(r.s, C.c_uint32(r.t), r.out) & 8:
                 asked.append(s)
         self.assertEqual(asked, [160, 220, 280, 340])
         lib.supervisor_wires(r.s, C.c_uint32(r.t + 5))        # answered later in the same pass
         self.assertFalse(lib.supervisor_poll(r.s, C.c_uint32(r.t), r.out) & 8)
+
+    def test_silent_gps_receiver_has_its_power_cut_ten_times_at_most(self):
+        def asks(r, seconds, data=b""):
+            got = []
+            for s in range(1, seconds + 1):
+                r.t += 1000
+                lib.supervisor_wires(r.s, C.c_uint32(r.t))            # all other parts answer
+                r.bytes("gps", data)
+                if lib.supervisor_poll(r.s, C.c_uint32(r.t), r.out) & 8:
+                    got.append(s)
+            return got
+        r = Rig()
+        self.assertEqual(asks(r, 500, nav_pvt(fix=0)), [])            # without a fix it still reports
+        self.assertEqual(asks(r, 2000, b"\xff"), [60 * i for i in range(1, 11)])
+        self.assertEqual(asks(r, 1, nav_pvt()), [])                   # it speaks again: guarded again
+        self.assertEqual(asks(r, 130), [60, 120])
+
+    def test_silent_wires_do_not_use_up_the_tries_of_the_gps_receiver(self):
+        r = Rig()
+        asked = 0
+        for s in range(2000):
+            r.t += 1000
+            if s >= 1000:
+                lib.supervisor_wires(r.s, C.c_uint32(r.t))
+            asked += bool(lib.supervisor_poll(r.s, C.c_uint32(r.t), r.out) & 8)
+        self.assertEqual(asked, 16 + 10)
 
     def test_card_flag_follows_the_card(self):
         r, seen = Rig(), []
