@@ -61,7 +61,7 @@ What costs least and can stop the project comes first. A line needs all the line
 | Bays together, flight 1 | At most 450 g, until T5 says otherwise |
 | Weight in ounces divided by the smallest face in square inches | At most 3. Expected 0.66 |
 | Cord, each of three samples | Parts below 50 lb |
-| Hangs crooked, lifted by the bridle, for each way the bays may be loaded (proposed) | At most 5°. The paper figures are in DESIGN_BLUEPRINTS section 1.2 |
+| Hangs crooked, lifted by the bridle, for each way the bays may be loaded | At most 5°, ruled 2026-12-27. The paper figures are in DESIGN_BLUEPRINTS section 1.2 |
 
 The scale must read past 50 lb. If the cord does not part by then, it fails: stop pulling.
 
@@ -89,7 +89,7 @@ Another session reports the first five from a simulator that is still in review.
 
 | Limit | Pass |
 |---|---|
-| GPS inside the closed boxes, lying over the cells as in flight, against the same hour in the open (proposed) | Signal at most 3 dB weaker, no satellite dropouts |
+| GPS inside the closed boxes, lying over the cells as in flight, against the same hour in the open | Signal at most 3 dB weaker, ruled 2026-12-27. If it fails, the GPS gets another place. No satellite dropouts (proposed) |
 | Height limit in the maker's document, in balloon mode | Above 18 km. Note the page |
 | Clock records in one hour | None dropped |
 | After the power loss (proposed) | Balloon mode is confirmed again, and the pulse is back |

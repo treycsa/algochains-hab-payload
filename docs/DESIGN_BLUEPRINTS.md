@@ -86,7 +86,7 @@ Seen from above. North is up.
 
 Sizes from makers or sellers: [modem](https://docs.groundcontrol.com/iot/rockblock/specification/dimensions), [logger](https://github.com/sparkfun/OpenLog_Artemis) (30.5 mm square in its board file), [backup tracker](https://www.globalstar.com/getmedia/9fc49d30-721a-462c-849b-67ac4e9f7691/spot-trace_sales-sheet.pdf), [camera](https://cliftoncameras.co.uk/uploads/downloads/Product%20Specifications/GoPro/GoPro%20Hero%20Full%20Spec.pdf), and a [holder for four cells](https://www.adafruit.com/products/3859) as an example. No maker's size was found for the iCEBreaker, so its 70 × 65 mm is a guess. The UPduino v3.1 fallback should fit easily: the v3.01 board file is 62 × 22 mm. The other sizes are guesses too.
 
-**Balance.** The bridle's legs are taken to meet 150 mm above the lid (section 1.1). Longer legs make the tilt smaller. The limit of 5° is proposed.
+**Balance.** The bridle's legs are taken to meet 150 mm above the lid (section 1.1). Longer legs make the tilt smaller. The limit is 5°, ruled 2026-12-27. A layout that cannot meet it needs a new ruling.
 
 | Load | Box | Centre of mass off the middle | Hangs crooked by |
 |---|---:|---:|---:|
@@ -101,9 +101,9 @@ Sizes from makers or sellers: [modem](https://docs.groundcontrol.com/iot/rockblo
 
 **What this changes**
 
-- **The large printed decks and the battery sled are gone.** The inner box carries the cells and boards. A small printed plate of about 180 × 116 mm holds the upper layer. That saves about 105 g of printing, and the inner box's foam adds 59 g.
+- **The large printed decks and the battery sled are gone**, ruled 2026-12-27. The inner box carries the cells and boards. A small printed plate of about 180 × 116 mm holds the upper layer. That saves about 105 g of printing, and the inner box's foam adds 59 g.
 - **Both antennas look up through 40 mm of dry foam.** Foam lets these radio waves through, so no window is cut into the inner box. The modem and GPS are 138 mm apart, against the 100 mm rule in section 4.1.
-- **The GPS breaks the 50 mm rule of section 4.1.** The cells lie beneath it, 21 mm away at the nearest point. They do not block the sky. Test it in the closed box before relying on it (T8).
+- **The GPS breaks the 50 mm rule of section 4.1.** The cells lie beneath it, 21 mm away at the nearest point. They do not block the sky. The closed-box check in T8 decides. If it fails, the GPS moves.
 - **The bays stay outside the inner box** and may get as cold as −70 °C. They stand side by side and open from the bottom or the side, so the rack on the east wall is gone.
 - **The logger's memory card is behind two layers of foam.** Opening the box takes longer, so film it that way.
 - **The box sensor no longer sits at the vent.** It reads the pressure of the inner box, which needs a small baffled hole of its own.
