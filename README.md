@@ -41,6 +41,7 @@ python -m unittest test_ground
 - **Flight board build:** 697 of 5,280 logic cells (13%). The tools estimate a top speed of 27 to 28 MHz over three placement seeds. It needs 12 MHz.
 - **Beacon:** the C and Python encoders give identical bytes for 2,002 test beacons.
 - **Flight supervisor logic:** reads the GPS and FPGA data, builds a beacon every 10 seconds and asks for an FPGA reset after 30 seconds of silence. Tested on a computer with damaged, missing, stale and out-of-range data, and through a simulated three-hour flight with a GPS power loss and a hung FPGA.
+- **Real balloon flights:** `firmware/supervisor/replay.py` runs a public weather balloon record through the flight logic. In two flights to 31 and 33 km, every beacon after the first carried the right position and altitude. Data from [SondeHub](https://sondehub.org).
 - **Logger board program:** compiles for the OpenLog Artemis and uses 14% of its storage. It reads the GPS and BME280, saves beacons and FPGA packets to the card, and restarts itself or the FPGA if either hangs. It has not run on a board.
 - **Serial recorder:** tested on macOS with a pseudo-terminal, not with a real port. The Windows path is untested.
 
@@ -50,4 +51,4 @@ python -m unittest test_ground
 - No test has used a real board, GPS receiver or radio.
 - There is no radio code yet, so nothing here can transmit. The motion sensor, board temperature and battery voltage are not read either.
 - The ground radio receiver program is not written.
-- The design has known problems: pressure sensor range, parachute size, helium volume, battery heating, the 5 V supply and too few pins on the logger board. See section 8 of the design blueprints.
+- The design has known problems: pressure sensor range, parachute size, helium volume, battery heating, the 5 V supply, too few pins on the logger board, colder air than assumed and long drift in winter. See section 8 of the design blueprints.
