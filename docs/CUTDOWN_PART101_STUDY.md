@@ -131,7 +131,32 @@ The product page says this cutdown can satisfy an alternate termination requirem
 
 The Rocketman parachute chute release deploys a parachute. It does not cut the payload from the balloon. Scientific Sales showed $140.00 and “Unavailable” on 2026-12-26: https://scientificsales.com/products/rocketman-weather-balloon-parachute-chute-release. A Kaymont or other balloon connector is not a cut-down.
 
-### 3.6 What is still open for the two cut-downs
+### 3.6 A cheaper second unit, on paper
+
+Two HAB Bounders and a $25 reflector would put two flights near $3,212, over the $3,000 limit. This compares one Bounder plus a home-made hot-wire cutter with its own battery and its own timer. Pages were read on 2026-12-26. No unit has been built or tested, and nothing is bought.
+
+| Part of the second unit | Price | Page |
+|---|---:|---|
+| Arduino Pro Mini 3.3 V, runs only the timer | $11.25 | https://www.sparkfun.com/arduino-pro-mini-328-3-3v-8mhz.html |
+| MOSFET driver board | $3.95 | https://www.adafruit.com/product/5648 |
+| 30 gauge Nichrome 80 wire, 10 ft card | $4.25 | https://www.jacobs-online.biz/nichrome-80-wire.htm |
+| Eight more L91 cells, four for each flight | $17.49 | same pack as in PARTS_LIST.md |
+| **Total, without a programming cable, foam or connectors** | **$36.94** | |
+
+| Two-flight budget | Amount |
+|---|---:|
+| Priced lines in PARTS_LIST.md | $2,264.89 |
+| One Bounder at $315.00, the reflector at $25.00 and the second unit | $376.94 |
+| Shipping and tax, 10% | $264.18 |
+| **Total** | **$2,906.01** |
+| Left under $3,000 for every other unpriced part | $93.99 |
+
+- **It is tight.** The temperature probe, flight radio, modem adapter, regulators and FPGA power switch must fit in what is left. The total also counts on getting both cut-downs back after the first flight.
+- **Evidence:** one hobby flight set a [hot-wire cutter](https://balloonnews.wordpress.com/feature/cut-down-mechanisms/) with 30 gauge wire and 4 AA cells for 20,000 m, and it cut at 20,082 m. That is one flight. It says nothing about −80 °C.
+- **Why not a servo:** a [published servo design](https://github.com/PaulZC/Balloon_Cut-Down_Device) exists, but its archery release alone was listed at about $58 to $80, mostly sold out. One shop rates its servo only to −20 °C, and the design needs the servo modified for altitude.
+- **Unknown:** the wire current, whether the driver board can carry it, the cut time in thin cold air, the mass, and whether the pair counts as independent under 14 CFR 101.35.
+
+### 3.7 What is still open for the two cut-downs
 
 - No pair has been chosen.
 - Flown mass of a chosen pair is unknown. The 35 g second-cut-down line is an estimate and is below several published unit masses.
