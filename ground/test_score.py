@@ -98,10 +98,12 @@ def later(seconds):
     return change
 
 
-def parachute(f):
-    """A real parachute falls more slowly the thicker the air gets. From 30,250 m at 5990 s it takes until 7812 s to 250 m."""
-    for t in range(6000, LAST + 1, 10):
-        f.change([t], alt_cm=round(100 * max(250, -15_000 * math.log(math.exp(-30_250 / 15_000) + 7 * (t - 5990) / 15_000))))
+def parachute(f, late=0):
+    """A real parachute falls more slowly the thicker the air gets. From 30,250 m at 5990 s it takes until 7812 s to 250 m.
+    late: the balloon leaves so many seconds later, and everything after that comes later too."""
+    for t in sim.TIMES:
+        thin = math.exp(-30_250 / 15_000) + 7 * max(t - late - 5990, 0) / 15_000
+        f.change([t], alt_cm=round(100 * max(250, min(sim.height(min(t - late, 5990)), -15_000 * math.log(thin)))))
 
 
 def sent(times, late=40):
@@ -263,6 +265,9 @@ class Marks(unittest.TestCase):
                                              (4500, 5700, (), PASS, 161)):
             s = judge(flight(below(29750, 9), off(stop, start), deaf(set(range(start, LAST + 1, 10)) - set(heard))))
             self.assertEqual((line(s, FAR).state, f" Of the {n} beacons" in line(s, FAR).how), (state, True), line(s, FAR).how)
+        # Nor does a beacon without a date tell more about that clock.
+        s = judge(flight(below(29750, 9), off(4000, 6500), deaf(set(range(6500, LAST + 1, 10)) - {8000}), blind(8000, 8010)))
+        self.assertEqual((line(s, FAR).state, " Of the 211 beacons" in line(s, FAR).how), (FAIL, True), line(s, FAR).how)
 
     def test_signal_before_the_first_position(self):
         """The payload has its first fix in the air. What was received before that can have come from beside the station."""
@@ -272,6 +277,9 @@ class Marks(unittest.TestCase):
             x = line(judge(flight(below(29750, -15.5), strong, *changes)), FAR)
             self.assertEqual(x.state, FAIL)
             self.assertIn(f" Of the {n} beacons made at nine tenths of that or more, the middle one had ", x.how)
+        x = line(judge(flight(below(29750, 9), blind(6110, 8400), deaf(range(6110, 8400, 10)))), FAR)
+        self.assertEqual(x.state, FAIL)                                  # what was lost after its last fix can have been there
+        self.assertIn(" made at nine tenths of that or more, half or more were lost.", x.how)
 
     def test_signal_at_two_receivers(self):
         """Two at one place are one station: the better reception counts. One at another place says nothing about the first."""
@@ -1001,6 +1009,8 @@ class Disorder(unittest.TestCase):
             out = score.dated(beacons, heard, sent)
             self.assertEqual([m.t - m.b.time for m in out], [wrong] * 10, (len(heard), len(sent), wrong))
             self.assertEqual([m.new for m in out], [True] * 10)
+        odd = [replace(b, time=b.time + 5000 * (b is c)) for b in beacons]                                # one date is wrong, not the start
+        self.assertEqual([m.t for m in score.dated(odd, {o: b.time + 1.25 for o, b in zip(odd, beacons)})], [b.time for b in beacons])
 
     def test_a_station_that_goes_by_wrong_dates(self):
         """It heard only the last five of 20 beacons, and these have a wrong date. So it takes its own clock for wrong."""
@@ -1137,7 +1147,7 @@ class Disorder(unittest.TestCase):
     def test_an_empty_beacon_does_not_date_a_start(self):
         """The first one of each start is the same. One that was heard in flight told that a start on the ground was made in flight too."""
         ground = deaf(range(8310, LAST + 1, 10))
-        for more, text in (([], "684 of 780 beacons"), ([blind(8310, LAST + 1)], "684 of 780 beacons"),
+        for more, text in (([], "684 of 780 beacons"), ([blind(8320, LAST + 1)], "684 of 780 beacons"),
                            ([deaf([7300])], "683 of 780 beacons"),                                             # it came by satellite
                            ([lambda f: f.unsaved.update(range(7300, 8310, 10))], "683 of 779 beacons")):       # which one is it?
             f = flight(restart(7300), restart(8310), first(7300, 8310), ground, sent(range(100, 7301, 300)), *more)
@@ -1145,8 +1155,9 @@ class Disorder(unittest.TestCase):
 
         def full(f):                                                     # equal, but not empty
             f.beacons[2][8310] = f.beacons[1][7300] = replace(f.beacons[1][7300], **BLIND)
-        f = flight(restart(7300), restart(8310), full, ground, sent(range(30, 7300, 300)))
-        self.assertEqual(line(judge(f), WHOLE).how.split(".")[0], "684 of 780 beacons")
+        for more in [], [blind(8320, LAST + 1)]:
+            f = flight(restart(7300), restart(8310), full, ground, sent(range(30, 7300, 300)), *more)
+            self.assertEqual(line(judge(f), WHOLE).how.split(".")[0], "684 of 780 beacons")
 
     def test_wrong_gps_time_for_a_while(self):
         """Its height and place are right. The counter tells when the beacons were made, so the messages still count."""
@@ -1364,6 +1375,10 @@ class Disorder(unittest.TestCase):
             self.assertGreaterEqual(s.flight.above()[1], true - 5)       # a time too early would make the marks easier
             self.assertEqual(states(s), {})
             self.assertIn("around the top, so the moment of the burst is worked out from the speeds before and after that.", s.report())
+        # It burst 3 s before the first position after a minute without any. That one is the highest one that is known.
+        s = judge(flight(lambda f: parachute(f, 7), blind(5950, 6000)))
+        self.assertAlmostEqual(s.flight.burst - T0, 5997, delta=2)
+        self.assertIn("There was no position for 60 s around the top, so the moment of the burst is worked out", s.report())
 
     def test_no_position_for_long_before_the_fall(self):
         """The first position after that is the greatest height that is known. The balloon burst before it, and nobody knows when."""
@@ -1388,6 +1403,8 @@ class Disorder(unittest.TestCase):
         for start, at, end, blank in ((5500, 5970, 6100, (5490, 6100)), (5500, 6010, 6100, (5490, 6100)), (5900, 5970, 6300, (5970, 6300))):
             f = judge(flight(parachute, blind(start, at), blind(at + 10, end))).flight
             self.assertEqual((f.burst, f.blank), (None, tuple(T0 + t for t in blank)))
+        f = judge(flight(parachute, blind(5500, 5970), blind(5980, 6200))).flight                      # nobody knows how long it stayed up
+        self.assertEqual((f.blank, f.above()[1]), ((T0 + 5490, T0 + 6200), T0 + 6200))
 
     def test_never_above_25_km(self):
         def low(f):
@@ -1529,6 +1546,13 @@ class Disorder(unittest.TestCase):
             s = judge(flight(blind(3000, 3050), restart(3000), restart(3050, gap), deaf(range(3000, 3050, 10)), sent(range(100, 2900, 90))))
             self.assertEqual([round(m.t - T0) for m in s.flight.track if 2990 < m.t - T0 < 3100],
                              [*range(3000 if kept else 3050 + gap, 3050, 10), *range(3050 + gap, 3100, 10)])
+
+        def tried(f):                                                    # ten beacons that somebody made in a room do not fit into 40 s
+            f.beacons.insert(1, {9000 + 10 * n: replace(made(9000, n), **BLIND) for n in range(10)})
+            f.packets.insert(1, {})
+        s = judge(flight(restart(3000, 30), tried))
+        self.assertEqual([round(m.t - T0) for m in s.flight.track], [t for t in sim.TIMES if not 3000 <= t < 3030])
+        self.assertIn("Beacons on the card that are left out, because nothing tells when they were made: 10.", s.flight.notes)
 
     def test_clock_that_was_wrong_before_the_first_fix(self):
         """The station heard the logger before it had a fix, with a clock that was set later. The fixes date it, not that clock."""
