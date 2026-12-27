@@ -2,7 +2,7 @@
 
 Then show that the proof is worth something. A fixed run of pulses goes through a small-scale copy of the core, and every
 kind of packet has to appear in it. After that the core is broken in many ways, one at a time, and each time the proof has
-to fail. Needs yosys (0.72 was used) and about two minutes. Changes nothing in the repo."""
+to fail, or the run if core and model make the same mistake. Needs yosys (0.72 was used) and about two minutes. Changes nothing in the repo."""
 import itertools
 import math
 import pathlib
@@ -71,13 +71,15 @@ BREAKS = [
 BREAKS_BOTH = [  # the same mistake in core and model. Then the claim "line" sees nothing, and the claim that is named here has to
     ("an input that is high after a reset is taken for a pulse", "pulse",
      [("sync <= 2'b11", "sync <= 2'b00"), ("pps_q <= 1'b1", "pps_q <= 1'b0"), ("m_pin <= 7", "m_pin <= 0")]),
+    ("no pulse is ever reported", "pulse", [("wire edge_seen = sync[1] & ~pps_q;", "wire edge_seen = 1'b0;"), ("m_pulse = m_pin[1] & ~m_pin[2];", "m_pulse = 1'b0;")]),
     ("the time-out comes one clock late", "heartbeat", [("quiet >= TIMEOUT_TICKS - 1", "quiet >= TIMEOUT_TICKS"), ("m_quiet == TIMEOUT_TICKS - 1", "m_quiet == TIMEOUT_TICKS")]),
     ("lost events are not marked", "numbers", [("dropped <= 1'b1", "dropped <= 1'b0"), ("m_long, m_lost != 0,", "m_long, 1'b0,")]),
     ("lost events are not counted", "numbers", [("seq <= seq + 32'd1", "if (idle) seq <= seq + 32'd1"), ("m_events + m_event", "m_events + m_begin")]),
     ("the check sum uses another polynomial", "checksum",
      [("16'h1021", "16'h8005"), ("{c[7:0], 8'd0} ^ {x[3:0], 12'd0} ^ {3'd0, x, 5'd0} ^ {8'd0, x}", "crc_next(c, d)")]),
 ]
-BREAKS_ANY = [  # these work after a normal start, but not from any state
+BREAKS_ANY = [  # these work after a normal start, but not from any state, and the first one works with another number than that of top.v
+    ("the setting of the time-out has too few bits", "timeout_ticks", "parameter [31:0]  TIMEOUT_TICKS", "parameter [23:0]  TIMEOUT_TICKS"),
     ("the time-out waits for one exact count", "no_hang", "quiet >= TIMEOUT_TICKS - 1", "quiet == TIMEOUT_TICKS - 1"),
     ("a reset does not clear the mark for lost events", "reset", "seq <= 32'd0; dropped <= 1'b0;", "seq <= 32'd0;"),
     ("the count of the bytes that are left can go up to 63", "bound", "reg [4:0]   left  = 5'd0", "reg [5:0]   left  = 6'd0"),
@@ -113,6 +115,8 @@ FROM_ANY = "setattr -unset init w:*;", "sat -seq 2 -prove-skip 1"  # the claims 
 def prove(core, claims, settings, how, only=None):
     """True: proved. False: the solver found a way to break a claim. With `only` it looks at the claim of that name."""
     start, sat = how
+    # The numbers of top.v have to arrive in the core as they are. A setting with too few bits would cut them off, for the claims as well.
+    claims += "".join(f"    always @* {name.lower()}: assert ({name} == {value});\n" for name, value in re.findall(r"-chparam (\w+) (\d+)", settings))
     others = f"delete t:$assert */{only} %d;" if only else ""
     count = len(re.findall(r": +assert \(", claims))
     code, out = yosys(with_claims(core, claims), f"hierarchy -top timestamp_core {settings}; proc; {start} prep -flatten; check -assert; async2sync; dffunmap; opt_clean; "
@@ -174,8 +178,8 @@ def main():
               f"apart, and from any state the next one begins within {math.ceil(stuck / 12e3) / 1e3} s.")
         outage = lost_after(timeout, packet)
         bad += outage <= 600
-        print(f"If the clock is right to {PPM} ppm, the pulse that returns after a GPS outage is {'NOT SAFE' if outage <= 600 else 'never lost'}, for outages of up to "
-              f"{outage - 1} s. With a time-out of 1.5 s that would be {lost_after(18_000_000, packet) - 1} s.")
+        print(f"If the clock is right to {PPM} ppm, the pulse that returns a whole number of seconds after the last one is not lost after outages of up to {outage - 1} s"
+              f"{', AND THAT IS NOT ENOUGH' if outage <= 600 else ''}. With a time-out of 1.5 s that would be {lost_after(18_000_000, packet) - 1} s.")
     unbroken = set(names) - {"line"} - {claim for _, claim, *_ in BREAKS_BOTH + BREAKS_ANY}
     assert not unbroken, f"no planted error for {unbroken}"
 

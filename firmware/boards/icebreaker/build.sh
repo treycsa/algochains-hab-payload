@@ -6,6 +6,7 @@ cd "$(dirname "$0")"
 mkdir -p build
 rm -f build/flight.bin build/top*.asc
 yosys -q -l build/yosys.log -p "read_verilog top.v ../../timestamp/rtl/timestamp_core.v; synth_ice40 -dsp -top top_icebreaker -json build/top.json; stat; write_verilog -noattr build/netlist.v"
+pids=
 for seed in ${SEEDS:-1 2 3}; do
     nextpnr-ice40 --up5k --package sg48 --seed "$seed" --freq 12 --json build/top.json \
         --pcf icebreaker.pcf --asc "build/top$seed.asc" --log "build/pnr$seed.log" --quiet &
@@ -33,7 +34,7 @@ gates() {
 }
 gates top_icebreaker "top.v ../../timestamp/rtl/timestamp_core.v"
 gates chip build/flight.v
-echo "Comparing the finished file with the source. This takes about 10 s if they are the same, and up to 10 minutes if not."
+echo "Comparing the finished file with the source. This takes about 10 s if they are the same. If it takes much longer, they probably differ."
 yosys-abc -c "dsec -T 120 build/top_icebreaker.aig build/chip.aig" > build/equal.log
 grep "Networks are equivalent" build/equal.log || { echo "NOT PROVED: the file may differ from the source. See build/equal.log"; exit 1; }
 mv build/unproved.bin build/flight.bin

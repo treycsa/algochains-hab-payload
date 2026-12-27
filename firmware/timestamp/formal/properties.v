@@ -3,14 +3,17 @@
 // MODEL is a second description of the core. It was written from the header comment of the core, and it uses only the
 // pulse input, the reset and the clock. It says at which level the output line must be at every clock. The first of the
 // CLAIMS says that the core does the same. It cannot see a mistake that core and model share, so the other claims test the
-// model. The solver in yosys proves them all for every possible input, with a reset at any time, for ever, and with the
-// settings of the real boards. LINKS tells the solver how the registers of the core belong to the model. The links are
-// proved too, so nobody has to trust them.
+// model: its pulses, its time-out, the mark for lost events and the check sum. If both had the same mistake in the tick
+// count, the interval, the other flags or the order of the bits, only the simulation in ../sim would show it. The solver in
+// yosys proves all claims for every possible input, with a reset at any time, for ever, and with the settings of the real
+// boards. LINKS tells the solver how the registers of the core belong to the model. The links are proved too, so nobody has
+// to trust them.
 //
 // This is NOT proved:
 // - The first two registers behind the pulse input. A real pulse can arrive just as the clock ticks, and the register then
 //   needs a moment to settle. The proof treats every level at a clock tick as a clean 0 or 1.
 // - The crystal, the wiring and the delays inside the chip.
+// - The file top.v of each board. prove.py takes only the two settings from it. The simulation of both boards runs it.
 // - The file that goes into the flight board. The last step of boards/icebreaker/build.sh proves that its logic is the same
 //   as the source, and says what it does not see. Nobody has checked what is really loaded into a board.
 // - Intervals of more than 2^48 clocks (271 days at 12 MHz) between two pulses: the counters of core and model both wrap.
@@ -102,8 +105,8 @@
     always @* begin
         // The output line has the level that the model gives, at every clock.
         line: assert (uart_tx == m_line);
-        // A pulse is reported only if the input really went from low to high.
-        if (m_pulse) pulse: assert (m_real[2:1] == 2'b01);
+        // A pulse counts if the input really went from low to high, and only then. The first three clocks after a reset have none.
+        pulse: assert (m_pulse ? m_real[2:1] == 2'b01 : m_clocks < 3 || m_real[2:1] != 2'b01);
         // Two packets begin less than TIMEOUT_TICKS + PACKET clocks apart, the first less than TIMEOUT_TICKS after a reset.
         heartbeat: assert (m_age < TIMEOUT_TICKS + (m_any ? PACKET : 0));
         // The flag "dropped" is set exactly when the number does not follow that of the packet before. A reset starts anew.
@@ -122,6 +125,7 @@
     always @* begin
         r_pin:     assert ({pps_q, sync} == m_pin);
         r_real:    assert ((m_pin[0] || !m_real[0]) && (m_pin[1] || m_real[1:0] == m_pin[1:0]) && (m_pin[2] || m_real == m_pin));
+        r_same:    assert ((m_clocks < 1 || m_real[0] == m_pin[0]) && (m_clocks < 2 || m_real[1:0] == m_pin[1:0]) && (m_clocks < 3 || m_real == m_pin));
         r_quiet:   assert (quiet == m_quiet && m_quiet < TIMEOUT_TICKS);
         r_count:   assert (seq == m_events && ticks == m_clocks && have_pps == m_seen);
         if (m_seen) r_apart: assert (m_gap == m_apart);
