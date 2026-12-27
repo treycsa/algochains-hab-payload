@@ -21,6 +21,7 @@ typedef struct {
 #ifdef __cplusplus
 extern "C" {
 #endif
+uint16_t beacon_crc16(const uint8_t *p, int n);
 // Fields whose valid bit is clear are sent as zero, whatever they hold.
 void beacon_encode(const beacon_t *b, uint8_t out[BEACON_SIZE]);
 #ifdef __cplusplus

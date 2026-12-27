@@ -23,7 +23,7 @@
 | Internal clear volume | 260 × 260 × 210 mm | [estimated — external minus 2 × 20 mm walls] |
 | Structure concept | Foam-core box, two horizontal internal decks (lower power deck, upper avionics deck), printed mounts/decks (§6) | [estimated — design choice] |
 | Suspension | 4-point bridle to a single top swivel, converging 150 mm above the lid | [estimated — standard HAB practice] |
-| Descent-rate design point | ≤ 5 m/s at landing under the Rocketman 3 ft chute | [target — MISSION_PLAN §6.5; chute rating from-parts-list: 1.7 lb @ 15 ft/s ≈ 4.6 m/s, 2.8 lb @ 20 ft/s ≈ 6.1 m/s — our 3.9 lb gondola sits between the two published points, so §8 test T5 must verify; if T5 fails, the fix is a larger chute, not more hope] |
+| Descent-rate design point | ≤ 5 m/s at landing under the Rocketman 3 ft chute | [target — MISSION_PLAN §6.5; chute rating from-parts-list: 1.7 lb @ 15 ft/s ≈ 4.6 m/s, 2.8 lb @ 20 ft/s ≈ 6.1 m/s — the full gondola is 4.08 lb, heavier than both points, so this chute is too small: see §8 item 6] |
 
 **Why a box, why foam:** foam is simultaneously structure, insulation (§1.4), and crash absorption (test T4 drop). It is also the cheapest printable-adjacent structure in the parts list — the printed parts (§6) are mounts and decks *inside* the foam shell, which is exactly the split the in-kind filament asks were written against.
 
@@ -434,9 +434,13 @@ Photoreal style block applies to all five: *shot on a full-frame camera, natural
 ## 8. Open design items for Gate G1 (nothing here is hidden)
 
 1. **Density-ratio confirmation** for the gondola at full slot load (§2.3) — written calculation or the 50 g trim, Flight Director signs.
-2. **T5 parachute verification** — published chute points bracket our mass; descent rate is *measured* at T5, not interpolated (§1.1).
+2. **T5 parachute verification** — the chute must first be resized (item 6); descent rate is *measured* at T5, not interpolated (§1.1).
 3. **Experiment-bay energy agreement** wording (§3.3) must match the published bay terms before the first bay is flown.
 4. **All [estimated] masses and currents** are replaced with [measured] values at B6/B7 and this package is re-issued as v2 before flight.
-5. **Pressure sensor range** — Bosch specifies the BME280 for 300–1100 hPa and −40 to 85 °C. 300 hPa is only about 9 km up, so it cannot give valid pressure at 30–35 km, and outside air can be colder than its limit. Altitude must come from GPS. Choose a low-pressure sensor and a colder-rated outside temperature probe before ordering, or drop those two measurements above 9 km.
+5. **Pressure sensor range** — Bosch specifies the BME280 for 300–1100 hPa and −40 to 85 °C. 300 hPa is only about 9 km up, so it cannot give valid pressure at 30–35 km, and outside air can be colder than its limit. Altitude must come from GPS. Choose a low-pressure sensor and a colder-rated outside temperature probe before ordering, or drop those two measurements above 9 km. Until then, pressure above 9 km is derived from GPS altitude and labelled derived.
+6. **The parachute is too small** — scaling the maker's ratings (speed goes with the square root of weight), the 3 ft chute lands the full 4.08 lb gondola at about 7 m/s, against the 5 m/s limit. Even with empty bays it is just over 5 m/s. The maker rates its 5 ft chute for 4.7 lb at 15 ft/s (4.6 m/s), at $60.50 against $45.50 ([source](https://the-rocketman.com/recovery-html/), read 2026-12-26).
+7. **The helium volume is too small for a full payload** — 98 cu ft lifts about 2.93 kg at sea level and 15 °C. Balloon (1.20 kg) plus the full train (2.03 kg) weigh 3.23 kg, so it would not leave the ground. With empty bays the total is 2.33 kg and 0.6 kg of lift is left. A full load needs more gas per flight, and then one 219 cu ft tank may not cover two flights. Recalculate lift, climb rate and burst altitude together for the weight that will really fly.
+8. **Hand warmers may not work at altitude** — they make heat by reacting iron with oxygen from the air. At 30 km there is only about 1% of the oxygen there is at sea level. The battery heating plan in §1.4 depends on them. Test T2 (cold) must also be done at low pressure, or the heating must not rely on air.
+9. **The 5 V supply has little headroom** — a step-down converter needs an input above 5 V. Four AA cells give 6 V nominal, less the protection diode, and less again as they drain or get cold. Check the cell's cold discharge curve, then use more cells in series or a converter that can also step up.
 
 *End of design v1. Companion documents: MISSION_PLAN.md (phases, gates, tests) · PARTS_LIST.md (priced parts, $2,131.68).*

@@ -5,7 +5,7 @@ static uint8_t *put(uint8_t *p, uint32_t v, int bytes) {
     return p;
 }
 
-static uint16_t crc16(const uint8_t *p, int n) {
+uint16_t beacon_crc16(const uint8_t *p, int n) {
     uint16_t crc = 0xFFFF;
     while (n--) {
         crc ^= (uint16_t)(*p++ << 8);
@@ -32,6 +32,6 @@ void beacon_encode(const beacon_t *b, uint8_t out[BEACON_SIZE]) {
     p = put(p, IF(BEACON_FPGA, b->fpga_flags), 1);
     p = put(p, IF(BEACON_FPGA, b->fpga_seq), 4);
     p = put(p, IF(BEACON_FPGA, b->fpga_interval), 4);
-    put(p, crc16(out, BEACON_SIZE - 2), 2);
+    put(p, beacon_crc16(out, BEACON_SIZE - 2), 2);
 #undef IF
 }

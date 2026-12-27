@@ -14,7 +14,7 @@ Payload and ground station code for an FPGA balloon flight to about 100,000 ft. 
 | `docs/` | Mission plan, design blueprints and priced parts list |
 | `firmware/timestamp/` | Timestamp and packet core, with its simulation |
 | `firmware/boards/` | Top level and pins for each board |
-| `firmware/supervisor/` | Radio beacon encoder in C, for the logger board |
+| `firmware/supervisor/` | Flight supervisor logic and radio beacon in C, for the logger board |
 | `ground/` | Packet and beacon decoders, serial recorder, statistics, dashboard |
 
 Both boards run the same core with the same parameters at a nominal 12 MHz. Their tick counts will still differ, because each has its own crystal and start time. Compare clock error in parts per million, not raw packets.
@@ -31,7 +31,7 @@ python -m unittest test_ground
 
 - `firmware/boards/icebreaker/build.sh` builds the flight board's bitstream. It needs yosys, nextpnr-ice40 and icestorm.
 - `firmware/timestamp/sim/run_sim.ps1` runs the simulations. It needs Windows and AMD Vivado.
-- `firmware/supervisor/test_beacon.py` checks the C beacon encoder against the Python one. It needs a C compiler.
+- `firmware/supervisor/test_beacon.py` and `test_supervisor.py` test the C code from Python. They need a C compiler.
 
 ## Tested so far
 
@@ -39,12 +39,13 @@ python -m unittest test_ground
 - **Both boards on one shared pulse, in simulation:** same sequence and flags, intervals within 2 ticks of the true value. This also passes with the flight board's synthesised netlist.
 - **Flight board build:** 697 of 5,280 logic cells (13%). The tools estimate a top speed of 27 to 28 MHz over three placement seeds. It needs 12 MHz.
 - **Beacon:** the C and Python encoders give identical bytes for 2,002 test beacons.
+- **Flight supervisor logic:** reads the GPS and FPGA data, builds a beacon every 10 seconds and asks for an FPGA reset after 30 seconds of silence. Tested on a computer with damaged, missing, stale and out-of-range data.
 - **Serial recorder:** tested on macOS with a pseudo-terminal, not with a real port. The Windows path is untested.
 
 ## Not done
 
 - The Nexys design has not been synthesised.
 - No test has used a real board, GPS receiver or radio.
-- The supervisor program that reads the sensors and sends the beacon is not written. Only the encoder is.
+- The board program around the supervisor logic is not written: sensor drivers, storage, radio and the FPGA power switch.
 - The ground radio receiver program is not written.
-- The planned BME280 sensor is only specified down to 300 hPa, about 9 km up. See section 8 of the design blueprints.
+- The design has known problems: pressure sensor range, parachute size, helium volume, battery heating and the 5 V supply. See section 8 of the design blueprints.
