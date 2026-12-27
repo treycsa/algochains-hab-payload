@@ -28,9 +28,7 @@
 #include "satellite.h"
 #include "supervisor.h"
 
-#ifndef SATELLITE
 #define SATELLITE 0
-#endif
 #define PROGRAM "00000000"
 
 const uint8_t PIN_SD_CS = 23, PIN_SD_POWER = 15, PIN_IMU_CS = 44, PIN_QWIIC_POWER = 18;
@@ -111,11 +109,21 @@ void output(uint8_t pin, uint8_t level) {
   digitalWrite(pin, level);
 }
 
-bool taken(uint32_t n) {                       // the longer the folder, the longer this takes
+// Each look for a name in the folder takes the longer the more files there are, so the watchdog is fed before it.
+bool taken(uint32_t n) {                       // a B or a P file can be left over from a set that somebody deleted
   char name[12];
   snprintf(name, sizeof name, "B%05lu.BIN", (unsigned long)n);
   wdt.restart();
+  if (sd.exists(name)) return true;
+  name[0] = 'P';
+  wdt.restart();
   return sd.exists(name);
+}
+
+bool open_new(FsFile &file, char *name, char kind) {
+  name[0] = kind;
+  wdt.restart();
+  return file.open(name, O_WRONLY | O_CREAT | O_EXCL);
 }
 
 void open_files() {
@@ -131,13 +139,8 @@ void open_files() {
   while (step /= 2) if (taken(sets + step - 1)) sets += step;
   char name[12];
   snprintf(name, sizeof name, "B%05lu.BIN", (unsigned long)sets);
-  if (!beacons.open(name, O_WRONLY | O_CREAT | O_EXCL)) return;
-  name[0] = 'F';
-  if (!packets.open(name, O_WRONLY | O_CREAT | O_EXCL)) return;
-  name[0] = 'M';
-  if (!motions.open(name, O_WRONLY | O_CREAT | O_EXCL)) return;
-  name[0] = 'P';
-  sd_ok = program.open(name, O_WRONLY | O_CREAT | O_EXCL) && program.write(PROGRAM, 8) == 8 && program.close();
+  if (!open_new(beacons, name, 'B') || !open_new(packets, name, 'F') || !open_new(motions, name, 'M')) return;
+  sd_ok = open_new(program, name, 'P') && program.write(PROGRAM, 8) == 8 && program.close();
 }
 
 int set_register(uint8_t device, uint8_t reg, uint8_t value) {

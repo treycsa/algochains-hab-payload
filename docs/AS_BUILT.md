@@ -76,7 +76,7 @@ If the closed box differs from the sum of its parts by more than 20 g (proposed)
 | Commit of this folder | `git rev-parse HEAD`, and `git status` shows no changes | |
 | FPGA file | SHA-256 that `python check.py` prints | |
 | FPGA board really holds that file | Read back from the board and compared, or loaded and tested in the same hour | |
-| Logger program | The 8 digits in the newest `P` file on its card. They must be the ones that `python firmware/supervisor/number.py 1` prints for the commit above | |
+| Logger program | The 8 digits in the `P` file with the highest number on its card. They must be the ones that `python firmware/supervisor/number.py --satellite` prints for the commit above | |
 | Logger's board package and libraries | Named at the top of `firmware/supervisor/build.sh`, which stops if it finds other versions | |
 | Cutter program, home-made cut-down | Commit, date loaded, time set | |
 | Bought cut-down | Its settings, with a photo | |

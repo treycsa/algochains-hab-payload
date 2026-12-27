@@ -3,14 +3,14 @@
 # With --satellite first, it can send paid messages through the satellite modem.
 set -e
 cd "$(dirname "$0")"
-SATELLITE=0
-if [ "$1" = --satellite ]; then SATELLITE=1; shift; fi
+SATELLITE=0 WITH=
+if [ "$1" = --satellite ]; then SATELLITE=1 WITH=$1; shift; fi
 # sim/ imitates these versions. Others may do something else, so the tests would say nothing about them.
 have() { arduino-cli "$1" list | grep -q "^$2  *$3 " || { echo "needs $2 $3"; exit 1; }; }
 have core SparkFun:apollo3 2.2.1
 have lib SdFat 2.1.2
 have lib "SparkFun BME280" 2.0.11
-NUMBER=$(python3 number.py $SATELLITE)
+NUMBER=$(python3 number.py $WITH)
 rm -f build/flight/*; mkdir -p build/flight
 cp flight/flight.ino supervisor.c supervisor.h beacon.c beacon.h motion.c motion.h probe.c probe.h satellite.c satellite.h build/flight/
 # The files can have Windows line ends. Then the end of the line is not right after the 0.

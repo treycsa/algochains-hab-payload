@@ -167,7 +167,7 @@ class TestFlight(unittest.TestCase):
         """Busy for 250 ms after each write, the longest that the SD standard allows an SDHC card. SdFat has one sector in memory for
         all three files, so a packet between motion records costs two writes a second. Half of the motion records are missed in that
         time. All packets are kept."""
-        self.fly("card-slow", motion=(5000, 8000), card=(9.9, 14), **LATE)
+        self.stamped(self.fly("card-slow", motion=(5000, 8000), card=(9.9, 14), **LATE))
 
     def test_card_pauses(self):
         """One pause of 400 ms. An SDXC card may take 500 ms, SdFat gives up after 300. Lost: one record, and new files begin."""
@@ -177,7 +177,8 @@ class TestFlight(unittest.TestCase):
     def test_card_with_5000_old_files(self):
         """5000 sets of files from earlier starts, more than there will ever be. The search for a free name takes longer than the watchdog
         waits, so it is fed on the way."""
-        self.fly("5000-old-files", pulses=(0, 30), motion=(0, 30))
+        f = self.fly("5000-old-files", pulses=(0, 35), motion=(0, 35))
+        self.assertLess(f.world.longest, 3_000_000)                              # microseconds. It waits for 8 seconds
 
     def test_card_with_gaps_in_its_numbers(self):
         """Somebody has deleted some of the old sets. A new one never takes the name of an old one, which would end its flight here."""
@@ -185,10 +186,12 @@ class TestFlight(unittest.TestCase):
         self.assertEqual([len(data) for name, data in f.card.items() if data and name[0] == "B"], [45 * len(f.beacons)])
 
     def test_card_with_an_old_file_alone(self):
-        """Somebody has deleted the first set but for its motion file, or for the small file with the number of the program. So the first
-        try fails, and the next one comes after a minute. The old number is never beside the new data."""
-        for fault in "old-file-alone", "old-number-alone":
-            f = self.fly(fault, card=(9.9, 21), pulses=(0, 10), motion=(50, 60))
+        """Somebody has deleted the first set but for one file. With its beacons or its program number the set counts as there, and
+        nothing is lost. With its motion file the first try fails, and the next one comes after a minute. What is old is never beside the
+        new data."""
+        minute = dict(card=(9.9, 21), pulses=(0, 10), motion=(50, 60))
+        for fault, lost in ("old-beacons-alone", {}), ("old-number-alone", {}), ("old-file-alone", minute):
+            f = self.fly(fault, **lost)
             self.assertEqual(sorted(name for name, data in f.card.items() if data), [f"{kind}00001.BIN" for kind in "BFMP"])
 
     # The GPS receiver. Two rules of gps_read() have no case here: 0xFFFF is not a length, and a pass reads at most 512 bytes.

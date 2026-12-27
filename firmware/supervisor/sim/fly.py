@@ -557,6 +557,7 @@ FAULTS = {
     "5000-old-files": ("", old_files(*range(5000))),
     "old-files-with-gaps": ("", old_files(*(n for n in range(500) if n * n % 7 != 2))),
     "old-file-alone": ("", old_files(0, kinds=b"M")),
+    "old-beacons-alone": ("", old_files(0, kinds=b"B")),
     "old-number-alone": ("", old_files(0, kinds=b"P")),
     "gps-hangs": ("", lambda f: f.at(reach(15000), f.gps, silent=True)),
     "gps-hangs-again": ("", lambda f: f.at(MID, f.gps, lasts=5)),

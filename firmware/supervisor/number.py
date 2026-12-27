@@ -1,15 +1,18 @@
-"""The number of the logger's flight program: the first 8 digits of the SHA-256 of its source files.   python number.py [1]
+"""The number of the logger's flight program: the first 8 digits of the SHA-256 of its source files.
+
+    python number.py [--satellite]
 
 The logger writes it into Pnnnnn.BIN at each start. If that is the number that this program prints, the logger runs the program of this
-folder. 1 is for the version that is built with --satellite. The number does not cover the core and the libraries: build.sh stops if
-their versions are not the ones that sim/ imitates.
+folder, built with build.sh. --satellite is for the version that was built with that. The core and the libraries are not read. But
+build.sh names their versions, stops if it finds others, and counts for the number too.
 """
 import hashlib
 import pathlib
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
-FILES = ["flight/flight.ino", *(f"{part}.{end}" for part in ("supervisor", "beacon", "motion", "probe", "satellite") for end in "ch")]
+FILES = ["build.sh", "flight/flight.ino",
+         *(f"{part}.{end}" for part in ("supervisor", "beacon", "motion", "probe", "satellite") for end in "ch")]
 
 
 def number(satellite, folder=HERE):
@@ -22,4 +25,6 @@ def number(satellite, folder=HERE):
 
 
 if __name__ == "__main__":
-    print(number(sys.argv[1:] == ["1"]))
+    if sys.argv[1:] not in ([], ["--satellite"]):
+        sys.exit("python number.py [--satellite]")
+    print(number(len(sys.argv) > 1))
