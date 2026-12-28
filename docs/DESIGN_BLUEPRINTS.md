@@ -123,8 +123,8 @@ Sizes from makers or sellers: [modem](https://docs.groundcontrol.com/iot/rockblo
                       |  1.0 m braided cord [estimated] with the WEAK LINK,
                       |               the only piece that parts below 50 lb
                       O               ring
-                     / \              one cord through the ring, each end tied
-         [ CUTDOWN A ] [ CUTDOWN B ]  around one unit (proposed, test T9);
+                     / \              one cord through the ring, an end to
+         [ CUTDOWN A ] [ CUTDOWN B ]  each unit (proposed, test T9);
                      \ /              one unit must also fire after burst
                       |  2 m line [typical — guide of the bought unit]
                    \  |  /
@@ -151,11 +151,10 @@ Total train length below the balloon neck: **≈ 6.3 m** [estimated — sum of t
 
 **Weak link.** A piece of cord of its own between the balloon's neck and the upper cut-down. It has to part below 50 lb of pull (14 CFR 101.1(a)(4)(iv)) and to hold at least 25 lb (proposed), about twice the strongest pull of a normal flight. Knots and cold change the strength of a cord, so aim for 35 to 40 lb and pull one sample cold. Whatever tears the link, the payload keeps its parachute, because the link sits above the parachute. Below it a late opening could tear the link and drop the box. Above both cut-downs is best, because then they come down on the parachute too.
 
-**How the cut-downs hang (proposed, OPEN until T9).** Both units hang from the parachute on a line of their own. The weak link ends in a smooth ring. One cord runs through the ring, and each end is tied around one unit, across its hot wire. Whichever unit cuts, its end runs out through the ring, and both units stay with the payload. In a plain chain the upper unit would leave with the balloon when the lower one cuts, and after the burst it would fall without a parachute. The [guide of the bought unit](https://loonatec.com/blog/wp-content/uploads/2023/10/HAB_Bounder_User_Guide_rev8.pdf) shows the same way for two of its units. It asks for more than 2 m of line down to the parachute and names cord of 30 to 80 lb.
+**How the cut-downs hang (proposed, OPEN until T9).** Both units hang from the parachute on a line of their own. The weak link ends in a smooth ring. One cord runs through the ring, with an end to each unit. At the bought unit it is tied around the body, across the hot wire. At the home-made one it crosses the wire and ends on a post behind it (`CUTDOWN_PART101_STUDY.md` section 3.6). Whichever unit cuts, its end runs out through the ring, and both units stay with the payload. In a plain chain the upper unit would leave with the balloon when the lower one cuts, and after the burst it would fall without a parachute. The [guide of the bought unit](https://loonatec.com/blog/wp-content/uploads/2023/10/HAB_Bounder_User_Guide_rev8.pdf) shows such a ring for two of its units. It asks for more than 2 m of line down to the parachute and names cord of 30 to 80 lb.
 
-- Both units share the ring. It has to be much wider than the knot that runs out through it, and that cord gets no other knot, tape or sleeve.
+- Both units share the ring. It has to be much wider than the bought unit's knot, which runs out through it. That cord gets no other knot, tape or sleeve on the way.
 - After the burst only torn latex pulls on the ring, or nothing does. So T9 is also done with a light weight on it. If the end catches even once, this way is rejected.
-- How the home-made unit is tied in is not worked out.
 
 **Everything from the parachute down to the box holds 350 lb (proposed):** the parachute's lines, the swivel, the bridle with its knots, and its mounts. The hard case is a parachute that was tangled and comes free late. Coming down from thin air the box is faster than the steady speed of the height that it passes, so the worst height is 26 to 27 km. The table is for the full 2.71 kg load. Its ranges run from normal cloth and a box that falls flat to nearly airtight cloth and a box on its smallest side. The maker's cloth is of the second kind. All of it is [estimated], with the method of the [Navy's design manual](https://archive.org/details/DTIC_ADA247666). A second program, written separately, gave the same figures.
 
