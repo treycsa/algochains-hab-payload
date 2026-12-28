@@ -123,7 +123,7 @@ The link is "proved" only if the criteria below are met with logged data, not an
 
 ### Phase 0 — Design + Funding (no spend)
 **Work:** this plan; priced parts list (separate document); sponsor package and payload-slot offer (separate documents); launch-site shortlist; partner outreach list for Phase 2 (drafted, not sent under this plan); full power/mass/link budgets; bitstream port started on the Nexys A7 (already owned — $0). The flight board stays the iCEBreaker. The port note is `docs/ICEBREAKER_PORT.md`. Paper power and heating are in `docs/POWER_HEATING_BUDGET.md`. The current 200–400 km radio result is `docs/LINK_BUDGET.md`: SF12, 500 kHz, 17 dBm; 200 km works on paper; 400 km is not proven. `docs/RADIO_LINK_BUDGET.md` points at that study and does not keep the older +20 dBm / 125 kHz margin. None of those papers is a hardware measurement.
-**GATE G0 — Funding gate (hard):** the amount is OPEN since the cap was raised on 2026-12-27. The owner decides whether it is the real cost of the whole list or the full $5,000. It was $3,000 before. That much has to be there in *received or contractually committed* sponsor/payload-slot funds, **and** every line of the parts list has to have a price and fit under the cap in §7. **No purchase of any kind before G0 clears.** If funding stalls below that amount, the options are (a) descope to a single flight within the raised amount, re-approved by the owner, or (b) stay at $0 and keep building the free parts (software, bitstream, ground dashboard). The owner decides; the plan does not silently spend.
+**GATE G0 — Funding gate (hard):** buying follows the money that has really arrived. The owner's answer of 2026-12-27, as reported by the program's coordinator: "Buying starts at the list's real cost as sponsor money comes in." So a part may be ordered when all of this is true: its price is in the parts list, it fits under the cap in §7, and sponsor money received covers it together with everything ordered before. A promise is not money received. **$0 has been received, so nothing is bought.** Money that was asked for with the words that nothing is bought until the whole budget is in place waits until the whole list is funded, unless its giver agrees to something else. If the money stops, the options are (a) descope to a single flight within the received amount, re-approved by the owner, or (b) keep building the free parts (software, bitstream, ground dashboard). The owner decides; the plan does not silently spend.
 
 ### Phase 1 — Build, Test, Fly the Balloon Satellite
 **Work:** procure parts (post-G0 only); bench build; environmental and range tests (§8); Flight 1; recovery; data analysis; video release.
@@ -217,12 +217,12 @@ Selection criteria (Phase 0 shortlist scored against these):
 | **Left under the cap** | **1,796.04** |
 | **Cap** | **5,000.00** |
 
-**What still has to come out of the $1,796.04.** None of it has a price from a shop:
+**What still has to come out of the $1,796.04.** None of it has a price from a shop. After the three amounts below, $1,096.04 are left for the rest:
 
 - the small parts that PARTS_LIST names without a price
-- travel and fuel for test and flight days, and site fees. The plan of 2026-12-26 allowed $150
-- printing, storage and signs for the films. That plan allowed $50
-- a reserve for a named failure or replacement. That plan allowed $150, which is little for two flights. A lost Bounder alone costs $315 plus shipping and tax. Its use needs the Flight Director's yes and is reported line by line after the flight
+- travel and fuel for test and flight days, and site fees: $150 set aside
+- printing, storage and signs for the films: $50 set aside
+- a reserve for a named failure or replacement: $500 set aside. It was $150 before, but a lost Bounder alone costs $315 plus shipping and tax. Its use needs the Flight Director's yes and is reported line by line after the flight
 - power for the camera, only if test T2 shows that its own battery falls short of the filming plan, and only if the weight fits
 
 **Not part of flight 1:** AI on board and custom boards are planned for later stages. They come into this table when each has a part, a weight and a power figure.
@@ -273,7 +273,7 @@ Assumes Gate G0 (funding) is the pacing item; the clock below starts at **W1 = t
 | # | Risk | Likelihood / impact | Mitigation (in this plan) | Residual |
 |---|------|--------------------|---------------------------|----------|
 | R1 | **Payload lost / not recovered** (tracker failure, inaccessible landing) | Medium / High | Two independent trackers + Iridium last-position (§4.1); link proof is measured live on the ground, so the core deliverable survives even a lost payload (§6.5); landing-ellipse prediction and chase pre-positioning (§4.3); abandon-recovery rule prevents injury/trespass | Medium — loss possible, mission proof and story survive it |
-| R2 | **Funding never reaches the amount of gate G0** → project stalls at $0 | Medium / High | Gate G0 makes the stall explicit and costless ($0 spent); descope option (single flight) pre-defined; free work (software, bitstream, content) continues and is itself publishable | Low financial risk by design; schedule risk remains |
+| R2 | **Sponsor money does not come, or not enough of it** → project stalls at $0 | Medium / High | Gate G0 makes the stall explicit and costless ($0 spent); descope option (single flight) pre-defined; free work (software, bitstream, content) continues and is itself publishable | Low financial risk by design; schedule risk remains |
 | R3 | **Helium costs more than planned, or cannot be had** | Medium / Medium | Two-flight consumables already the largest line; price confirmed in the parts-list document *before* G0 is declared clear; hydrogen switch only via written safety review (§7, Line 1) | Low–Medium |
 | R4 | **Link fails at altitude** (antenna pattern null, cold-induced failure, GPS lock loss breaking position-tagged telemetry) | Medium / High | T2/T6/T8 tests target exactly these failure modes; dual independent links (LoRa + Iridium) with independent antennas/batteries where mass allows; antenna placement reviewed for gondola swing/rotation; onboard log preserves the data even if both links fail | Medium — this is the experiment; failure is measured, publishable data, not an invisible loss |
 | R5 | Regulatory non-compliance (Part 101 notice/weight, Part 97 misuse, airspace) | Low / High | §6 checklist as a Gate G1 hard item; mass target holds margin under the 6 lb / 12 lb limits; APRS treated as licensed-amateur-only from the start; chart check for military airspace in site selection (§6.4) | Low if the gate is honoured |
