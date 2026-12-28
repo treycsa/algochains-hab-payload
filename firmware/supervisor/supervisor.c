@@ -31,6 +31,7 @@ static uint8_t resync(uint8_t *buf, uint8_t len, uint8_t first) {
 void supervisor_fpga_byte(supervisor_t *s, uint8_t byte, uint32_t now) {
     static const uint8_t head[3] = {0xA5, 0x5A, 0x01};
     uint8_t *b = s->fpga_buf;
+    if (s->fpga_len >= sizeof s->fpga_buf) s->fpga_len = 0;    // only a flipped bit does that
     b[s->fpga_len++] = byte;
     while (s->fpga_len) {
         uint8_t n = s->fpga_len < 3 ? s->fpga_len : 3;
@@ -72,6 +73,7 @@ void supervisor_gps_byte(supervisor_t *s, uint8_t byte, uint32_t now) {
     memmove(s->gps_tail, s->gps_tail + 1, 9);
     s->gps_tail[9] = byte;
     if (memcmp(s->gps_tail, ack, 10) == 0) s->gps_set_up = 1;
+    if (s->gps_len >= sizeof s->gps_buf) s->gps_len = 0;       // only a flipped bit does that
     b[s->gps_len++] = byte;
     while (s->gps_len) {
         uint8_t n = s->gps_len < 6 ? s->gps_len : 6;
@@ -142,6 +144,7 @@ int supervisor_poll(supervisor_t *s, uint32_t now, uint8_t out[BEACON_SIZE]) {
     int all = (int32_t)(now - s->wires_watch) >= (int32_t)WIRES_SILENT_MS;
     // A receiver that hangs needs its power cut too. One without a fix still reports. A satellite
     // message that is cut off by this can be sent, and paid, twice.
+    if (s->gps_tries > GPS_DOUBLINGS) s->gps_tries = GPS_DOUBLINGS;      // only a flipped bit does that
     int gps = (int32_t)(now - s->gps_watch) >= (int32_t)(WIRES_SILENT_MS << s->gps_tries);
     if (all || gps) {
         s->wires_watch = s->gps_watch = now;

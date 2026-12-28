@@ -4,11 +4,10 @@
 module top_nexys (input wire CLK100MHZ, input wire CPU_RESETN, input wire PPS,
                   output wire UART_RXD_OUT, output wire LED0);
     wire fb, clk12_raw, clk12, locked;
-    MMCME2_BASE #(.CLKIN1_PERIOD(10.0), .DIVCLK_DIVIDE(1),
-                  .CLKFBOUT_MULT_F(9.0), .CLKOUT0_DIVIDE_F(75.0)) mmcm (  // 900 MHz / 75
-        .CLKIN1(CLK100MHZ), .CLKFBIN(fb), .CLKFBOUT(fb), .CLKFBOUTB(),
-        .CLKOUT0(clk12_raw), .CLKOUT0B(), .CLKOUT1(), .CLKOUT1B(), .CLKOUT2(), .CLKOUT2B(),
-        .CLKOUT3(), .CLKOUT3B(), .CLKOUT4(), .CLKOUT5(), .CLKOUT6(),
+    PLLE2_BASE #(.CLKIN1_PERIOD(10.0), .DIVCLK_DIVIDE(1),
+                 .CLKFBOUT_MULT(9), .CLKOUT0_DIVIDE(75)) pll (  // 900 MHz / 75
+        .CLKIN1(CLK100MHZ), .CLKFBIN(fb), .CLKFBOUT(fb), .CLKOUT0(clk12_raw),
+        .CLKOUT1(), .CLKOUT2(), .CLKOUT3(), .CLKOUT4(), .CLKOUT5(),
         .LOCKED(locked), .PWRDWN(1'b0), .RST(1'b0));
     BUFG bufg (.I(clk12_raw), .O(clk12));
 

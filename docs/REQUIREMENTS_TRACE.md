@@ -79,7 +79,7 @@ The table comes from `analysis/requirements.csv`, which also names the software 
 | RQ10 | 3.3 | Clock compared with GPS time for at least 90% of the flight | T8, Flight | software | - | - |
 | RQ12 | 3.4 | Reach 30 km | Flight | paper | The model gives 76% with full bays, 84% with 450 g and 90% with empty ones, before the heavier cut-downs and the reflector. A full success is not certain even if everything works | Flight 1 carries at most 450 g in the bays |
 | RQ13 | 3.4 | Payload recovered with its log intact | T4, T5, T10, Flight | compiled | - | - |
-| RQ14 | 2.1 | Flight board and ground twin run the same logic and packet format | Check | software | The ground twin's design has never been built into a file for its board | Build it before T1 |
+| RQ14 | 2.1 | Flight board and ground twin run the same logic and packet format | Check | software | Built with free tools and proved the same as the source, on paper. No file has been loaded on its board, and the maker's tool has not confirmed the timing | Run build.tcl in Vivado, then load that file for T1 |
 | RQ15 | 2 | The Nexys board never flies | Check | paper | - | - |
 | RQ16 | 2 | Nothing is bought before the full amount is raised | Check | paper | - | - |
 | RQ17 | 4.1 | GPS keeps reporting above 18 km | T8 | software | T8 accepts the maker's documents, so the first real proof is the flight | - |

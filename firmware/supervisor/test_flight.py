@@ -174,6 +174,15 @@ class TestFlight(unittest.TestCase):
         time. All packets are kept."""
         self.stamped(self.fly("card-slow", motion=(5000, 8000), card=(9.9, 14), **LATE))
 
+    def test_card_rather_slow(self):
+        """Busy for 100 ms after each write. A packet is written in one go, also when its last bytes come while the first are
+        written. Read in two parts, it cost two more writes, and twice as many motion records were missed."""
+        f = fly.Flight(False)
+        f.end = 900
+        f.at(0, f.world, busy=100_000)
+        f.run()
+        self.assertLess(f.lost["motion"], 160)
+
     def test_card_pauses(self):
         """One pause of 400 ms. An SDXC card may take 500 ms, SdFat gives up after 300. Lost: one record, and new files begin."""
         f = self.fly("card-pauses", pulses=(0, 1), motion=(0, 1), card=(9.9, 21))
@@ -416,6 +425,67 @@ class TestFlight(unittest.TestCase):
         """A loose wire gives noise at full speed for 10 minutes. The FPGA is reset in vain, the rest goes on."""
         f = self.fly("fpga-wire-loose", fpga=(570, 620), pulses=(590, 640))
         self.assertEqual(len(f.fpga_cuts), 10)
+
+    def test_fpga_wire_never_pauses(self):
+        """Noise without any pause for 10 minutes, and a board that takes 100 us to read a byte, while the wire brings one every 87 us.
+        A pass of loop() reads 512 bytes at most, so the beacons go on. Without that limit it reads until the watchdog starts the
+        logger again, over and over, and no beacon comes. Nobody has measured how long the real board takes for a byte. It is
+        probably much faster, so the limit is a precaution. Bench test 14 does this with the real board. What the reading costs here
+        is a second or two of motion records: if it cost nothing, this test would show nothing."""
+        f = fly.Flight(False)
+        f.end = 1000
+        f.at(0, f.world, reading=100)
+        f.during(f.fpga, 600, 300, loose=11600)
+        f.run()
+        self.assertEqual(len(f.restarts), 0)
+        self.assertLess(max(f.lost["beacon"], f.lost["position"]), 10.2)
+        self.assertTrue(0.5 < f.lost["motion"] < 5, f.lost["motion"])
+
+    def test_a_flipped_bit_in_the_count_of_its_bytes(self):
+        """The serial library counts the bytes that wait on its wire. Each of the upper 24 bits of that count in turn is wrong once, as
+        radiation could do it. With one of the highest eleven the program reads until the watchdog starts the logger again. After a
+        minute the packets are on the card and in the beacons as before."""
+        for bit in range(8, 32):
+            f = self.flipped(bit)
+            self.assertEqual(len(f.restarts), bit > 20, bit)
+            made = {r for t, r in f.fpga.sent if 160 < t < f.end - 11}
+            self.assertEqual((len(made) > 60, made - self.on_card(f)), (True, set()), bit)
+            self.assertEqual({b.valid & fly.beacon.FPGA for t, b in f.beacons if t > 160}, {fly.beacon.FPGA}, bit)
+
+    def test_a_flipped_low_bit_in_that_count(self):
+        """One of its lowest eight bits does lasting harm. The library also keeps where it reads and where it writes, and these no longer
+        fit the count, so it hands over every byte late: by 256 bytes less the value of the bit. With bits 0 to 3 the bytes of a new
+        packet overwrite some that are not read yet. No packet is whole again, the beacons say that the FPGA's data is missing, and its
+        power is cut in vain. With bit 4 it is the same, but a packet comes through now and then: 17 bytes must wait at once to spoil
+        one. With bits 5, 6 and 7 every packet arrives, 12, 10 and 7 s late. Only a restart of the logger ends this, and nothing
+        here causes one. All else goes on: every beacon comes, with its position."""
+        for bit in range(8):
+            f = self.flipped(bit)
+            late = [(t, b) for t, b in f.beacons if t > 160]
+            self.assertEqual((len(f.restarts), len(late), {b.valid & fly.beacon.FIX for _, b in late}), (0, 8, {fly.beacon.FIX}), bit)
+            made = [(t, r) for t, r in f.fpga.sent if 160 < t < f.end - 11]
+            kept, with_data = self.on_card(f), [(t, b) for t, b in late if b.valid & fly.beacon.FPGA]
+            if bit == 4:                 # 17 bytes must wait at once to spoil a packet, and now and then fewer do
+                self.assertTrue(f.fpga_cuts and sum(r in kept for _, r in made) < 3)
+                continue
+            if bit < 4:
+                self.assertEqual((len(made) > 60, [r for _, r in made if r in kept], with_data, len(f.fpga_cuts)), (True, [], [], 4), bit)
+                continue
+            sent = {r.seq: t for t, r in f.fpga.sent}
+            age = max(t - sent[b.fpga_seq] for t, b in with_data)
+            self.assertEqual((len(with_data), len(f.fpga_cuts)), (8, 0), bit)
+            self.assertAlmostEqual(age, {5: 12.7, 6: 10.7, 7: 7.7}[bit], delta=0.3, msg=bit)
+            self.assertEqual([r for t, r in made if t < f.end - 11 - age and r not in kept], [], bit)
+
+    def flipped(self, bit):
+        f = fly.Flight(False)
+        f.end = 240
+        f.at(100.3, f.world, flip=1 << bit)
+        f.run()
+        return f
+
+    def on_card(self, f):
+        return {r for name, data in f.card.items() if name[0] == "F" for r in fly.packets.decode(data)[0]}
 
     # Satellite messages
 
