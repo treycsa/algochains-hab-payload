@@ -739,6 +739,18 @@ class Web(Case):
         self.assertEqual(sorted(self.numbers()), [*range(20, 28), 507])
         self.assertEqual(sorted(b.counter for b in beacon.decode(self.bin.read_bytes())[0]), [1, *range(20, 28)])
 
+    def test_a_burst_waits_in_line(self):
+        """Forty deliveries come while nobody takes a connection, as when more come at one moment than are taken in it. All of them
+        wait, and each is answered and recorded once when connections are taken again. Python 3.12 to 3.14 give a server a line of
+        5, in which the sixth did not get in on a Mac and the seventh not on Linux: with those, on a Mac, this case ended in a
+        connection that timed out."""
+        self.server.shutdown()                                     # from here on nobody takes a connection
+        bodies = [form(packet(n), n=n).encode() for n in range(100, 140)]
+        waiting = [self.raw(b"POST /%s HTTP/1.0\r\nContent-Length: %d\r\n\r\n%s" % (WORD.encode(), len(b), b)) for b in bodies]
+        self.serve(self.server)
+        self.assertEqual([s.recv(12) for s in waiting], [b"HTTP/1.0 200"] * 40)
+        self.assertEqual(sorted(self.numbers()), [*range(100, 140)])
+
     def test_the_answer_waits_for_the_disk(self):
         writing, go, flush = threading.Event(), threading.Event(), os.fsync
         with mock.patch("os.fsync", lambda f: (writing.set(), go.wait(5), flush(f))), ThreadPoolExecutor(2) as pool:
