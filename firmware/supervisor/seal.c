@@ -127,3 +127,17 @@ int seal_make(const seal_t *s, const uint8_t *data, uint32_t size, uint8_t out[S
     for (int i = 0; i < SEAL_SIZE; i++) out[i] = all[i];
     return 1;
 }
+
+int seal_beacon(const seal_t *s, uint8_t *beacon) {
+    enum { SAID = BEACON_SIZE - 2 };                        // what a beacon says: all but its checksum
+    uint8_t said[SAID], mark[SEAL_SIZE];
+    for (int i = 0; i < SAID; i++) said[i] = beacon[i];
+    said[2] = 2;                                            // the version that says: a seal follows
+    if (!seal_make(s, said, SAID, mark)) return BEACON_SIZE;        // as it was, and without a seal
+    beacon[2] = 2;
+    for (int i = 0; i < SEAL_SIZE; i++) beacon[SAID + i] = mark[i];
+    uint16_t crc = beacon_crc16(beacon, SAID + SEAL_SIZE);
+    beacon[SEAL_BEACON - 2] = (uint8_t)(crc >> 8);
+    beacon[SEAL_BEACON - 1] = (uint8_t)crc;
+    return SEAL_BEACON;
+}

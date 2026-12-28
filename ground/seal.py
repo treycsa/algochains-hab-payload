@@ -1,6 +1,7 @@
-"""The seal on a beacon: the first five bytes of HMAC-SHA-256 over its bytes, with a key of 16 random bytes that is made for one
-flight. It says who made a beacon and hides nothing: everybody can still read one. firmware/supervisor/seal.c makes the same seal on
-the payload, and firmware/supervisor/test_seal.py compares the two. Standard library only.
+"""The seal on a beacon: the first five bytes of HMAC-SHA-256 over all that the beacon says (its first 43 bytes), with a key of 16
+random bytes that is made for one flight. It says who made a beacon and hides nothing: everybody can still read one.
+firmware/supervisor/seal.c makes the same seal on the payload, and firmware/supervisor/test_seal.py compares the two. A beacon with
+its seal is 50 bytes, and beacon.py has the layout. Standard library only.
 
     python seal.py new FILE      make the key of a flight and write its file. A file that is there already is left alone
     python seal.py check FILE    is this a whole key file? It prints the four check digits, never the key
@@ -10,8 +11,9 @@ refuses a file that is damaged, and then sends its beacons without a seal. One c
 logs. A key lives for one flight. It is never put into this repository, shown on film or sent in a message: whoever has it can make
 beacons that pass as ours. check.py finds a key by this form.
 
-Not built yet: no program sends or checks a seal so far. And a seal does not stop jamming or false GPS signals, a copy of a real
-beacon carries a real seal, and the key is on the card of a payload that somebody finds."""
+Not built yet: the flight program makes no seal so far, and no ground program checks one. The receiver and the inbox keep a sealed
+beacon as it came. And a seal does not stop jamming or false GPS signals, a copy of a real beacon carries a real seal, and the key
+is on the card of a payload that somebody finds."""
 import hashlib
 import hmac
 import os
@@ -19,6 +21,7 @@ import re
 import secrets
 import sys
 
+import beacon
 from packets import crc16
 
 SIZE, KEY = 5, 16
@@ -35,6 +38,21 @@ def make(key, data):
 def right(key, data, seal):
     """Is this the seal of these bytes? How long the answer takes does not show how much of a wrong seal is right."""
     return hmac.compare_digest(make(key, data), bytes(seal))
+
+
+def close(key, b):
+    """The 50 bytes of this beacon with its seal: what it says, the seal of that, and the checksum of both. seal_beacon() in seal.c
+    makes the same from the 45 bytes of the beacon without a seal."""
+    raw = beacon.body(b, beacon.SEALED)
+    raw += make(key, raw)
+    return raw + crc16(raw).to_bytes(2, "big")
+
+
+def proven(key, raw):
+    """Did somebody with this key make this beacon? These are the bytes of one whole beacon as beacon.read() gives them: its checksum
+    is not looked at again here. A beacon without a seal proves nothing: between what it says and its checksum there is no byte."""
+    said = beacon.BODY.size
+    return right(key, raw[:said], raw[said:-2])
 
 
 def line(key):

@@ -228,6 +228,7 @@ class Check(unittest.TestCase):
         north = "44.4444"  # made up
         west = "111.1111"
         us = encode(Beacon(FIX, 1, 1800000000, int(44.44e7), int(-111.11e7), 0))
+        shut = seal.close(bytes(range(16)), Beacon(FIX, 1, 1800000000, int(44.44e7), int(-111.11e7), 0))  # the same beacon with a seal
         word = "a1B2" * 10
         for kind, private in [
             ("a home folder", "C:\\Us" + "ers\\someone\\x"), ("a home folder", "c:" + "/users/someone"), ("a home folder", "/Us" + "ers/someone/x"),
@@ -254,6 +255,7 @@ class Check(unittest.TestCase):
             ("a position", "https://maps.app" + ".goo.gl/x"), ("a position", "https://maps.apple" + ".com/x"), ("a position", "GPS" + "Latitude: 4"),
             ("a position", f"{north}000,-{west}000".replace(".", "")), ("a position", "44°26" + "'40\" N"), ("a position", f"+{north}-{west}/"),
             ("a position", "GNGGA,1,4426.6640" + ",N,11106.6660,W,1"), ("a position", "https://www.google" + ".com/maps/@1"), ("a position", "good," + us.hex()), ("a position", b"\x00\x01" + us),
+            ("a position", "good," + shut.hex()), ("a position", b"\x00\x01" + shut),
             ("a position", b"\xff\xd8Exif\x00\x00MM" + b"\x88\x25" + b"\x00\x04\x00\x00\x00\x01"),
             ("a position", b"\xff\xd8Exif\x00\x00II" + b"\x25\x88" + b"\x04\x00\x01\x00\x00\x00"),
         ]:

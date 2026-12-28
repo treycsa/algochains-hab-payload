@@ -16,7 +16,9 @@ import unittest
 
 here = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(here.parents[1] / "ground"))
+import beacon  # noqa: E402
 import seal  # noqa: E402
+from beacon import Beacon  # noqa: E402
 from packets import crc16  # noqa: E402
 
 CC = sys.argv.pop() if sys.argv[-1] in ("cc", "clang", "gcc") else "cc"
@@ -34,6 +36,20 @@ class Key(C.Structure):
 
 def some(n):
     return bytes(rng.randrange(256) for _ in range(n))
+
+
+def any_beacon():
+    """A beacon with any value that fits in each field."""
+    def number(bits, signed=False):
+        return rng.randrange(1 << bits) - (1 << bits - 1) * signed
+    return Beacon(number(7), number(32), number(32), number(32, True), number(32, True), number(32, True), number(16, True),
+                  number(16, True), number(32), number(16), number(4), number(32), number(32), number(4))
+
+
+def closed(k, raw):
+    """What seal_beacon() makes of a beacon in a buffer of 50 bytes: (the bytes to send, the buffer afterwards)."""
+    buffer = C.create_string_buffer(raw + b"\xee" * (50 - len(raw)), 50)
+    return lib.seal_beacon(C.byref(k), buffer), buffer.raw
 
 
 def sha256(data):
@@ -129,6 +145,30 @@ class Seal(unittest.TestCase):
                 self.assertEqual(got is None, bit < 145, bit)           # the key, its CRC, and the lowest bit of `there`
                 kinds[got] += 1
             self.assertEqual(kinds, {None: 145, good: 15})
+
+
+class Beacons(unittest.TestCase):
+    def test_a_sealed_beacon_as_the_ground_makes_it(self):
+        """The 45 bytes of version 01 become the 50 of seal.close(): version 02, the seal after what the beacon says, the checksum
+        of both. Done once more, the same 50 come out."""
+        for _ in range(300):
+            key, b = some(16), any_beacon()
+            k = load(seal.line(key).encode())[1]
+            n, out = closed(k, beacon.encode(b))
+            self.assertEqual((n, out), (50, seal.close(key, b)))
+            self.assertEqual(beacon.read(out), ([(b, out, out[43:48])], 0))
+            self.assertTrue(seal.proven(key, out))
+            self.assertEqual(closed(k, out), (50, out))
+
+    def test_without_a_key_the_beacon_goes_out_as_it_was(self):
+        """45 bytes, version 01, and not a byte after them is touched. Also with a key or a CRC in which one bit has flipped: each
+        of their 144 bits in turn."""
+        raw = beacon.encode(any_beacon())
+        good = bytes(load(seal.line(some(16)).encode())[1])
+        self.assertEqual(closed(Key.from_buffer_copy(good), raw)[0], 50)
+        flipped = [good[: bit // 8] + bytes([good[bit // 8] ^ 1 << bit % 8]) + good[bit // 8 + 1 :] for bit in range(144)]
+        for stored in [bytes(20), *flipped]:
+            self.assertEqual(closed(Key.from_buffer_copy(stored), raw), (45, raw + b"\xee" * 5))
 
 
 class KeyFile(unittest.TestCase):
