@@ -116,7 +116,7 @@ The first five are mistakes that the simulated board found in the flight program
 |---|---|
 | Each unit | 3 cuts out of 3 |
 | Of those three | At least one with a slack cord, as after a burst, and at least one in T2 at −78 °C, on cells at that temperature |
-| Rigging | As in flight: both units, swivel, tape and knots in place. The cut end comes free each time, and nothing that both units share can hold it. Gate G1 asks for this |
+| Rigging | As in flight: both units, ring, knots and tape in place. The cut end runs out through the ring each time, and both units stay below. Each unit also with only a light weight on the ring, as after the burst, and at least one of these cold. If the end catches even once, the rigging is rejected. Gate G1 asks for this |
 | Timer, home-made unit (proposed) | Cuts within 5% of the time set |
 
 ## T1. 24 hours on the bench
