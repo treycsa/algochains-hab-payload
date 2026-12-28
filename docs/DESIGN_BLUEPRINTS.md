@@ -90,13 +90,13 @@ Sizes from makers or sellers: [modem](https://docs.groundcontrol.com/iot/rockblo
 
 | Load | Box | Centre of mass off the middle | Hangs crooked by |
 |---|---:|---:|---:|
-| All empty | 1,258 g | 24 mm | 2.0° |
-| Flight 1, 225 g in each bay | 1,708 g | 18 mm | 1.4° |
-| Flight 1, 250 g in one bay | 1,508 g | 23 mm | 1.9° |
-| Flight 1, 250 g in bay B and both outside panels | 1,708 g | 31 mm | 2.5° |
-| All full, 900 g | 2,158 g | 14 mm | 1.1° |
+| All empty | 1,258 g | 26 mm | 2.1° |
+| Flight 1, 225 g in each bay | 1,708 g | 19 mm | 1.5° |
+| Flight 1, 250 g in one bay | 1,508 g | 24 mm | 1.9° |
+| Flight 1, 250 g in bay B and both outside panels | 1,708 g | 32 mm | 2.5° |
+| All full, 900 g | 2,158 g | 15 mm | 1.2° |
 
-- **The camera's plate (S1) is made of foam, not printed.** It is counted out on its 250 mm arms, 270 mm south of the inside wall, at 50 g: 29 g for 400 × 150 mm of the box's foam, 11 g for two 6 mm wooden rods, and 10 g for printed film and glue [estimated]. The 38 g listed before was too low. The 3D model has 106 cm³ for a plate 1.2 mm thick with arms, which is about 113 g printed solid. That would hang the box up to 3.5° crooked and add 75 g. Foam and thin rods also break more easily if they hit something. The box's total stays the same: the 12 g more are covered by the lid's window frames, 16 g, which are no longer needed. Weigh the plate before the balance check.
+- **The camera's plate (S1) is made of foam, not printed.** It is counted out on its 250 mm arms, 270 mm south of the inside wall, at 55 g: 34 g for 400 × 150 mm of foam at 28 kg/m³, 11 g for two 6 mm wooden rods of 290 mm, and 10 g for printed film and glue [estimated]. The 38 g listed before was too low. The 3D model has 106 cm³ for a plate 1.2 mm thick with arms, which is about 113 g printed solid. That would hang the box up to 3.5° crooked and add 75 g. Foam and thin rods also break more easily if they hit something. The box's total stays the same: the 17 g more are about what the lid's window frames weighed, 16 g, and those are no longer needed. Weigh the plate before the balance check.
 - **Put 225 g in each bay on flight 1**, or keep the bay on the side away from K2 the heavier one. No load in the table comes near the limit now that the bridle is longer.
 - **The weight split is 1,026 g of parts from the mass table plus 238 g that the table leaves out** ([FLIGHT_BUDGET.md](FLIGHT_BUDGET.md) section 2).
 
@@ -430,6 +430,10 @@ Gondola external faces: 300 × 250 mm per side = **750 cm² per face** [estimate
 | **S6 — Ground-station case / table cards** | Case lid ≈ 400 × 300 mm [estimated] | Dashboard close-ups in every episode |
 | **S7 — Recovery banner** (photo backdrop at first-touch/recovery) | 1,500 × 1,000 mm [target] | The recovery photo set |
 
+**How S1 sits, from the 3D model [estimated]:** both rods go through the south wall 73 mm above the inside floor, 100 mm either side of the middle. The plate leans back 19° with its top edge away from the box, its front 250 mm from the wall. Seen from the lens it then lies 4° to 34° below the horizon and reaches 41° to one side and 37° to the other.
+
+**Whether the camera sees all of it is open.** GoPro gives only one angle for this camera, [165° in 16:9](https://community.gopro.com/s/article/HERO-2024-Capture-Modes?language=en_US), and does not say how much of it is up and down. So before the rods are glued, film the plate in place with the real camera, in the mode for the flight and with its image stabilisation set as in flight. All four corners have to be in the picture. If they are not, change the angle or the height of the rods. No logo is sold for this plate with a promise that it is in the picture until this check is passed.
+
 **Visibility rule baked into the geometry:** artwork on a vertical gondola face is **not** reliably in an outward-facing camera's frame — that is exactly why surface S1 (the boom plate) exists. No placement is promised that the camera cannot see. If the GoPro fails in flight, placements are re-allocated to equivalent visible surfaces, logged the day it is decided — the geometry makes that a contingency, not the plan.
 
 ---
@@ -474,7 +478,7 @@ The walls stand between the base and the lid, so they are 210 mm high: 210 + 20 
 
 | Panel | Size (mm) | Qty | Notes |
 |---|---|---:|---|
-| South wall (GoPro window cut) | 300 × 210 | 1 | Window 60 × 60 centred 159 mm above the inside floor |
+| South wall (GoPro window cut) | 300 × 210 | 1 | Window 60 × 60 centred 159 mm above the inside floor. Two 6.2 mm holes for the rods of S1, 73 mm above it |
 | North wall (plain) | 300 × 210 | 1 | |
 | East wall (vent labyrinth + service flap for bay B cut) | 260 × 210 | 1 | Vent per §1.5 |
 | West wall (service flap for bay A cut) | 260 × 210 | 1 | Bay A per §1.2 |
