@@ -297,4 +297,5 @@ Pass: 3 out of 3 at or below the limit, steady, no tangled lines. No line loops 
 | Contact at home | Reached |
 | Every link | Checked |
 | How far the box can be seen (proposed) | Lay box and parachute on ground like that of the landing area. Walk away until they are lost from sight, on several sides, and write the distances down |
+| One full-length run, before the practice day (proposed) | About 3.7 hours with the real boards, card, receiver and satellite modem. `ground/score.py` then judges the flight from the files of that run, and nobody corrects a file by hand |
 | Figures on the screen (proposed) | Packets received and longest gap agree with a count by hand |

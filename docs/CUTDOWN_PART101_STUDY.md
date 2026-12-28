@@ -135,7 +135,7 @@ The Rocketman parachute chute release deploys a parachute. It does not cut the p
 
 **Decided 2026-12-27.** This pair is the plan, on three conditions: the home-made unit makes a full cut at −78 °C in test T2, on its flight cells at that temperature; the budget states what losing the Bounder would cost; and what is left of the budget is assigned by name. If the home-made unit fails T2, the plan goes back to two bought units.
 
-Two HAB Bounders and a $25 reflector would put two flights near $3,212, over the $3,000 limit. This compares one Bounder plus a home-made hot-wire cutter with its own battery and its own timer. Pages were read on 2026-12-26. No unit has been built or tested, and nothing is bought.
+Two HAB Bounders and a $25 reflector would put two flights near $3,212, over the $3,000 limit of that day (it is $5,000 since 2026-12-27). This compares one Bounder plus a home-made hot-wire cutter with its own battery and its own timer. Pages were read on 2026-12-26. No unit has been built or tested, and nothing is bought.
 
 | Part of the second unit | Price | Page |
 |---|---:|---|

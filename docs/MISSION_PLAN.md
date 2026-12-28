@@ -1,8 +1,8 @@
 # Rockoon FPGA Satellite — Full Mission + Budget Plan
 
 **Project:** Balloon-launched (rockoon-concept) miniature FPGA satellite, YouTube-documented
-**Total budget cap:** $3,000.00 — hard cap, start to finish for Phase 1 + Phase 2 preparation
-**Funding rule:** **ZERO spend until funded** by sponsors and/or paid payload slots. No purchases, no orders, no deposits before the funding gate in Phase 0 clears. All dollar figures in this plan are *allocations against the cap*, not vendor quotes — the priced parts list is a separate document.
+**Total budget cap:** $5,000.00, raised from $3,000.00 on 2026-12-27 — hard cap, start to finish for Phase 1 + Phase 2 preparation
+**Funding rule:** **ZERO spend until funded** by sponsors and/or paid payload slots. No purchases, no orders, no deposits before the funding gate in Phase 0 clears. The dollar figures come from PARTS_LIST.md, where each has its shop page or is marked as an estimate.
 **As-of:** Dec 25, 2026 (plan v1)
 **Status:** PLAN ONLY — nothing bought, nothing booked, no outreach sent under this plan.
 
@@ -10,9 +10,9 @@
 
 ---
 
-## 1. Honest scope statement — what $3,000 does and does not buy
+## 1. Honest scope statement — what $5,000 does and does not buy
 
-Low Earth orbit is not primarily an altitude problem, it is a velocity problem. A stable LEO requires roughly **7.8 km/s [typical — standard orbital mechanics for ~200–400 km altitude]** of horizontal velocity, and roughly **9.0–10.0 km/s [typical — includes gravity and drag losses]** of total delta-v from the ground. No chemical rocket system, balloon-assisted or otherwise, delivers that for $3,000. Claiming otherwise would be dishonest to sponsors, viewers, and ourselves.
+Low Earth orbit is not primarily an altitude problem, it is a velocity problem. A stable LEO requires roughly **7.8 km/s [typical — standard orbital mechanics for ~200–400 km altitude]** of horizontal velocity, and roughly **9.0–10.0 km/s [typical — includes gravity and drag losses]** of total delta-v from the ground. No chemical rocket system, balloon-assisted or otherwise, delivers that for $5,000. Claiming otherwise would be dishonest to sponsors, viewers, and ourselves.
 
 A rockoon (rocket + balloon) does help a real rocket: launching from **30–35 km [typical — high-altitude balloon float/burst altitude for latex weather balloons in this payload class]** puts the vehicle above ~99% of the atmosphere's mass **[typical]**, sharply cutting drag and aerodynamic (max-Q) stress. It does **not** materially cut the orbital velocity requirement.
 
@@ -22,7 +22,7 @@ A rockoon (rocket + balloon) does help a real rocket: launching from **30–35 k
 - **Phase 2 (prepared by this budget, flown only with a partner):** A rockoon test in which rocket ignition at altitude is performed **only** with an established amateur/experimental rocket partner who already holds the required waivers, range access, and safety record. This plan does not budget, design, or authorise a DIY orbital attempt.
 - **Phase 3 (not funded by this budget):** A written orbit-pathway assessment (rideshare / CubeSat deployer costs, licensing timelines) produced from Phase 1/2 evidence, to be used for a future, separately funded decision.
 
-This framing is also the sponsor and YouTube proposition: *"We built a satellite, flew it to the edge of space on $3,000 of other people's money, and proved it could talk to the ground — here's the data."* That claim is true, filmable, and fundable. A false LEO claim is none of those.
+This framing is also the sponsor and YouTube proposition: *"We built a satellite, flew it to the edge of space on $5,000 of other people's money, and proved it could talk to the ground — here's the data."* It may be said only after a flight whose data show it. Nothing has been built or flown yet. A false LEO claim is none of those.
 
 ---
 
@@ -34,7 +34,7 @@ This framing is also the sponsor and YouTube proposition: *"We built a satellite
 | O2 | **Prove the sky-to-ground connection** with measured link data (Section 3) | This is the mission's stated "z" — the deliverable everything else supports |
 | O3 | Run the timing experiment: FPGA precision timestamping — GPS time vs. onboard clock drift at altitude/temperature | Produces a publishable dataset |
 | O4 | Document the entire build, tests, flight, and recovery on video | YouTube series is a primary revenue and sponsorship asset |
-| O5 | Spend nothing before funding: full $3,000 raised from sponsors / payload slots before any purchase | The project funding rule; also the story's hook |
+| O5 | Spend nothing before funding: no purchase before gate G0 clears | The project funding rule; also the story's hook |
 | O6 | Lose nothing irreplaceable: the Digilent Nexys A7-100T never flies | It is the ground twin / development board; the flown FPGA is a small, cheap, replaceable board carrying the ported logic |
 
 ### 2.1 Payload FPGA approach
@@ -79,7 +79,7 @@ The link is "proved" only if the criteria below are met with logged data, not an
 
 - **Full success:** Flight 1 reaches ≥ 30 km, all of §3.1 (except stretch), §3.2, and §3.3 met, payload recovered with onboard log intact.
 - **Partial success:** Payload recovered and at least one link (LoRa *or* Iridium) meets its criteria — link proof achieved on one path, the other path's failure is documented data.
-- **Failure (must be published as such):** Payload lost, or no link meets criteria. The video series documents the failure and the diagnosis; sponsor deliverables are still owed an honest flight report. A second flight attempt uses the contingency + reserve allocations only if the funding gate (§5, Phase 0) is re-cleared for it.
+- **Failure (must be published as such):** Payload lost, or no link meets criteria. The video series documents the failure and the diagnosis; sponsor deliverables are still owed an honest flight report. A second flight attempt uses the reserve named in §7 only if the funding gate (§5, Phase 0) is re-cleared for it.
 
 ---
 
@@ -123,7 +123,7 @@ The link is "proved" only if the criteria below are met with logged data, not an
 
 ### Phase 0 — Design + Funding (no spend)
 **Work:** this plan; priced parts list (separate document); sponsor package and payload-slot offer (separate documents); launch-site shortlist; partner outreach list for Phase 2 (drafted, not sent under this plan); full power/mass/link budgets; bitstream port started on the Nexys A7 (already owned — $0). The flight board stays the iCEBreaker. The port note is `docs/ICEBREAKER_PORT.md`. Paper power and heating are in `docs/POWER_HEATING_BUDGET.md`. The current 200–400 km radio result is `docs/LINK_BUDGET.md`: SF12, 500 kHz, 17 dBm; 200 km works on paper; 400 km is not proven. `docs/RADIO_LINK_BUDGET.md` points at that study and does not keep the older +20 dBm / 125 kHz margin. None of those papers is a hardware measurement.
-**GATE G0 — Funding gate (hard):** ≥ $3,000 in *received or contractually committed* sponsor/payload-slot funds, **and** the parts list priced within the allocations in §7. **No purchase of any kind before G0 clears.** If funding stalls below $3,000, the options are (a) descope to a single flight within the raised amount, re-approved by the owner, or (b) stay at $0 and keep building the free parts (software, bitstream, ground dashboard). The owner decides; the plan does not silently spend.
+**GATE G0 — Funding gate (hard):** the amount is OPEN since the cap was raised on 2026-12-27. The owner decides whether it is the real cost of the whole list or the full $5,000. It was $3,000 before. That much has to be there in *received or contractually committed* sponsor/payload-slot funds, **and** every line of the parts list has to have a price and fit under the cap in §7. **No purchase of any kind before G0 clears.** If funding stalls below that amount, the options are (a) descope to a single flight within the raised amount, re-approved by the owner, or (b) stay at $0 and keep building the free parts (software, bitstream, ground dashboard). The owner decides; the plan does not silently spend.
 
 ### Phase 1 — Build, Test, Fly the Balloon Satellite
 **Work:** procure parts (post-G0 only); bench build; environmental and range tests (§8); Flight 1; recovery; data analysis; video release.
@@ -198,26 +198,34 @@ Selection criteria (Phase 0 shortlist scored against these):
 
 ---
 
-## 7. Budget — $3,000 allocation table
+## 7. Budget: $5,000
 
-**Rules:** allocations only (not vendor quotes); procurement happens only after Gate G0; any line that prices over allocation in the separate parts list must be offset by an under-run elsewhere or by owner-approved descope — the $3,000 cap does not move. Contingency is spent only on Flight Director approval for a named failure/replacement, and is reported line-by-line post-flight.
+**Rules:** the project owner raised the cap from $3,000 to $5,000 on 2026-12-27. Nothing is bought before gate G0. The prices are those of [PARTS_LIST.md](PARTS_LIST.md), which also names the shops. The cap moves only by the owner's word. Room under the cap is not a reason to buy more.
 
-| # | Line | Allocation (USD) | Basis / notes |
-|---|------|-----------------:|---------------|
-| 1 | Balloon consumables — balloons + lifting gas, 2 flights' worth | 850.00 | [estimated] allocation. The priced list now uses 1500 g balloons and one helium tank per flight; see PARTS_LIST.md. Hydrogen is cheaper but is **not** assumed — flammability handling changes the safety case; any switch needs a written safety review. |
-| 2 | Flight payload electronics — flight FPGA board, supervisor MCU, GPS, sensors, PCB, storage | 450.00 | [estimated] Allocation for the §4.1 electronics set. Nexys A7 ground twin already owned ($0). |
-| 3 | Iridium SBD modem + airtime credits | 350.00 | [estimated] RockBLOCK-class modem + activation + message credits sufficient for §3.2 targets across test + 2 flights. |
-| 4 | LoRa link — flight modules, ground receiver, antennas, feedline | 150.00 | [estimated] Both ends of the §3.1 primary link plus a spare flight module. |
-| 5 | Cameras — outward + downward, mounts, cards | 200.00 | [estimated] Imaging per §4.1; sponsor-logo and series footage. |
-| 6 | Ground station — SDR, mast, laptop accessories, Starlink ground accessories (cables/mount; terminal already owned) | 250.00 | [estimated] Excludes the Starlink terminal itself ($0 — already owned). |
-| 7 | Structure & recovery — gondola materials, parachute, rigging, backup GPS tracker + its service | 250.00 | [estimated] Includes the independent backup tracker (§4.1) and its subscription for the flight window. |
-| 8 | Power — flight cells, battery holders, heater, transport/storage safety kit | 150.00 | [estimated] Lithium primaries per §6.5 + LiPo-safe transport kit. |
-| 9 | Launch operations — travel/fuel for test + flight days, site fees if any, NOTAM/admin incidentals | 150.00 | [estimated] Desert site within driving range assumed. |
-| 10 | Content & documentation — storage media, printed checklists/boards, sponsor logo printing for gondola | 50.00 | [estimated] The series is a deliverable; its direct costs are budgeted, not wished for. |
-| 11 | **Contingency** | **150.00** | [estimated] 5% of cap. Named-use only (see rules above). |
-| | **TOTAL** | **3,000.00** | **Sums exactly to the $3,000.00 cap.** |
+| | USD |
+|---|---:|
+| Flight: balloons, helium, parachutes, cut-downs, reflector | 1,248.95 |
+| Payload | 544.42 |
+| Radio and satellite link | 398.35 |
+| Ground station | 81.93 |
+| Tracking and recovery | 282.34 |
+| Batteries, warmers, box | 152.44 |
+| Shipping and sales tax on these, 10% | 270.84 |
+| **Priced lines** | **2,979.27** |
+| Open candidates: priced, not chosen for good, before their shipping and tax | 224.69 |
+| **Priced lines and candidates** | **3,203.96** |
+| **Left under the cap** | **1,796.04** |
+| **Cap** | **5,000.00** |
 
-**Check:** 850 + 450 + 350 + 150 + 200 + 250 + 250 + 150 + 150 + 50 + 150 = **$3,000.00** ✓
+**What still has to come out of the $1,796.04.** None of it has a price from a shop:
+
+- the small parts that PARTS_LIST names without a price
+- travel and fuel for test and flight days, and site fees. The plan of 2026-12-26 allowed $150
+- printing, storage and signs for the films. That plan allowed $50
+- a reserve for a named failure or replacement. That plan allowed $150, which is little for two flights. A lost Bounder alone costs $315 plus shipping and tax. Its use needs the Flight Director's yes and is reported line by line after the flight
+- power for the camera, only if test T2 shows that its own battery falls short of the filming plan, and only if the weight fits
+
+**Not part of flight 1:** AI on board and custom boards are planned for later stages. They come into this table when each has a part, a weight and a power figure.
 
 **Explicitly $0 / not in this budget:** Nexys A7-100T (owned), Starlink terminal (owned), team time, launch-vehicle/rocket hardware (partner's, Phase 2, Gate G3), any orbital hardware (Phase 3 is paper only).
 
@@ -265,11 +273,11 @@ Assumes Gate G0 (funding) is the pacing item; the clock below starts at **W1 = t
 | # | Risk | Likelihood / impact | Mitigation (in this plan) | Residual |
 |---|------|--------------------|---------------------------|----------|
 | R1 | **Payload lost / not recovered** (tracker failure, inaccessible landing) | Medium / High | Two independent trackers + Iridium last-position (§4.1); link proof is measured live on the ground, so the core deliverable survives even a lost payload (§6.5); landing-ellipse prediction and chase pre-positioning (§4.3); abandon-recovery rule prevents injury/trespass | Medium — loss possible, mission proof and story survive it |
-| R2 | **Funding never reaches $3,000** → project stalls at $0 | Medium / High | Gate G0 makes the stall explicit and costless ($0 spent); descope option (single flight) pre-defined; free work (software, bitstream, content) continues and is itself publishable | Low financial risk by design; schedule risk remains |
-| R3 | **Helium cost/availability blows Line 1** | Medium / Medium | Two-flight consumables already the largest line; price confirmed in the parts-list document *before* G0 is declared clear; hydrogen switch only via written safety review (§7, Line 1) | Low–Medium |
+| R2 | **Funding never reaches the amount of gate G0** → project stalls at $0 | Medium / High | Gate G0 makes the stall explicit and costless ($0 spent); descope option (single flight) pre-defined; free work (software, bitstream, content) continues and is itself publishable | Low financial risk by design; schedule risk remains |
+| R3 | **Helium costs more than planned, or cannot be had** | Medium / Medium | Two-flight consumables already the largest line; price confirmed in the parts-list document *before* G0 is declared clear; hydrogen switch only via written safety review (§7, Line 1) | Low–Medium |
 | R4 | **Link fails at altitude** (antenna pattern null, cold-induced failure, GPS lock loss breaking position-tagged telemetry) | Medium / High | T2/T6/T8 tests target exactly these failure modes; dual independent links (LoRa + Iridium) with independent antennas/batteries where mass allows; antenna placement reviewed for gondola swing/rotation; onboard log preserves the data even if both links fail | Medium — this is the experiment; failure is measured, publishable data, not an invisible loss |
 | R5 | Regulatory non-compliance (Part 101 notice/weight, Part 97 misuse, airspace) | Low / High | §6 checklist as a Gate G1 hard item; mass target holds margin under the 6 lb / 12 lb limits; APRS treated as licensed-amateur-only from the start; chart check for military airspace in site selection (§6.4) | Low if the gate is honoured |
-| R6 | Phase 2 partner not found / partner withdraws | Medium / Medium | Gate G3: Phase 2 is optional to mission success — Phase 1 alone meets O1–O5; Phase 2 prep allocation is small and returns to contingency | Low |
+| R6 | Phase 2 partner not found / partner withdraws | Medium / Medium | Gate G3: Phase 2 is optional to mission success — Phase 1 alone meets O1–O5; Phase 2 preparation has no money of its own in §7 | Low |
 | R7 | Lithium incident (transport, storage, or post-crash damage) | Low / High | §6.5 handling rules; primary lithium cells (no in-field charging); quarantine procedure; LiPo-safe transport kit in Line 8 | Low |
 | R8 | Weather scrubs eat the flight window | High / Low | Two-week window (W8 + W9 buffer); consumables budgeted for 2 flights; no sponsor deliverable is promised against a single named date — the series format absorbs slips | Low |
 | R9 | Video/documentation gaps (the flight happens but the proof isn't on camera) | Medium / Medium | §11 checkpoints assign a camera/owner to every proof moment; ground dashboard screen is recorded continuously, not just filmed; onboard log is the backup evidence | Low |
@@ -285,7 +293,7 @@ Every checkpoint names the shot that *proves* something, not just content for co
 
 | Phase / moment | Required documentation |
 |----------------|------------------------|
-| Phase 0 — funding | "The deal" episode: the $3,000 challenge, sponsor/payload-slot tally board updated on camera; the honest §1 scope statement delivered to camera (this is the credibility asset) |
+| Phase 0 — funding | "The deal" episode: the $5,000 challenge, sponsor/payload-slot tally board updated on camera; the honest §1 scope statement delivered to camera (this is the credibility asset) |
 | Build (W2–W3) | Time-lapse bench build; the moment the flight FPGA and the Nexys A7 ground twin exchange identical packets (O6/§2.1 proof shot) |
 | Tests (W4–W6) | Every §8 test filmed with its pass/fail result stated on camera, including failures and fixes; freezer-test temperature readout in frame; range-test map graphic from logged data |
 | Pre-flight (W7–W8) | Checklist run, NOTAM confirmation, trajectory prediction on screen, tracker live-check — filmed as the "no shortcuts" sequence |
@@ -303,7 +311,7 @@ Every checkpoint names the shot that *proves* something, not just content for co
 
 - No purchases, orders, or deposits (Gate G0).
 - No sponsor outreach, payload-slot sales, or partner contact — those are separate documents/actions requiring their own go-ahead.
-- No vendor price claims — §7 figures are allocations; verified prices live only in the separate parts-list document.
+- §7 only adds up the groups of the parts list. The prices and their sources live in PARTS_LIST.md.
 - No rocket motor, propellant, or ignition-system design (§6.3).
 - No orbital flight claim, to sponsors or viewers, at any point (§1).
 
