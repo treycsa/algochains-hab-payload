@@ -1907,8 +1907,9 @@ class Strangers(Case):
         that are not new. Before, only new positions were compared: the page followed the strange track, 55 km from the payload,
         and said nothing. Now every position that came by radio in those 15 minutes is compared, whatever the date in its beacon.
         The page still follows the strange track, and its clock is off by what that track says: nothing in a beacon tells which
-        is ours. But it says that there are two. A sender that stands still and dates itself an hour off is seen as before.
-        Twelve beacons without a fix say nothing, wherever they say they are: such a beacon has no position."""
+        is ours. But it says that there are two. A sender that stands still and dates itself an hour off is seen as before, and
+        so is one whose date stands still as well: that date is found wrong, so his beacons are not left out as those of a
+        silent GPS are. Twelve beacons without a fix say nothing, wherever they say they are: such a beacon has no position."""
         files = self.files(3000)
         text, end = files["radio"].read_text(), ("Either somebody else sends beacons like ours, or its GPS is broken. Believe no place, "
                                                  "height or speed on this page until the backup tracker has told which is true.")
@@ -1922,13 +1923,14 @@ class Strangers(Case):
                 f"to the next that fast. This page follows the {theirs}. The newest of the {ours}, 11 s ago: 0.00000, 0.41860 at "
                 "15.2 km, bearing 90\u00b0, 55.5 km away. " + end], off)
             self.assertAlmostEqual(x["clock"]["s"], 3002 + off, delta=1, msg=off)
-        files["radio"].write_text(text)
         still = replace(self.flight.beacon(2990), lat_e7=5_000_000)
-        twelve = [(2880.5 + 10 * k, replace(still, counter=still.counter + 361 + k, time=T0 + 6480 + 10 * k)) for k in range(12)]
-        self.also(files, twelve)
-        x = live.look(T0 + 3002, **files)
-        self.assertEqual(([w.split(":")[0] for w in x["warnings"]], x["place"]),
-                         (["12 of the 101 positions of the last 15 minutes do not fit the other 89"], (0.0, 0.4186)))
+        for step in 0, 10:                                                       # his date stands still, or it goes on
+            files["radio"].write_text(text)
+            twelve = [(2880.5 + 10 * k, replace(still, counter=still.counter + 361 + k, time=T0 + 6480 + step * k)) for k in range(12)]
+            self.also(files, twelve)
+            x = live.look(T0 + 3002, **files)
+            self.assertEqual(([w.split(":")[0] for w in x["warnings"]], x["place"]),
+                             (["12 of the 101 positions of the last 15 minutes do not fit the other 89"], (0.0, 0.4186)), step)
         for fix, said in (beacon.FIX, ["12 of the 101 positions of the last 15 minutes do not fit the other 89"]), (0, []):
             files["radio"].write_text(text)
             self.also(files, [(at, replace(b, valid=b.valid & ~beacon.FIX | fix, lat_e7=b.lat_e7 + 100_000 * k))
@@ -1943,7 +1945,8 @@ class Strangers(Case):
         every beacon of the payload was left out, the sender's alone formed one track, and the page showed his place, 55 km from
         the payload, and said nothing. Now a beacon is such a repeat only if it carries the date of the earlier one too, as with
         a silent GPS: the date of a payload that lies still goes on. The page still follows the sender, but it says that there
-        are two. One who gives his beacons the dates of ours and a place of his own is compared as well."""
+        are two. One who gives his beacons the dates of ours and a place of his own is compared as well, also when the dates are
+        those that ours had 20 s before, so that his positions are not new: a date alone makes no repeat."""
         for n, t in enumerate(range(LAST + 10, 9501, 10)):
             self.flight.beacons[0][t] = simulate_flight.made(t, 900 + n)
         station = self.flight.stations[0]
@@ -1958,10 +1961,13 @@ class Strangers(Case):
             x = live.look(T0 + 9402, **files)
             said = f"89 of the {89 + 90 * each} positions of the last 15 minutes do not fit the other {90 * each}"
             self.assertEqual((x["place"], [w.split(":")[0] for w in x["warnings"]]), ((0.5, 1.0906), [said]), (each, off))
-        files["radio"].write_text(text)                                          # 5 s after each of ours, with its date
-        self.also(files, [(at, replace(b, time=b.time - 5)) for at, b in self.track(8350, 9400, 1, up=0)])
-        x = live.look(T0 + 9402, **files)
-        self.assertEqual((x["place"], [w.split(":")[0] for w in x["warnings"]]), ((0.0, 1.0906), ["89 of the 179 positions of the last 15 minutes do not fit the other 90"]))
+        theirs = self.track(8350, 9400, 1, up=0)                                 # 5 s after each of ours
+        for back, some, said in ((5, theirs, "89 of the 179 positions of the last 15 minutes do not fit the other 90"),
+                                 (25, theirs[::2], "45 of the 134 positions of the last 15 minutes do not fit the other 89")):
+            files["radio"].write_text(text)                                      # with its date, or after every second one with an older
+            self.also(files, [(at, replace(b, time=b.time - back)) for at, b in some])
+            x = live.look(T0 + 9402, **files)
+            self.assertEqual((x["place"], [w.split(":")[0] for w in x["warnings"]]), ((0.0, 1.0906), [said]), back)
 
     def test_two_strange_beacons_show_a_false_fall(self):
         """What stays open, as in the fourth review. Fewer than six positions that fit each other bring no warning of a second track,
