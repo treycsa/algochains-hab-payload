@@ -537,8 +537,9 @@ class Troubles(Case):
         rise = [(T0 + 10 * i, 0, 1e-4 * max(i, 0), 300 + 50 * max(i, 0)) for i in range(-30, 55)]
         sink = [(T0 + 540 + 10 * i, 0, 0.0054 + 1e-4 * i, max(3000 - 25 * i, 1500)) for i in range(1, 160)]            # with 1.1 m/s
         for east, text in (5e-4, "At 1.5 km it comes down so slowly that the balloon must still carry it"), (0, "It has landed"):
-            drift = [(t, a, 0.0114 + east * (i - 60) if i > 60 else o, z) for i, (t, a, o, z) in enumerate(sink, 1)]
-            self.refuses(text, rise + drift)
+            for rough in 0, 1e-4:                                       # a GPS that lies still says places some 10 m apart
+                drift = [(t, a + rough * (i % 4), 0.0114 + east * (i - 60) if i > 60 else o, z) for i, (t, a, o, z) in enumerate(sink, 1)]
+                self.refuses(text, rise + drift)
 
     def test_slowly_down_near_the_ground_is_no_landing(self):
         fixes, _ = fly()

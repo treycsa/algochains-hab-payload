@@ -906,6 +906,10 @@ class Moments(unittest.TestCase):
             f = score.Flight(**{**Flight().save(folder, 3003), "card": None}, now=T0 + 100)               # its clock was set back
         self.assertEqual(f.now, T0 + 3000)
         with tempfile.TemporaryDirectory() as folder:
+            files = Flight().save(folder, 3003)
+            f = score.Flight(inbox=files["inbox"], record=files["record"], now=T0 + 3303, fast=300)       # only the messages showed that
+        self.assertEqual((f.now, f.told, f.landing), (T0 + 3003, T0 + 3003, T0 + 3003))
+        with tempfile.TemporaryDirectory() as folder:
             f = score.Flight(**{**Flight().save(folder, 3003), "card": None}, now=T0 + 20 * 86_400)       # looked at weeks later
         self.assertEqual(score.share(f, f.launch, f.landing), (301, 301 + 8640))                          # what is missing ends after a day
 

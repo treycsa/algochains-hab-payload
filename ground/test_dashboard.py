@@ -658,6 +658,26 @@ class Warnings(Case):
         for t in 400, 700, 1000:
             self.assertEqual(self.look(t, "radio")["warnings"], [], t)
 
+    def test_a_silence_does_not_end_a_warning(self):
+        """It hangs at 20 km, and for 15 minutes nothing comes. When it is heard again, both warnings are still there."""
+        self.climb(5, 20000)
+        self.pin(100)
+        both = [LATE.format("T+1:39:00"),
+                "Slow climb: 0.0 m/s, planned 5. It hardly rises any more at 20.0 km. It will drift further."]
+        self.heard((-600, 6500), (7400, LAST), sent=[])
+        for t in 6490, 7390, 7410, 7500, 7640, 7700:
+            self.assertEqual(self.look(t)["warnings"][:2], both, t)
+        self.heard((-600, 0), sent=[*range(50, 5800, 300), 7600])                # it sends every 30 minutes after a hundred messages
+        self.assertEqual(self.look(7700, "radio")["warnings"], both)
+
+    def test_a_long_silence_says_nothing_of_the_climb(self):
+        """It burst at 10 km, and nobody heard it. The first height after 45 minutes is a little higher than the last one before."""
+        self.fly(lambda t: min(300 + 5 * t, max(10000 - 8 * (t - 1940), 2500 - 4.5 * (t - 2877.5)), 10000))
+        self.heard((-600, 200), (2900, LAST), sent=[])
+        for t in range(2905, 3000, 10):
+            self.assertEqual(self.look(t)["warnings"], [], t)
+        self.assertEqual(self.look(3000)["phase"], "falling")
+
     def test_the_timer_was_due_and_it_does_not_fall(self):
         self.climb(5, 20000)
         self.pin(100)
@@ -998,10 +1018,10 @@ class Warnings(Case):
         self.assertEqual(self.look(3000)["cautions"], [])
 
     def test_the_card_takes_no_data(self):
-        self.flight.change(range(1000, LAST, 10), valid=simulate_flight.ALL & ~live.score.beacon.CARD)
-        self.assertEqual(self.look(900)["warnings"], [])
-        self.assertEqual(self.look(1100)["warnings"], ["The memory card takes no data. What we hear is the only record."])
-        self.assertEqual(self.look(8000)["warnings"], [])                        # it is late for that on the ground
+        text = "The memory card takes no data. What we hear is the only record."
+        self.flight.change([*range(-600, -200, 10), *range(1000, LAST, 10)], valid=simulate_flight.ALL & ~live.score.beacon.CARD)
+        for t, warnings in (-300, [text]), (900, []), (1100, [text]), (8000, []):        # after the landing it is late for that
+            self.assertEqual(self.look(t)["warnings"], warnings, t)
 
 
 class LandingEstimate(Case):
@@ -1029,6 +1049,15 @@ class LandingEstimate(Case):
         self.assertEqual(x["landing"]["text"], "At least half of 61 real flights on 46 days landed within 0.8 km of such an estimate, nine "
                                                "in ten within 1.9 km." + late)
         self.assertLess(self.far(self.look(9000, "radio")), 2)                   # from the messages alone
+
+    def test_no_circle_for_a_flight_unlike_the_real_ones(self):
+        """Its parachute does not hold it. The place is still an estimate, but nobody knows how good it is."""
+        self.flight = simulate_flight.Flight()
+        self.parachute(land=14)
+        x = self.look(6300)
+        self.assertEqual((x["phase"], x["landing"]["km"]), ("falling", None))
+        self.assertTrue(x["landing"]["text"].endswith("so nobody knows how far off it can be."), x["landing"]["text"])
+        self.assertNotIn("aim about", x["crew_map"])
 
     def test_the_circle_on_the_map_of_the_crew(self):
         x = self.look(9000)

@@ -128,13 +128,14 @@ def rests(f):
 
 
 def climbs(f, begin):
-    """Its mean speed in the last ten minutes, or None in the first few, and when it comes down, as it does after the burst. It can leave
-    the ground later than the record says, so this begins 100 m above the ground, if it has come so far. And one height decides nothing:
-    by satellite the newest one can come from the first seconds of the fall."""
+    """Its mean speed in the last ten minutes, or since the last position before a silence. None in the first few minutes, and when it comes
+    down, as it does after the burst. It can leave the ground later than the record says, so this begins 100 m above the ground, if it has
+    come so far. And one height decides nothing: by satellite the newest one can come from the first seconds of the fall."""
     (r, z), (t, x), low = f.h[-2:][0], f.h[-1], min(x for _, x in f.h)
     if x - z < -5 * (t - r):
         return None
-    late = [p for p in f.h if p[0] >= max(begin, t - 600)]
+    before = max((a for a, _ in f.h if t - 2400 < a <= t - 240), default=t)    # after 40 minutes it can have burst, and nobody knows
+    late = [p for p in f.h if p[0] >= max(begin, min(before, t - 600))]
     s, y = next((p for p in late if p[1] > low + 100), late[0] if late else (t, x))
     speed = max(((b - y) / (a - s) for a, b in ((r, z), (t, x)) if a - s >= 240), default=-math.inf)
     return speed if speed > -2 else None
