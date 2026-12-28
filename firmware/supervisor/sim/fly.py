@@ -61,7 +61,7 @@ class World(C.Structure):
     _fields_ = [*((n, C.c_uint64) for n in ("now", "wake", "dog", "boot", "busy_to", "byte_at")), ("bytes", C.c_char_p),
                 *((n, C.c_uint32) for n in ("coming", "clock")), *((n, C.c_int32) for n in ("leave", "wires", "card", "jams")),
                 *((n, C.c_uint32) for n in ("busy", "pause", "room", "files")), ("battery", C.c_int32), ("board", C.c_float),
-                *((n, C.c_uint32) for n in ("flip", "longest", "waiting", "lost")), ("data", C.c_uint8 * 256),
+                *((n, C.c_uint32) for n in ("flip", "reading", "longest", "waiting", "lost")), ("data", C.c_uint8 * 256),
                 ("tick", C.CFUNCTYPE(None)), ("transfer", C.CFUNCTYPE(C.c_int, C.c_int, C.c_int, C.c_int)),
                 ("pin", C.CFUNCTYPE(None, C.c_int, C.c_int)), ("said", C.CFUNCTYPE(None, C.c_int)),
                 ("find", C.CFUNCTYPE(C.c_int, C.c_char_p)), ("save", C.CFUNCTYPE(None, C.c_char_p, C.c_void_p, C.c_int, C.c_int))]
@@ -373,7 +373,7 @@ class Flight:
         if self.wired and self.gps.second(t) and self.pulse_wire:
             self.fpga.pulse()
         if self.fpga.loose:
-            self.line(self.random.randbytes(11000))                          # all the time but 4 %
+            self.line(self.random.randbytes(self.fpga.loose))                # this many in a second. The wire has room for 11,494
 
     def leave(self, why):
         self.why, self.world.leave = why, 1
@@ -600,7 +600,7 @@ FAULTS = {
     "fpga-wire-broken": ("F2", lambda f: f.at(0, f.fpga, broken=True)),
     "pulse-lost": ("F3", lambda f: f.during(f, 300, pulse_wire=False)),
     "fpga-wire-noisy": ("F4", lambda f: f.at(0, f.fpga, damage=0.001)),
-    "fpga-wire-loose": ("", lambda f: f.during(f.fpga, loose=True)),
+    "fpga-wire-loose": ("", lambda f: f.during(f.fpga, loose=11000)),        # noise all the time but 4 %
     "adapter-missing": ("", lambda f: f.at(0, f.adapter, there=False)),
     "adapter-restarts": ("", lambda f: f.at(MID, f.adapter.power_on)),
     "modem-dead": ("R3", lambda f: f.at(0, f.adapter.modem, dead=True)),
