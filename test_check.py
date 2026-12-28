@@ -11,6 +11,7 @@ import unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / "ground"))
+import seal
 from beacon import FIX, Beacon, encode
 
 for name in [n for n in os.environ if n.startswith("GIT_")]:  # a git hook sets them, and then the tests would change the real repo
@@ -30,7 +31,7 @@ class Check(unittest.TestCase):
         subprocess.run(["git", "init", "-q", str(self.root)], check=True)
         (self.root / "ground").mkdir()
         shutil.copy(HERE / "check.py", self.root)
-        for name in ("beacon.py", "packets.py"):
+        for name in ("beacon.py", "packets.py", "seal.py"):
             shutil.copy(HERE / "ground" / name, self.root / "ground")
 
     def write(self, files):
@@ -245,6 +246,7 @@ class Check(unittest.TestCase):
             ("a key", "tskey" + "-auth-" + word), ("a key", "xapp" + "-1-" + word), ("a key", "glpat" + "-" + word), ("a key", "npm" + "_" + word), ("a key", "pypi" + "-" + word),
             ("a key", "AS" + "IA" + "ABCD1234" * 2), ("a key", "rk_li" + "ve_" + word),
             ("a modem number", "30023" + "4" + "010123456"),
+            ("the key of a seal", seal.line(bytes(range(16)))[:-1]), ("the key of a seal", "KEY " + seal.line(bytes(range(16, 32))).upper()[:-1] + "."),
             ("a position", f"{north},-{west}"), ("a position", f'{{"lon": -{west}, "lat": {north}}}'), ("a position", f"{north} N, {west} W"),
             *(("a position", f"{a}, -{b}") for a, b in (("19.9999", "155.5555"), ("64.4444", "149.9999"), ("47.1111", "67.7777"), ("25.5555", "80.4444"))),  # the corners
             ("a position", f"N{north} W{west}"), ("a position", f"{north}, \u2212{west}"), ("a position", f"iridium_latitude={north}&iridium_longitude=-{west}"),
@@ -305,10 +307,12 @@ class Check(unittest.TestCase):
     def test_harmless_things_are_not_flagged(self):
         near_zero = encode(Beacon(FIX, 1, 1800000000, 1234567, -2345678, 0)).hex()
         no_fix = encode(Beacon(0, 1, 1800000000, int(44.44e7), int(-111.11e7), 0)).hex()
+        no_key = seal.line(bytes(range(16)))[:-2] + "0"  # the form of a seal's key with a wrong check digit
+        self.assertNotEqual(no_key + "\n", seal.line(bytes(range(16))))
         code, out = self.check({"test_it.py": GOOD, "notes.txt": "\n".join([
             "http://127.0.0.1:8877/data", "noreply@anthropic.com", "x@example.com", "0.123, -0.456", "version 2.2.1", "section 4.1.1.7", near_zero, no_fix, "https://a.org/home/page", "KEY=$KEY", "secret('MAIL_PASSWORD')",
             "1+x@users.noreply.github.com", "2026-12-27 12:34:56", "100 200 300 400", "0026.6640,N,00006.6660,W",
-            "20.125 C and 101.325 kPa", "gps.localtime()", "f6e1c1f2 " * 9, "12:34:56", "C:/temp/x", "b45d4794c5828ee305d8450d1c86fac694f93e0130c562c0ad964e74eacefd69"])})
+            "20.125 C and 101.325 kPa", "gps.localtime()", "f6e1c1f2 " * 9, "12:34:56", "C:/temp/x", "b45d4794c5828ee305d8450d1c86fac694f93e0130c562c0ad964e74eacefd69", no_key])})
         self.assertEqual(code, 0, out)
 
     def test_needs_a_clone(self):

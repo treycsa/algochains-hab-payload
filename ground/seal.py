@@ -1,0 +1,83 @@
+"""The seal on a beacon: the first five bytes of HMAC-SHA-256 over its bytes, with a key of 16 random bytes that is made for one
+flight. It says who made a beacon and hides nothing: everybody can still read one. firmware/supervisor/seal.c makes the same seal on
+the payload, and firmware/supervisor/test_seal.py compares the two. Standard library only.
+
+    python seal.py new FILE      make the key of a flight and write its file. A file that is there already is left alone
+    python seal.py check FILE    is this a whole key file? It prints the four check digits, never the key
+
+A key file is one line: 32 hex digits, a space, and 4 hex digits, which are the CRC of the 16 bytes as a beacon has it. The payload
+refuses a file that is damaged, and then sends its beacons without a seal. One copy goes to the payload, one stays beside the ground
+logs. A key lives for one flight. It is never put into this repository, shown on film or sent in a message: whoever has it can make
+beacons that pass as ours. check.py finds a key by this form.
+
+Not built yet: no program sends or checks a seal so far. And a seal does not stop jamming or false GPS signals, a copy of a real
+beacon carries a real seal, and the key is on the card of a payload that somebody finds."""
+import hashlib
+import hmac
+import os
+import re
+import secrets
+import sys
+
+from packets import crc16
+
+SIZE, KEY = 5, 16
+FORM = re.compile(r"(?<![0-9a-fA-F])([0-9a-fA-F]{32}) ([0-9a-fA-F]{4})(?![0-9a-fA-F])")       # a key, in a file of its own or in any text
+
+
+def make(key, data):
+    """The seal of these bytes."""
+    if len(key) != KEY:
+        raise ValueError(f"a key has {KEY} bytes, not {len(key)}")
+    return hmac.new(key, data, hashlib.sha256).digest()[:SIZE]
+
+
+def right(key, data, seal):
+    """Is this the seal of these bytes? How long the answer takes does not show how much of a wrong seal is right."""
+    return hmac.compare_digest(make(key, data), bytes(seal))
+
+
+def line(key):
+    """The text of a key file."""
+    if len(key) != KEY:
+        raise ValueError(f"a key has {KEY} bytes, not {len(key)}")
+    return f"{key.hex()} {crc16(key):04x}\n"
+
+
+def found(text):
+    """(place, key) of every whole key in a text: it has the form of a key file, and its CRC is right."""
+    return [(m.start(), bytes.fromhex(m[1])) for m in FORM.finditer(text) if crc16(bytes.fromhex(m[1])) == int(m[2], 16)]
+
+
+def read(text):
+    """The key in the text of a key file. ValueError if it is anything but one whole key and the end of its line, as seal_load() in
+    seal.c has it."""
+    m = FORM.fullmatch(text.rstrip("\r\n"))
+    if not m:
+        raise ValueError("not a key file: it is 32 hex digits, a space and 4 hex digits")
+    if crc16(bytes.fromhex(m[1])) != int(m[2], 16):
+        raise ValueError("a damaged key file: its check digits do not fit")
+    return bytes.fromhex(m[1])
+
+
+def main(args):
+    if len(args) != 2 or args[0] not in ("new", "check"):
+        sys.exit("python seal.py new FILE     or     python seal.py check FILE")
+    command, path = args
+    if command == "new":
+        try:
+            handle = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)      # for its owner alone, where the system knows that
+        except FileExistsError:
+            sys.exit(f"{path} is there already. A key is made once for a flight: move the old file away first.")
+        with os.fdopen(handle, "w", encoding="ascii", newline="\n") as f:
+            f.write(line(secrets.token_bytes(KEY)))
+    try:
+        with open(path, encoding="ascii", newline="") as f:
+            key = read(f.read())
+    except (OSError, ValueError) as error:
+        sys.exit(f"{path}: {error}")
+    print(f"{path}: a whole key, check digits {crc16(key):04x}. Keep it out of this repository, off film and out of every message.")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
