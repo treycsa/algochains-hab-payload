@@ -69,7 +69,8 @@ The candidate is Seeed's Wio-SX1262-1W module, listed at [$9.90](https://www.see
 
 - **Other transmitters.** The gondola also carries the Iridium modem and the SPOT tracker. The approval allows transmitters that operate at the same time only if they are evaluated with the FCC's multi-transmitter procedure. That has not been done.
 - **The finished payload.** The approval makes whoever builds the module in responsible for checking that the whole product meets FCC rules. It also requires 20 cm between the antenna and people, and separate approval for a different antenna setup. Our whip has to be checked against the approved antennas.
-- **Our setting.** We have not confirmed that SF12 at 500 kHz was among the tested settings.
+- **Our setting.** We have not confirmed that SF12 at 500 kHz was among the tested settings. It matters: measured with a peak detector, SF12 at 17 dBm could read above the limit of 8 dBm in any 3 kHz. Measured by averaging, it would be far inside. This is arithmetic for another module, not a measurement ([RADIO_CONNECTION.md](RADIO_CONNECTION.md), section 3).
+- **The connection.** The logger board has one free pin and no SPI header, so this module can't be wired to it directly ([RADIO_CONNECTION.md](RADIO_CONNECTION.md), section 5).
 
 The smaller [Wio-SX1262](https://fccid.io/Z4T-WIO-SX1262) was considered first and dropped. Its approval says it "must not be co-located or operating in conjunction with any other antenna or transmitter", which this gondola cannot meet.
 

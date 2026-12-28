@@ -36,7 +36,7 @@ The points as they were put:
 | B2 | 5 V converters (MPM3610 board) | [−40 to 125 °C](https://www.digikey.ca/en/products/detail/monolithic-power-systems-inc/MPM3610GQV-P/5299007) | chip | Inner box | −30 °C | covered, 10 °C to spare |
 | B3 | Heater switch (AO3406 board) | [not found](https://www.adafruit.com/product/5648) | none | Inner box | −30 °C | unknown |
 | F1 | FPGA on the iCEBreaker (iCE40UP5K-SG48I) | [−40 to 100 °C](https://pages.hmc.edu/brake/class/e155/fa23/assets/doc/FPGA-DS-02008-2-0-iCE40-UltraPlus-Family-Data-Sheet.pdf) | chip | Inner box | −30 °C | covered, 10 °C to spare |
-| F2 | 12 MHz oscillator on the iCEBreaker | [not found](https://docs.icebreaker-fpga.org/hardware/icebreaker) | none | Inner box | −30 °C | unknown |
+| F2 | 12 MHz clock on the iCEBreaker (SiT2001 in the maker's first drawing) | [−40 to 85 °C](https://www.sitime.com/datasheet/SiT2001) | similar part | Inner box | −30 °C | covered, 10 °C to spare |
 | L1 | Logger (chip of the OpenLog Artemis) | [−40 to 85 °C](https://contentportal.ambiq.com/documents/20123/388385/Apollo3-Blue-SoC-Product-Brief.pdf) | chip | Inner box | −30 °C | covered, 10 °C to spare |
 | L2 | Memory card in the logger | [−25 to 85 °C](https://katalog.atcomp.cz/katalog/205002200717/Datasheet.pdf) | similar part | Inner box | −30 °C | short by 5 °C |
 | G1 | GPS (MAX-M10S) | [−40 to 85 °C](https://content.u-blox.com/sites/default/files/MAX-M10S_DataSheet_UBX-20035208.pdf) | chip | Inner box | −30 °C | covered, 10 °C to spare |
@@ -58,7 +58,17 @@ The points as they were put:
 - **"Chip" is a weak basis.** The maker rates the main chip, not the board around it. SparkFun [says so itself](https://community.sparkfun.com/t/sparkfun-redboard-artemis-temperature-specification/39136) about boards with the logger's chip. Test T2 is the only proof for those.
 - **The deck is the worst case for SPOT Trace, AirTag and camera.** The figure is for the deck, not for the part itself. Foam pockets and the camera's own heat would help, and neither is in it.
 - **The second cut-down's cells** have no heater. The Bounder's rating ends exactly at the design case.
-- **The clock's oscillator** has no rating that could be found. It is the part the experiment measures, so read its maker's mark when the board arrives.
+- **The clock's part** is the one that the experiment measures. See the next section: its rating is likely, not certain.
+
+## The clock on the flight board
+
+Read 2026-12-28 in the maker's own drawing files, [last state of the old repository](https://github.com/icebreaker-fpga/icebreaker/tree/7ac3d6c14d49333f3d588c4c2785ff4d2ee8614a/hardware). They have moved to [Codeberg](https://codeberg.org/icebreaker-fpga/icebreaker).
+
+- **The part is U7**, five legs, 12 MHz, on 3.3 V. It clocks the FPGA (pin 35) and the USB chip.
+- **It is most likely a SiTime SiT2001, a silicon clock and not a quartz crystal.** All drawings from V1.0a to V1.1a use the symbol of that part. Only the first one, V0.1a, gives a full order number: SIT2001BI-S2-33E-12.000000G. By the [data sheet](https://www.sitime.com/datasheet/SiT2001) that means −40 to 85 °C and at most ±25 ppm, with the error at the start, the first year and the supply in it.
+- **What is not certain:** the later drawings say "Source: ANY", so another maker's part may be fitted. The cheaper grade of the SiT2001 stops at −20 °C, which the inner box can pass by 10 °C. No drawing of V1.1b, the version now sold, was found.
+- **The mark on the part will not settle it.** By the data sheet it holds a letter for the place of manufacture and a lot number, not the grade. T2 has to show that the clock runs at −30 °C.
+- **What it means for the experiment:** bare silicon changes by [about 31 ppm for each degree](https://www.cppsim.org/Publications/JNL/perrott_jssc13.pdf), so such clocks measure their own temperature and correct themselves. That is known from papers on this maker's other clocks. The data sheet of ours does not describe it. The flight then measures what the correction leaves over, not the smooth curve of a quartz crystal, and the chart must say so.
 
 ## Connectors
 
@@ -101,6 +111,6 @@ The modem's 0.47 A is its maker's maximum. The other figures are guesses from [D
 ## The flight board
 
 - **What was checked:** the four pages above and below only. Micro Center lists a V1.1a, but its page could not be read. A [marketplace seller](https://www.newegg.com/p/18M-075X-01JG1?item=9SIBZSWM283352) offers the older V1.0e for $150.84, against $84.95 on our list.
-- **The current version is V1.1b.** The maker lists a USB-C plug, more memory and a new button as changes, and says nothing of the pins. Our pin file is from the V1.0 examples, so check it against the V1.1 drawing.
+- **The current version is V1.1b.** The maker lists a USB-C plug, more memory and a new button as changes, and says nothing of the pins. Our pin file is from the V1.0 examples. Compared on 2026-12-28 with the maker's drawings V1.0b, V1.0e and V1.1a: all five pins we use (clock 35, USB data 9, packets 2, pulse 4, green light 37) are the same. No drawing of V1.1b was found, so check that one when it is published.
 - **A fallback with the same FPGA** is the [UPduino v3.1](https://tinyvision.ai/products/fpga-development-board-upduino-v3-1), $36 to $41, also with a 12 MHz oscillator. It was sold out too, with orders paused until after 30 December 2026. Its pin file and build are ready: [UPDUINO_PORT.md](UPDUINO_PORT.md).
 - **No board is bought or changed by this note.** The step that costs nothing is to look at the stock again each month.

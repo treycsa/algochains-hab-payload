@@ -15,6 +15,13 @@
 //             end() deletes the driver but keeps the pointer to it. begin() then does nothing, and the next transfer uses freed
 //             memory. In the compiled program that is a jump to a wrong address, and the error handler waits for ever. Others have
 //             met this crash on a real board: github.com/sparkfun/Arduino_Apollo3/issues/454
+//   Serial1   is the chip's second serial port. The board that the program is built for (Artemis ATP) takes pins 24 and 25 for
+//             it before setup() runs (variants/SFE_ARTEMIS_ATP/variant.cpp, and PinNames.h of that board in mbed). This
+//             board's RX pin is 13. It hears the FPGA only after pin_config() has given pin 13 to that port: begin() sets no
+//             pin. SparkFun's own program for this board does it by hand, in configureSerial1TxRx(). Of all pins of the two
+//             ports the imitation knows this one, and of its settings only which part of the chip it serves. pinMode(),
+//             digitalWrite() and analogRead() give a pin another function (CommonDigital.cpp and CommonAnalog.cpp of the same
+//             library), so after one of them on pin 13 it hears nothing.
 //   Serial    keeps 256 bytes and drops what comes when it is full. Where it reads, where it writes and how many bytes wait are
 //             three numbers of their own (RingBuffer.h), so a count damaged in its lowest eight bits stays out of step. write()
 //             returns when all is sent.
@@ -26,9 +33,10 @@
 // A restart of the chip ends the work of all pins. Until setup() sets them again, after 0.2 s in the boot loader, a resistor to
 // ground (R3 in SparkFun's drawing of the board, v10) switches the power of the Qwiic wires off.
 // Left out:
-//   time      of the processor (a pass of loop() counts as 1 ms more than its calls) and of a card that finds a sector, and the
-//             error of the watchdog's clock
-//   pins      the few us for which pinMode() pulls one low at each start, and the built-in motion sensor behind pin 44
+//   time      of the processor (a pass of loop() counts as 1 ms more than its calls, and each Serial1.read() as `reading` us) and
+//             of a card that finds a sector, and the error of the watchdog's clock
+//   pins      the few us for which pinMode() pulls one low at each start, the built-in motion sensor behind pin 44, and of pin
+//             13 its pull-up and the moment in setup() at which it is given to the port
 //   Wire      what a stuck write leaves in the driver's other buffer, and the 10 clock pulses with which it tries to free the data
 //             wire at each start. Only a held clock wire begins in the middle of a transfer, all other faults between two
 //   Serial1   noise from an FPGA without power, and the bytes that are lost when an interrupt is served more than 87 us late (the
@@ -58,6 +66,7 @@ struct World {
     int32_t battery;                    // of 16384
     float board;                        // C
     uint32_t flip;                      // bits that are to turn over, once, in the count of the bytes on the FPGA's wire
+    uint32_t reading;                   // us that Serial1.read() takes for a byte. Nobody has measured it: 0 unless a test sets it
     uint32_t longest, waiting, lost;    // the longest time that nobody fed the watchdog, the most serial bytes waiting, those dropped
     uint8_t data[256];                  // sent or received
     void (*tick)();
@@ -85,6 +94,7 @@ struct Ring {
 // Time, the watchdog and the serial ports
 
 static Ring serial;
+static bool pin13;                      // pin 13 serves the second serial port
 static bool warned, cleared;
 static uint32_t warning = 4000000, bite = 8000000;
 static uint64_t fed;                    // when the watchdog was last fed. 0: it does not run yet
@@ -96,7 +106,7 @@ static void pass(uint64_t us) {
     while (w->now < end) {
         w->now = least(least(end, w->wake), least(w->byte_at, w->dog));
         if (w->now == w->byte_at) {
-            if (Serial1.ready && !serial.put(*w->bytes)) w->lost++;
+            if (Serial1.ready && pin13 && !serial.put(*w->bytes)) w->lost++;
             if ((uint32_t)serial.count > w->waiting) w->waiting = serial.count;
             w->bytes++;
             w->byte_at = --w->coming ? w->now + 87 : NEVER;                      // 10 bits at 115200 baud
@@ -166,7 +176,10 @@ int HardwareSerial::available() {
     w->flip = 0;
     return serial.count;
 }
-int HardwareSerial::read() { return serial.get(-1); }
+int HardwareSerial::read() {
+    pass(w->reading);
+    return serial.get(-1);
+}
 size_t HardwareSerial::write(const uint8_t *data, size_t size) {
     memcpy(w->data, data, size);
     if (ready) w->said((int)size);
@@ -178,14 +191,21 @@ size_t HardwareSerial::write(const uint8_t *data, size_t size) {
 
 static bool card_on;
 static int resolution = 10;
-void pinMode(uint8_t, int) {}
-void pin_config(PinName, int) {}
+const am_hal_gpio_pincfg_t g_AM_HAL_GPIO_OUTPUT = {3, 0}, g_AM_BSP_GPIO_COM_UART_RX = {0, 0};      // RX of the first port, on its pin 49
+void pinMode(uint8_t pin, int) { if (pin == 13) pin13 = false; }
+void pin_config(PinName pin, am_hal_gpio_pincfg_t config) {
+    if (pin == 13) pin13 = config.uFuncSel == AM_HAL_PIN_13_UART1RX;
+}
 void digitalWrite(uint8_t pin, uint8_t level) {
+    if (pin == 13) pin13 = false;
     if (pin == 15) card_on = !level;
     w->pin(pin, level);
 }
 void analogReadResolution(int bits) { resolution = bits; }
-int analogRead(uint8_t pin) { return pin == 11 ? w->battery >> (14 - resolution) : 0; }
+int analogRead(uint8_t pin) {
+    if (pin == 13) pin13 = false;
+    return pin == 11 ? w->battery >> (14 - resolution) : 0;
+}
 float getTempDegC() { return w->board; }
 SPIClass SPI;
 

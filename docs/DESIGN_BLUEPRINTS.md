@@ -315,7 +315,7 @@ Currents **[estimated]** from component class/datasheet-typical behaviour unless
 | GPS MAX-M10S | 3.3 V | 10 mA | 25 mA (acquisition) | 0.03 W | < 25 mW tracking [from-parts-list published spec]; breakout overhead included in estimate |
 | BME280 | 3.3 V | 1 mA | 2 mA | < 0.01 W | Sampled 1 Hz |
 | ICM-20948 IMU | 3.3 V | 3 mA | 5 mA | 0.01 W | Sampled 10 Hz, logged decimated |
-| LoRa module (915 MHz) | 3.3 V | 2 mA avg | 120 mA [estimated peak] | 0.02 W avg | Current paper setting from [LINK_BUDGET.md](LINK_BUDGET.md): SF12, 500 kHz, 17 dBm. 400 km is not proven. TX burst 0.49 s per 10 s beacon [estimated LINK_BUDGET.md time on air] ≈ 4.9% duty. Peak current at 17 dBm has not been measured; 120 mA stays the earlier [estimated] figure. The volts and mA in this row were estimated for an RFM95W, which will not fly. The candidate is a Wio-SX1262-1W, not cleared and not chosen ([LINK_BUDGET.md](LINK_BUDGET.md)). It adds an amplifier and Seeed quotes its draw at 5 V, so redo this row when a module is chosen. Packet cadence target remains MISSION_PLAN §3.1 |
+| LoRa module (915 MHz) | 3.3 V | 6 mA avg (4.9% of the peak) | 120 mA [estimated peak] | 0.02 W avg | Current paper setting from [LINK_BUDGET.md](LINK_BUDGET.md): SF12, 500 kHz, 17 dBm. 400 km is not proven. TX burst 0.49 s per 10 s beacon [estimated LINK_BUDGET.md time on air] ≈ 4.9% duty. Peak current at 17 dBm has not been measured; 120 mA stays the earlier [estimated] figure. The volts and mA in this row were estimated for an RFM95W, which will not fly. The candidate is a Wio-SX1262-1W, not cleared and not chosen ([LINK_BUDGET.md](LINK_BUDGET.md)). It adds an amplifier and Seeed quotes its draw at 5 V, so redo this row when a module is chosen. Packet cadence target remains MISSION_PLAN §3.1 |
 | RockBLOCK 9603 (Iridium SBD) | 5.0 V | 30 mA avg | ~450 mA (TX burst) | 0.15 W avg | One SBD message / 5 min cruise, / 2 min above 25 km [target — sized to the §3.2 criterion of ≥ 10 messages] |
 | Experiment bays A+B (customer, worst case both at cap) | 5.0 V | — | 500 mA each (contract cap) | ≤ 2.5 W each at cap | **Not budgeted as continuous load** — see §3.3 rule |
 | **Core total (no customer load)** | — | — | **≈ 0.75 A bus peak** (Iridium TX + LoRa TX coincident) | **≈ 0.51 W avg** | |
@@ -343,7 +343,7 @@ Currents **[estimated]** from component class/datasheet-typical behaviour unless
 | W2 | Distro → iCEBreaker | JST-GH 4-pin (3V3, GND, PPS-in, UART-TX) | PPS run kept < 100 mm, twisted with GND — the timestamp experiment's critical net |
 | W3 | GPS → iCEBreaker + OpenLog | Qwiic (I2C) + separate PPS wire to FPGA | PPS does **not** ride I2C; it is its own wire to a dedicated FPGA pin |
 | W4 | iCEBreaker → OpenLog | UART, JST-GH 3-pin, from PMOD1A pin 2 | Packet stream mirrored to SD — onboard log = audit trail (MISSION_PLAN §4.1) |
-| W5 | OpenLog → LoRa module | SPI, short ribbon ≤ 80 mm | Supervisor formats/beacons; FPGA can also key the radio direct (W5b jumper option) |
+| W5 | OpenLog → LoRa module | **Open.** Not SPI: the logger board has no SPI header, and only its pin 12 is free, which can only send | The supervisor makes the beacons. Three ways to connect a radio are compared in [RADIO_CONNECTION.md](RADIO_CONNECTION.md), and none is chosen |
 | W6 | Distro 5 V → RockBLOCK | 22 AWG, Micro-Fit 3.0 (candidate, OPEN) + local 470 µF low-ESR cap at the modem | The cap eats the TX burst so the buck never sees it raw |
 | W7 | Distro 5 V → Bay A / Bay B | 2× 22 AWG, Micro-Fit 3.0 (candidate, OPEN) + UART/I2C stub per bay, each via 600 mA polyfuse | Customer interface — keyed, labelled, photographed at integration |
 | W8 | BME280 + ICM-20948 → OpenLog | Qwiic daisy-chain | One bus, two addresses, no harness bulk |
@@ -360,7 +360,7 @@ Currents **[estimated]** from component class/datasheet-typical behaviour unless
 
 Three layers, because a hung payload at 25 km cannot be power-cycled by hand:
 
-1. **Supervisor watchdog (OpenLog Artemis):** expects a heartbeat UART frame from the FPGA every 10 s [target]; three missed heartbeats → supervisor power-cycles the FPGA rail via a load switch and logs the event. A payload that resets itself and keeps beaconing beats a payload that hangs perfectly.
+1. **Supervisor watchdog (OpenLog Artemis):** expects a heartbeat UART frame from the FPGA every 10 s [target]; three missed heartbeats → supervisor switches the FPGA's own 5 V converter off for half a second through its enable pin, and logs the event. There is no separate load switch ([PARTS_LIST.md](PARTS_LIST.md), power path). That pin may carry battery voltage, so it is measured before it is connected. A payload that resets itself and keeps beaconing beats a payload that hangs perfectly.
 2. **Independent beacon fallback:** if the supervisor itself hangs, the RockBLOCK's own scheduled check-in behaviour (configured pre-flight) still originates from the modem's rail, and SPOT Trace — fully independent (§3.1) — never stops. Recovery never depends on the experiment computer being alive.
 3. **Brown-out discipline:** each rail has its own supervisor/reset monitor; a sagging 5 V rail during Iridium TX resets the *modem only*, never the FPGA/logger — the log must survive to record the fault (MISSION_PLAN R4 mitigation).
 

@@ -57,8 +57,8 @@ The table comes from `analysis/requirements.csv`, which also names the software 
 
 | # | Plan section | Requirement | Shown by | Evidence today | Gap | Proposed fix |
 |---|---|---|---|---|---|---|
-| RQ11 | 3.3 | Each clock reading has a temperature with it | T2, Flight | compiled | The temperature is that of the logger's own chip, not of the FPGA's crystal, and it is only a rough reading. T2 does not compare the two | In T2 tape a thermometer to the FPGA's crystal and record the difference |
-| RQ21 | 4.1 | The card holds everything sent and every clock packet | T1, T2 | compiled | T1 passes on what the ground receives. Nobody has to open the card | Add to T1: every beacon received is on the card with the same bytes |
+| RQ11 | 3.3 | Each clock reading has a temperature with it | T2, Flight | compiled | The temperature is that of the logger's own chip, not of the FPGA's clock part, and it is only a rough reading. T2 now compares the two, with a proposed limit | Rule on the limit of 2 C from the line. The mark on the clock part does not show its grade, so T2 has to show that it runs at -30 C |
+| RQ21 | 4.1 | The card holds everything sent and every clock packet | T1, T2 | compiled | T1 and T2 now count the packets on the card, with proposed limits. Packets lost just before a new start of the FPGA do not show | Rule on the proposed rows of T1 and T2 |
 | RQ25 | 4.2 | The live screen shows the link against its limits | T10 | software | It has only seen made-up flights. The plan does not ask anyone to check its figures in T10. The bench sheet proposes it | Accept the proposed limit: the figures on the screen agree with a count by hand |
 | RQ35 | 8 | Works in thin air | T3 | paper | T3 only asks that it works afterwards. Without a chamber it becomes a review on paper. Thin air carries less heat away. On paper our own parts stay cool, but the converter of the bays overheats at full load without a small metal plate (THIN_AIR.md) | Keep it running during T3 and read its beacons through the glass or from the card. Load both bays to their cap and record the converter's temperature |
 | RQ36 | 8 | Survives the landing | T4 | none | The dummy falls 3 m, which is 7.7 m/s and enough. The real electronics fall from a "reduced height" that has no number | Drop the real set from at least 1.3 m. That is 5 m/s |
@@ -79,7 +79,7 @@ The table comes from `analysis/requirements.csv`, which also names the software 
 | RQ10 | 3.3 | Clock compared with GPS time for at least 90% of the flight | T8, Flight | software | - | - |
 | RQ12 | 3.4 | Reach 30 km | Flight | paper | The model gives 76% with full bays, 84% with 450 g and 90% with empty ones, before the heavier cut-downs and the reflector. A full success is not certain even if everything works | Flight 1 carries at most 450 g in the bays |
 | RQ13 | 3.4 | Payload recovered with its log intact | T4, T5, T10, Flight | compiled | - | - |
-| RQ14 | 2.1 | Flight board and ground twin run the same logic and packet format | Check | software | The ground twin's design has never been built into a file for its board | Build it before T1 |
+| RQ14 | 2.1 | Flight board and ground twin run the same logic and packet format | Check | software | Built with free tools and proved the same as the source, on paper. No file has been loaded on its board, and the maker's tool has not confirmed the timing | Run build.tcl in Vivado, then load that file for T1 |
 | RQ15 | 2 | The Nexys board never flies | Check | paper | - | - |
 | RQ16 | 2 | Nothing is bought before the full amount is raised | Check | paper | - | - |
 | RQ17 | 4.1 | GPS keeps reporting above 18 km | T8 | software | T8 accepts the maker's documents, so the first real proof is the flight | - |

@@ -105,10 +105,11 @@ The scale must read past 50 lb. If the weak link does not part by then, it fails
 
 ## B. Faults to look for on the real logger board (proposed)
 
-The first five are mistakes that the simulated board found in the flight program. They were repaired on 2026-12-27. **None of it has been seen on a real board.** Run every line with the repaired program. For lines 1 to 5, the program before the repair (commit bbc9943) shows whether the mistake was real.
+Lines 1 to 5 are mistakes that the simulated board found in the flight program. Line 0 was found by reading, and repaired on 2026-12-28. The five were repaired on 2026-12-27. **None of it has been seen on a real board.** Run every line with the repaired program. For lines 1 to 5, the program before the repair (commit bbc9943) shows whether the mistake was real.
 
 | # | Do this | Pass |
 |---:|---|---|
+| 0 | **First of all:** wire only the logger and the FPGA. Run the program of commit 332483c for 6 minutes, then the repaired one | Before: no FPGA packet on the card, ten resets. After: packets on the card and the FPGA part in each beacon. Only this shows that the pin and its setting are right |
 | 1 | Let the logger switch the sensor wires off and on: unplug all sensors for 70 s, then plug them in | It keeps running, and all readings are back within 2 minutes |
 | 2 | Take the power from the pressure sensor alone for 5 s and give it back | No old or wrong pressure is marked as fresh |
 | 3 | Hold the sensor data wire to ground through 100 ohm for 2 minutes | The logger notices after 60 s and switches the wires off and on |
@@ -123,6 +124,7 @@ The first five are mistakes that the simulated board found in the flight program
 | 12 | Time the GPS from power-on to its first report and to its first position, cold and warm, under open sky | First report in less than 60 s. If it takes longer, the logger cuts its power too early and the program has to wait longer. The time to a position is written down |
 | 13 | Record for an hour on the memory card that will fly, and note the longest gap in the motion records | Written down. A card that pauses for long costs motion records |
 | 14 | Take the FPGA's data wire off. Feed that input random bytes without a pause for 5 minutes, at the speed of the wire, from a 3.3 V serial adapter | A beacon still comes every 10 seconds, no restart. The logger may switch the FPGA off and on meanwhile. With the FPGA back on its wire, its packets are on the card again |
+| 15 | Let the logger switch the FPGA off and on ten times, with its data wire and the GPS pulse wire connected. An FPGA file that stops sending one minute after its start makes the logger do that. Measure the FPGA board's 3.3 V and 1.2 V during the half second. Repeat without the data wire, without the pulse wire, and once cold | Both below 0.3 V before the power returns (proposed), and the packet count begins at 0 every time. Those two wires may feed the FPGA while it is off, by up to 0.25 mA through the data wire on paper, and it may then not load its file again. If it fails, the program drops the data wire's pull-up during the cut |
 
 ## T8. GPS and clock
 
@@ -156,7 +158,7 @@ The first five are mistakes that the simulated board found in the flight program
 ## T1. 24 hours on the bench
 
 - **Need:** full payload, ground station, and a bench supply so that the flight cells stay fresh.
-- **Do:** start the receiver first, then the payload. Leave them for 24 hours. Then run `bench.py`.
+- **Do:** start the receiver first, then the payload. Leave them for 24 hours. Then run `bench.py`, and `python analysis/bench_clock.py FOLDER` on the folder with the card's files.
 - **Watch the bill:** with the satellite program and airtime on, 24 hours sends about 130 paid messages. Leave the modem out and test it in T7.
 
 | Limit | Pass |
@@ -164,7 +166,8 @@ The first five are mistakes that the simulated board found in the flight program
 | Beacons heard | At least 99%. That is at most 86 lost of 8,640 |
 | Damaged beacons accepted | None |
 | Restarts | None: `bench.py` shows 1 start |
-| Heard, but not on the card (proposed) | None |
+| Heard, but not on the card (proposed) | None. `bench.py` compares every field, not only the number |
+| Clock packets on the card (proposed) | `bench_clock.py` says PASS: no number missing, one start of the FPGA, and the newest packet that each beacon names is on the card. "NO FPGA DATA" is a fault of its own: check the wire and the version of the logger's program |
 
 ## V. Shaking by hand (proposed)
 
@@ -190,6 +193,7 @@ This finds loose plugs and cells. It proves no level of vibration: NASA's [stand
 | Limit | Pass |
 |---|---|
 | Time at the coldest point | At least 2 hours, beacons and clock records without a break |
+| Clock packets on the card (proposed) | `bench_clock.py` says PASS, as in T1 |
 | Restarts | None |
 | Coldest cell | Never below −30 °C. If the design cannot hold that, the design changes, not the number |
 | Hottest cell | Never above 60 °C, the maker's limit, also in the ground hold |
@@ -197,6 +201,7 @@ This finds loose plugs and cells. It proves no level of vibration: NASA's [stand
 | Energy until empty, heater string of 4 cells at −30 °C | At least 11.3 Wh, measured. Below 7.5 Wh it cannot fly |
 | Hottest air in the closed inner box, ground hold | Written down. Proposed limit: 55 °C (`THIN_AIR.md`) |
 | Lowest pack voltage while a radio sends (proposed) | At least 5.9 V, on the meter. The logger misses short dips |
+| Logger's temperature against the crystal's (proposed) | No reading more than 2 °C from the line, from at least 10 readings over at least 30 °C. See below |
 | Camera | Runs at 1080p from a full battery until it stops by itself. Write down for how long. At least 60 minutes without a gap (proposed). The filming plan is written from this figure (`PART_LIMITS.md`, point 5) |
 | Backup tracker | Reports its place outdoors afterwards, once upright and once on its side |
 
@@ -206,7 +211,13 @@ This finds loose plugs and cells. It proves no level of vibration: NASA's [stand
 
 **Damp air, a short run of its own (proposed), after the energy has been measured:** cool the running box, then carry it into warm, damp air for 30 minutes, for example a bathroom after a hot shower. The dry ice stays outside. Pass: no restart, no break in the beacons. Then open it and photograph any water on the boards.
 
-Also write down the difference between the logger's own temperature and the crystal's. The clock result needs it.
+**The logger's temperature against the crystal's.** The clock result is drawn over a temperature, and in flight only the logger's own chip gives one. So tape a thermometer to the part that makes the FPGA's clock. On the iCEBreaker that is U7, the five-legged part marked 12 MHz in the drawing. These sheets call it the crystal. Read it every 5 minutes while it gets colder and also, if the payload still runs, while it warms up again. Write each reading down as minutes since the payload was switched on, and degrees, in a file with the first line `minutes,celsius`. Then run `python analysis/bench_clock.py FOLDER --crystal READINGS.csv`.
+
+- It lays a straight line through crystal against logger. A steady difference is no fault, because the line takes it out. A crystal that lags behind the logger, or jumps, is one.
+- **Why 2 °C (proposed, [estimated]).** U7 is most likely a silicon clock of ±25 ppm from −40 to 85 °C ([PART_LIMITS.md](PART_LIMITS.md)). If its error ran evenly from one end to the other, 2 °C would be 0.8 ppm. It can be steeper in places, and its maker does not say how much. For the quartz crystal of the UPduino, our fallback, 2 °C are up to 3.4 ppm at −40 °C.
+- **So let T2 measure it.** With the GPS pulse in the same run, the program prints how fast the clock changed for each degree and what 2 °C are worth. If that is more than 3.4 ppm, the 2 °C are too loose.
+- If it fails, the drift chart may not be drawn over the logger's temperature. The FPGA's crystal then needs a sensor of its own, or the chart says how far off its temperatures can be.
+- The FPGA must not start again during the run. The program uses only the readings from before that.
 
 ## T3. Thin air
 

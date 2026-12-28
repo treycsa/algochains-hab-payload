@@ -57,20 +57,23 @@ class World(C.Structure):
     _fields_ = [*((n, C.c_uint64) for n in ("now", "wake", "dog", "boot", "busy_to", "byte_at")), ("bytes", C.c_char_p),
                 *((n, C.c_uint32) for n in ("coming", "clock")), *((n, C.c_int32) for n in ("leave", "wires", "card", "jams")),
                 *((n, C.c_uint32) for n in ("busy", "pause", "room", "files")), ("battery", C.c_int32), ("board", C.c_float),
-                *((n, C.c_uint32) for n in ("flip", "longest", "waiting", "lost")), ("data", C.c_uint8 * 256),
+                *((n, C.c_uint32) for n in ("flip", "reading", "longest", "waiting", "lost")), ("data", C.c_uint8 * 256),
                 ("tick", C.CFUNCTYPE(None)), ("transfer", C.CFUNCTYPE(C.c_int, C.c_int, C.c_int, C.c_int)),
                 ("pin", C.CFUNCTYPE(None, C.c_int, C.c_int)), ("said", C.CFUNCTYPE(None, C.c_int)),
                 ("find", C.CFUNCTYPE(C.c_int, C.c_char_p)), ("save", C.CFUNCTYPE(None, C.c_char_p, C.c_void_p, C.c_int, C.c_int))]
 
 
 @functools.lru_cache
-def program(satellite):
-    """Compile the flight program. As build.sh and the Arduino builder do, this changes two lines and adds one."""
-    to = pathlib.Path(folder.name, f"build{satellite:d}")
-    to.mkdir()
+def program(satellite, without="", instead=""):
+    """Compile the flight program. As build.sh and the Arduino builder do, this changes two lines and adds one. `without` is a piece
+    of the program that is left out, for a test of what that piece is for. `instead` is what stands in its place then."""
+    to = pathlib.Path(tempfile.mkdtemp(dir=folder.name))
     for name in ("Arduino", "SPI", "SdFat", "SparkFunBME280", "WDT", "Wire"):
         (to / f"{name}.h").write_text('#include "board.h"\n')
     text = (HERE.parent / "flight" / "flight.ino").read_text(encoding="utf-8")
+    if without:
+        assert text.count(without) == 1, without
+        text = text.replace(without, instead)
     for old, new in (("SATELLITE 0", f"SATELLITE {satellite:d}"), ('PROGRAM "00000000"', f'PROGRAM "{number(satellite)}"')):
         assert f"\n#define {old}\n" in text
         text = text.replace(f"\n#define {old}\n", f"\n#define {new}\n")
@@ -309,8 +312,8 @@ class Adapter:
 
 
 class Flight:
-    def __init__(self, satellite):
-        self.satellite, self.program = satellite, str(program(satellite))
+    def __init__(self, satellite, without="", instead=""):
+        self.satellite, self.program = satellite, str(program(satellite, without, instead))
         self.random, self.end, self.events, self.order = random.Random(1), END, [], itertools.count()
         self.world, self.error, self.why = World(byte_at=NEVER, busy=2000, room=10**6), None, None           # 2 ms a write: assumed
         for name in ("tick", "transfer", "pin", "said", "find", "save"):
@@ -369,7 +372,7 @@ class Flight:
         if self.wired and self.gps.second(t) and self.pulse_wire:
             self.fpga.pulse()
         if self.fpga.loose:
-            self.line(self.random.randbytes(11000))                          # all the time but 4 %
+            self.line(self.random.randbytes(self.fpga.loose))                # this many in a second. The wire has room for 11,494
 
     def leave(self, why):
         self.why, self.world.leave = why, 1
@@ -593,7 +596,7 @@ FAULTS = {
     "fpga-wire-broken": ("F2", lambda f: f.at(0, f.fpga, broken=True)),
     "pulse-lost": ("F3", lambda f: f.during(f, 300, pulse_wire=False)),
     "fpga-wire-noisy": ("F4", lambda f: f.at(0, f.fpga, damage=0.001)),
-    "fpga-wire-loose": ("", lambda f: f.during(f.fpga, loose=True)),
+    "fpga-wire-loose": ("", lambda f: f.during(f.fpga, loose=11000)),        # noise all the time but 4 %
     "adapter-missing": ("", lambda f: f.at(0, f.adapter, there=False)),
     "adapter-restarts": ("", lambda f: f.at(MID, f.adapter.power_on)),
     "modem-dead": ("R3", lambda f: f.at(0, f.adapter.modem, dead=True)),

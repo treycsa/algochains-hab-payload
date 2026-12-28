@@ -34,7 +34,7 @@ The FPGA's pin numbers and the header's positions are different numbers. Both co
 5. **Measure its current.** Its USB chip is on the same supply, and no figure for it was found.
 6. **Put it through T1 and T2** like the first board.
 
-**Differences:** no light blinks with the packets, because this board's lights hang on special pins. Its oscillator, by the v3.0 drawing an Epson SG-210STF, is [rated −40 to 85 °C and ±50 ppm](https://www.futureelectronics.com/p/electromechanical--timing-devices--oscillators/sg-210stf-12-0000ml3-epson-electronics-america-1115586). For the iCEBreaker's no rating was found. The clock result belongs to the board that flies, so do not mix results of the two.
+**Differences:** no light blinks with the packets, because this board's lights hang on special pins. Its oscillator, by the v3.0 drawing an Epson SG-210STF, is [rated −40 to 85 °C and ±50 ppm](https://www.futureelectronics.com/p/electromechanical--timing-devices--oscillators/sg-210stf-12-0000ml3-epson-electronics-america-1115586). The iCEBreaker's is most likely a silicon clock of another kind ([PART_LIMITS.md](PART_LIMITS.md)). The clock result belongs to the board that flies, so do not mix results of the two.
 
 ## Found on the way: the iCEBreaker's data pin
 

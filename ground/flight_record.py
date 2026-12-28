@@ -27,6 +27,7 @@ anybody can rebuild it, and it shows neither a change in the newest line nor
 lines that are cut off at the end. Only a seal that left this computer before
 the release proves that nothing was changed later."""
 DIGITS = 32         # of the 64. With 16, a crew could prepare two records with the same seal in a quarter of an hour
+SIMPLE = str, int, float, bool, type(None)
 
 
 def seal(line):
@@ -37,14 +38,23 @@ def show(seal):
     return " ".join(seal[i : i + 4] for i in range(0, DIGITS, 4))
 
 
+def flat(entry):
+    """Is every value in it a word, a number, or a list of those? Nothing else is written here. A value with 100,000 lists inside each
+    other is read by the json of Python 3.15, and then stops the program that prints, compares or copies it."""
+    return isinstance(entry, dict) and all(isinstance(v, SIMPLE) or isinstance(v, list) and all(isinstance(x, SIMPLE) for x in v)
+                                           for v in entry.values())
+
+
 def read(data):
     """(entry, seal, what is wrong) for each line. The entry is None if it cannot be read, and "" means that nothing is wrong."""
     out, prev = [], FIRST
     for line in data.removesuffix(b"\n").split(b"\n"):
         try:
             entry = json.loads(line)
+            if not flat(entry):
+                raise ValueError(line[:40])
             wrong = "" if entry["prev"] == prev else "does not follow from the line before it: one was changed, removed or moved"
-        except (ValueError, LookupError, TypeError):
+        except (ValueError, LookupError, TypeError, RecursionError):        # the last one: thousands of brackets inside each other
             entry, wrong = None, "cannot be read"
         prev = seal(line)
         out.append((entry, prev, wrong))
@@ -105,6 +115,12 @@ WORDS = {
 }
 
 
+def plain(text):
+    """The text for a terminal. What is typed into a record may hold characters that clear the screen, move the cursor or turn the
+    direction of writing, so every character that is not printed as a sign of its own is written as its number."""
+    return "".join(c if c.isprintable() else repr(c)[1:-1] for c in text)
+
+
 def check(path, given=""):
     """Print a record in plain words. Returns 0 if its chain holds and the given seal belongs to one of its lines, else 1."""
     lines = read(pathlib.Path(path).read_bytes())
@@ -117,7 +133,7 @@ def check(path, given=""):
             broken = n
             print(f"---- BROKEN: line {n} {wrong}")
         try:
-            print(f"{n:4} {utc(entry['time'])} {WORDS[entry['kind']](entry)}".rstrip())
+            print(plain(f"{n:4} {utc(entry['time'])} {WORDS[entry['kind']](entry)}".rstrip()))
         except Exception:                       # a changed byte can do anything to a line
             print(f"{n:4} cannot be read")
         if whole and mark.startswith(digits):
