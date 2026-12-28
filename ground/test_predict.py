@@ -532,6 +532,14 @@ class Troubles(Case):
         fixes, real = fly(ground=2800)
         self.refuses("It has landed", fixes + [(real[0] + 10 * i, *real[1:]) for i in range(1, 20)])
 
+    def test_what_drifts_at_one_height_has_not_landed(self):
+        """It sank from 3,000 to 1,500 m, and the balloon still carries it there."""
+        rise = [(T0 + 10 * i, 0, 1e-4 * max(i, 0), 300 + 50 * max(i, 0)) for i in range(-30, 55)]
+        sink = [(T0 + 540 + 10 * i, 0, 0.0054 + 1e-4 * i, max(3000 - 25 * i, 1500)) for i in range(1, 160)]            # with 1.1 m/s
+        for east, text in (5e-4, "At 1.5 km it comes down so slowly that the balloon must still carry it"), (0, "It has landed"):
+            drift = [(t, a, 0.0114 + east * (i - 60) if i > 60 else o, z) for i, (t, a, o, z) in enumerate(sink, 1)]
+            self.refuses(text, rise + drift)
+
     def test_slowly_down_near_the_ground_is_no_landing(self):
         fixes, _ = fly()
         t, lat, lon, z = until(fixes, 2500)[-1]

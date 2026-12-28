@@ -27,6 +27,7 @@ GAP, START = 4000, 1000                # metres of the climb that may go unheard
 RECENT = 300                           # seconds back over which the climb and the fall are measured
 CLIMB = 20000                          # metres: a rising balloon below this has not met the winds that matter yet
 SLOW, HARD = 3, 9                      # m/s: what a good parachute can land at. Hardly a minute of the real falls above 1 km was outside
+HELD = 2                               # m/s: what comes down more slowly than that still hangs on the balloon, or lies on the ground
 RISE, OLD = 3.5, 3                     # m/s and hours: one real flight rose more slowly before its last kilometre, and none took longer
 AHEAD = 300                            # seconds by which a position can be later than the clock of this computer
 HIGH = 31000                           # metres: few real flights went higher, and until their fall was measured they were farther off
@@ -116,6 +117,25 @@ def newest(track):
     return track
 
 
+def falls(track, ground):
+    """How fast it falls after track[0], the last fix near the top, by the heights alone and in m/s at 1,500 m: at first sight, and
+    measured without the first minute after the burst. None for what is not known yet."""
+    top, *down = track
+    first = None
+    if len(down) > 1:
+        first = fall(before(down, len(down) - 1, 20) or down[0], down[-1])
+    elif down and down[-1][0] - top[0] >= 60 and fall(top, down[-1]) > HARD:
+        first = fall(top, down[-1])                                    # at least that fast, because it burst later
+    return first, measured([f for f in track if f[0] >= top[0] + 60], ground)
+
+
+def too_fast(first, real):
+    """The sentence for the crew if the parachute does not hold it, or an empty one."""
+    if real is None and first is not None and first > HARD:
+        return "IT FALLS TOO FAST so far. If that goes on for another minute, the parachute does not hold it."
+    return "IT FALLS TOO FAST. The parachute does not hold it. Keep people away." if real is not None and real > HARD else ""
+
+
 def before(track, i, seconds):
     """The newest fix that is at least so much older than track[i], or None."""
     return next((track[j] for j in range(i - 1, -1, -1) if track[i][0] - track[j][0] >= seconds), None)
@@ -172,20 +192,18 @@ def landing(fixes, ground=None, burst=None, land=None):
         site = None                                                    # it only hung in the air there
     up = track[start or 0 : top + 1]
     falling, old = now[3] < high - 500, before(track, len(track) - 1, 60)
-    if falling and old and now[3] < ground + 3000 and abs(old[3] - now[3]) < 0.5 * (now[0] - old[0]):
+    dt = now[0] - old[0] if old else 0
+    drifts = dt < 900 and old and math.hypot(*step(old, now)) > 100 + dt                             # something still carries it
+    if falling and old and now[3] < ground + 3000 and abs(old[3] - now[3]) < 0.5 * dt and not drifts:
         raise NoEstimate(f"It has landed. Its newest position is {now[1]:.5f}, {now[2]:.5f}.")
     if now[3] <= ground:
         raise NoEstimate(f"It is at {now[3]:.0f} m, and the ground is at {ground:.0f} m.",
                          "If the landing area is lower, give its height with --ground.")
 
     speed, how, climb = land, "planned", None
-    down, first = track[top + 1 :], None                               # first: how it falls at first sight
-    if falling and len(down) > 1:
-        first = fall(before(down, len(down) - 1, 20) or down[0], now)
-    elif falling and now[0] - track[top][0] >= 60 and fall(track[top], now) > HARD:
-        first = fall(track[top], now)                                  # at least that fast, because it burst later
-    if falling and (real := measured([f for f in track[top:] if f[0] >= track[top][0] + 60], ground)) is not None:
-        speed, how = real, "measured"                                  # not in the first minute after the burst
+    first, real = falls(track[top:], ground) if falling else (None, None)
+    if real is not None:
+        speed, how = real, "measured"
     if not falling and now[3] < CLIMB:
         raise NoEstimate(f"It is still rising at {now[3] / 1000:.1f} km, and the wind above it is not measured yet.",
                          f"Ask again above {CLIMB / 1000:g} km.")
@@ -194,7 +212,7 @@ def landing(fixes, ground=None, burst=None, land=None):
                            "Ask again in a minute, or give the planned landing speed with --land.") if falling else
                          ("It is still rising, and its plan is not known.",
                           "Give the planned burst height with --burst and the planned landing speed with --land."))
-    if speed < 2:
+    if speed < HELD:
         raise NoEstimate(f"At {now[3] / 1000:.1f} km it comes down so slowly that the balloon must still carry it, or it has landed.")
     wind, unheard = winds(up, ground, now[3])
     if sum(b - a for a, b in unheard) > (now[3] - ground) / 2:
@@ -295,8 +313,8 @@ def timely(fixes, clock):
 def doubts(x):
     """What is odd about this flight, or not known yet, as sentences."""
     speed, plan, falling, real, out = x["land_m_s"], x["plan_m_s"], x["falling"], x["how"] == "measured", []
-    if real and speed > HARD:
-        out.append("IT FALLS TOO FAST. The parachute does not hold it. Keep people away.")
+    if fast := too_fast(x["fall_m_s"], speed if real else None):
+        out.append(fast)
     elif real and plan and speed > 1.3 * plan:
         out.append("It falls much faster than planned.")
     elif real and (speed < SLOW or plan and speed < plan / 1.3):
@@ -306,7 +324,6 @@ def doubts(x):
         seen = x["fall_m_s"]
         out.append("Only this one position shows a fall. If its height is wrong, so is all of this." if seen is None else
                    "It comes down slowly. The balloon can still hold it, and then it lands somewhere else." if seen < SLOW else
-                   "IT FALLS TOO FAST so far. If that goes on for another minute, the parachute does not hold it." if seen > HARD else
                    "How fast it really falls is not measured yet. In two minutes it is.")
     if not falling and x["climb_m_s"] < RISE:
         out.append("It rises slowly. It can stay up for much longer than this assumes.")

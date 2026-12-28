@@ -88,6 +88,7 @@ class Flight:
         self.unsaved = set()                                              # beacons that the card misses
         self.stations = [Station()]
         self.sent = {t: 40 for t in range(30, LAST, 300)}                 # satellite: {second: delivery time}
+        self.route = "mail"                                               # or "web". Those are dated by the clock of our own computer
         self.last = LAST
         self.entries = [(-7200, "plan", {"climb_m_s": 5, "burst_m": 30250, "land_m_s": 10, "ground_m": 300}),
                         (-7100, "window", {"start_s": WINDOW[0], "end_s": WINDOW[1], "from_m": 15150, "to_m": 5550}),
@@ -117,9 +118,9 @@ class Flight:
                 text += f"{T0 + t + s.clock:.3f},{result}," + (f"{len(x)},{db - 114.0},{db},300,{x.hex()}\n" if x else ",,,,\n")
             logs.append(folder / f"radio{n}.csv")
             logs[-1].write_text(text)
-        text = "received,route,momsn,transmitted,result,data\n"
+        text, clock = "received,route,momsn,transmitted,result,data\n", self.stations[0].clock * (self.route == "web")
         for n, (t, late) in enumerate((t, late) for t, late in self.sent.items() if t + late <= until):
-            text += f"{T0 + t + late:.3f},mail,{n},{T0 + t + late // 2},good,{data(self.beacon(t)).hex()}\n"
+            text += f"{T0 + t + late + clock:.3f},{self.route},{n},{T0 + t + late // 2},good,{data(self.beacon(t)).hex()}\n"
         (folder / "inbox.csv").write_text(text)
         lines, seal = [], "0" * 64
         for t, kind, fields in (e for e in self.entries if e[0] <= until):

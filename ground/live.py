@@ -2,6 +2,7 @@
 
 A log can hold anything after a crash or a full disk, so what cannot be read is left out here and never stops the page.
 """
+import copy
 import datetime
 import math
 import time
@@ -14,111 +15,239 @@ import score
 from places import seen
 from stats import beacon_figures
 
-FINAL = "Accepted packets that are wrong", "Longest silence above 25 km"             # once missed, no later beacon can mend them
 NUMBERS = {"release": ["time"], "t0": ["at"], "hold": [], "window": ["start_s", "end_s"], "check pin": ["time"], "check timer": ["value"],
            "plan": ["climb_m_s", "burst_m", "land_m_s", "ground_m"]}                 # that an entry of the flight record needs here
 SENSE = {"climb_m_s": (1, 20), "burst_m": (2000, 47000), "land_m_s": (1, 20), "ground_m": (-500, 6000),      # a damaged one can be 1e300
          "value": (1, 1000), "time": (1e9, 5e9), "at": (1e9, 5e9)}
 SLOW = 2 * 0.61                       # m/s: twice the scatter of 23 past flights around their planned climb (FLIGHT_BUDGET section 3)
 EMPTY = 6.0                           # V: below that the 5 V supply stops (POWER_HEATING_BUDGET section 7, eight cells in series)
+LAST = 120                            # s: so long before the landing the receiver should be on again. Ours
+FRESH = 180                           # s after the burst: before that its speed is not known well enough to stop the receiver. Ours
+SURE = 600, 1200                      # s after the estimate: by then every real flight lay on the ground, if its fall was measured or not
 RINGS = 1, 2, 5, 10, 20, 50, 100, 200, 500                                           # km
 POINTS = "N NE E SE S SW W NW".split()
 PUBLIC = """phase clock quiet plan marks map events height radio_s satellite_s outside_c height_m height_s rate_m_s away_km lands_s
-made_up""".split()
+made_up old_s""".split()
 
 
-def look(now, radio=None, inbox=None, record=None, station=None):
-    """All that the pages show. The first three are paths of logs, `now` is the clock of this computer."""
-    f = score.Flight(radio=[radio] if radio else [], stations=[station] if station else [], inbox=inbox, record=record, now=now)
-    zero = f.released()[2]
-    zero = f.launch if zero is None else zero
-    phase = "landed" if f.h and f.landing != f.now else "falling" if f.top is not None and f.burst != f.now else \
-        "ground" if zero is None and f.top is None else "rising"
+def look(now, radio=None, inbox=None, record=None, station=None, behind=0, jumps=()):
+    """All that the pages show. The first three are paths of logs. `now` is the clock of this computer. At the look before this one it was
+    found to be `behind` by so many seconds. `jumps`: see score.Flight."""
+    def flight(fast):
+        return score.Flight(radio=[radio] if radio else [], stations=[station] if station else [], inbox=inbox, record=record, now=now,
+                            fast=fast, jumps=jumps)
+    f = flight(0)
+    fast = ahead(f, behind)
+    if fast:
+        f = flight(fast)
+    zero = f.launch if f.zero is None else f.zero                      # T+ counts from the release that counts for the score
+    fell = falls(f, f.down or math.inf)
+    if f.down and not rests(f) and (not fell or f.at(f.down) > level(f) + 300):  # a minute at one place is enough only near the ground
+        f.down, f.landing, fell = None, f.now, falls(f)
+    phase = "landed" if f.down else "falling" if fell else \
+        "ground" if zero is None and f.top is None else "rising"       # rising: the balloon carries it, even if it only floats
     heard, off, new = f.logs and f.logs[0].heard, window(f), f.track and f.now - f.track[-1].t < 900
     start = -math.inf if zero is None else zero - 300
-    begin = next((t for t, _ in f.h if t > start), None) if zero is None else zero
+    begin = f.h[0][0] if zero is None and f.h else zero
     figures = beacon_figures([m.b for m in f.track])
-    satellite = arrived(f)
-    advice, quiet = receiver(f, phase, zero, satellite)
-    out = {"phase": phase, "clock": clock(f, now), "receiver": advice, "quiet": quiet, "plan": plan(f), "marks": marks(f, phase, off),
-           "map": None, "events": [],
+    tile, quiet = receiver(f, phase, zero, fell)
+    out = {"phase": phase, "clock": clock(f, zero, phase, now), "receiver": tile, "quiet": quiet, "marks": marks(f, phase, off, fell),
+           "ahead": f.logs[0].newest() if f.logs else None,            # by the receive log, or None if it does not show that
+           "behind": max(0, -fast), "lines": len(f.record or ()),
+           "plan": [] if zero is None and phase != "ground" else plan(f), "map": None, "events": [],
            "height": [[round(t - begin), x] for t, x in thin([p for p in f.h if p[0] > start and phase != "ground"])],
            "beacons": figures, "notes": f.notes, "station": bool(station),
            "radio_s": f.now - heard[-1][0] if heard else None, "snr_db": f.logs[0].snr[heard[-1][1]] if heard else None,
-           "satellite_s": satellite,
+           "satellite_s": sent(f),
            "outside_c": figures["last"].get("outside_c") if new else None}
     if f.h:
         t, x = f.h[-1]
         s, y = next((p for p in f.h[::-1] if t - p[0] >= 60), f.h[0])
         out.update(height_m=x, height_s=f.now - t, rate_m_s=(x - y) / (t - s) if 0 < t - s <= 600 else None)
-        if phase == "rising" and f.top is not None and zero is not None and t - zero >= 300:
-            since = max(zero, t - 600)
-            out["climb_m_s"] = (x - f.at(since)) / (t - since)
-        for name, at in ("25 km", (f.above() or [None])[0]), ("burst", f.burst), ("landing", f.landing):
+        if phase == "rising":
+            out["climb_m_s"] = climbs(f, begin)
+        for name, at in ("25 km", (f.above() or [None])[0]), ("burst", burst(f, fell)), ("landing", f.landing):
             if at not in (None, f.now):
                 out["events"].append([name, round(at - begin), f.at(at)])
-    places = [(m.t, m.place) for m in f.track if m.sure]               # one wild position would shrink the map for the whole flight
-    near = station or places and places[0][1]                          # every made-up flight of these programs starts near 0 N 0 E
+    places = predict.tidy([(m.t, *m.place) for m in f.track if m.sure])          # one wild position would shrink the map for all time
+    near = station or places and places[0][1:]                         # every made-up flight of these programs starts near 0 N 0 E
     out["made_up"] = bool(near) and max(abs(near[0]), abs(near[1])) < 1
     if places:
-        base = station or places[0][1]
-        flat = [(t, *(v / 1000 for v in seen(base, p))) for t, p in places if t > start or t == places[-1][0]]
+        base = station or places[0][1:]
+        flat = [(t, *(v / 1000 for v in seen(base, p))) for t, *p in places if t > start or t == places[-1][0]]
         _, east, north, up = flat[-1]
-        out["away_km"] = math.hypot(east, north, up)
+        out.update(place=places[-1][1:3], place_s=f.now - places[-1][0], away_km=math.hypot(east, north, up))
         if station and out["away_km"] >= 0.2:                          # nearer than that the GPS cannot tell the direction
             bearing = math.degrees(math.atan2(east, north)) % 360
             out["aim"] = {"bearing": bearing, "point": point(bearing),
                           "up": math.degrees(math.atan2(up, math.hypot(east, north)))}
         events = [(name, min(flat, key=lambda p: abs(p[0] - begin - t))) for name, t, _ in out["events"] if name != "25 km"]
         out["map"] = draw(flat, events, bool(station), phase)
-        if phase in ("rising", "falling") and zero is not None:
-            out["landing"] = spot = landing(f, base)
+        if phase in ("rising", "falling"):
+            out["landing"] = spot = landing(f, base, places[-1], fell)
             if "place" in spot:
                 out["crew_map"] = draw(flat, events, bool(station), phase, spot)
                 if spot["km"] and phase == "falling" and spot["in_s"] > 60:      # the camera gets this time, but not the place
                     out["lands_s"] = spot["in_s"]
-        out["drift_km"] = math.dist(flat[0][1:3], flat[-1][1:3])
-    out["warnings"], out["cautions"] = warnings(f, out, zero), cautions(f, out, zero)
+        # From the launch site. If nobody heard it there, that is where the station stands.
+        out["drift_km"] = math.dist(flat[0][1:3] if flat[0][3] < 1 else (0, 0), flat[-1][1:3])
+    out["warnings"], out["cautions"] = warnings(f, out, zero, begin), cautions(f, out, zero, begin)
     return out
 
 
-def warnings(f, x, zero):
-    """What the crew has to know at once."""
-    out, p, height = [], newest(f.record, "plan"), x.get("height_m")
+def falls(f, until=math.inf):
+    """Since when has it come down faster than a balloon that still carries it: in a minute, or in less time by as much as that, and since
+    then on the whole? Else None. One wrong height does not end the fall."""
+    down, j, since = [p for p in f.h if f.peak is not None and f.peak <= p[0] <= until], 0, None
+    for t, x in down[1:]:
+        while t - down[j + 1][0] >= 60:
+            j += 1
+        s, y = down[j]
+        if since is None and predict.deep(y) - predict.deep(x) >= predict.HELD * max(t - s, 60):
+            since, high = s, y
+        elif since is not None and predict.deep(high) - predict.deep(min(x, last)) < predict.HELD * (t - since):
+            since = None
+        last = x
+    return since
+
+
+def burst(f, fell):
+    """When it burst, or was cut loose after it had floated for a while. None if it does not fall, or nobody knows."""
+    return fell and f.burst and (fell if fell > f.burst + 120 else f.burst)
+
+
+def rests(f):
+    """Has it been at one place for five minutes, now or when it had come down? In calm air a balloon can hang still for one. And after the
+    landing somebody can carry the payload away."""
+    p = [m for m in f.track if m.sure]
+    old = [m for m in p if m.t <= p[-1].t - 280][-3:]                  # by satellite alone there can be hours between two of these
+    if old and score.same(p[-1], [m for m in old if m.t > p[-1].t - 900] or old):
+        return True
+    lay = [m for m in p if f.down and m.t >= f.down]
+    return any(score.same(m, lay[:1]) for m in [m for m in lay if m.t >= f.down + 280][:1])
+
+
+def climbs(f, begin):
+    """Its mean speed in the last ten minutes, or None in the first few, and when it comes down, as it does after the burst. It can leave
+    the ground later than the record says, so this begins 100 m above the ground, if it has come so far. And one height decides nothing:
+    by satellite the newest one can come from the first seconds of the fall."""
+    (r, z), (t, x), low = f.h[-2:][0], f.h[-1], min(x for _, x in f.h)
+    if x - z < -5 * (t - r):
+        return None
+    late = [p for p in f.h if p[0] >= max(begin, t - 600)]
+    s, y = next((p for p in late if p[1] > low + 100), late[0] if late else (t, x))
+    speed = max(((b - y) / (a - s) for a, b in ((r, z), (t, x)) if a - s >= 240), default=-math.inf)
+    return speed if speed > -2 else None
+
+
+def level(f):
+    """The height of the ground: that of the launch site, or else the planned one. If nobody knows either, that of the sea: then it does
+    not land too early on this page."""
+    return (newest(f.record, "plan") or {}).get("ground_m", 0) if f.site is None else f.site
+
+
+def sinks(f):
+    """How fast it falls, by its heights alone and in m/s at 1,500 m: at first sight, and measured. None for what nobody knows yet."""
+    return (None, None) if f.peak is None else predict.falls([(t, 0, 0, x) for t, x in f.h if t >= f.peak], level(f))
+
+
+def lands(f):
+    """In how many seconds it can be on the ground, by its newest height: at the planned speed, or sooner if it falls faster."""
+    (t, x), (first, real) = f.h[-1], sinks(f)
+    speed = max((newest(f.record, "plan") or {}).get("land_m_s", predict.SLOW), (first if real is None else real) or 0)
+    return (predict.deep(x) - predict.deep(min(x, level(f)))) / speed - (f.now - t)
+
+
+def ahead(f, behind):
+    """By how much the clock of this computer is ahead, or behind if that is negative, as far as no beacon by radio corrects it. It dates
+    what comes over the web. So it seems to be ahead if each of the last three of these messages came more than 5 minutes after it was
+    sent. It is behind if it shows less than the newest beacon does, and it stays so when time goes on: that is `behind`."""
+    web = [(t, t - sent) for t, sent, route in (f.messages or {}).values() if route == "web"][-3:]
+    if len(web) == 3 and max(web)[0] <= f.told:                        # what comes later than now came before somebody set it
+        least = min(late for _, late in web) - max(0, f.late())
+        if least > 300:
+            return least
+    behind = max(behind, future(f))
+    return 0 if behind <= 30 or f.logs and any(f.logs[0].ahead) else -behind
+
+
+def future(f):
+    """So many seconds after now the newest beacon was made that has a date of its own. More than 0 cannot be: then our clock is behind."""
+    return max((m.t for m in f.track if m.new), default=0) - f.told
+
+
+def warnings(f, x, zero, begin):
+    """What the crew has to know at once. First what can hurt somebody, then what can lose the payload, and last what spoils the record."""
+    people, payload, record, p, height = [], [], [], newest(f.record, "plan"), x.get("height_m")
+    if x["phase"] in ("rising", "falling") and f.record is not None and f.released()[0] is None:
+        record.append("It flies, but the flight record has no release. Type it in the countdown now, or the radio-off window does not "
+                      "count.")
+    if future(f) > 30:                                                 # somebody set it back, and too few beacons by radio came since then
+        record.append(f"The clock of this computer is at least {span(future(f))} behind. Set it, or this page does not notice a silence.")
+    if f.fast:
+        record.append((f"Each of the last satellite messages came {span(f.fast)} or more after it was sent. So the clock of this computer "
+                       "seems to be ahead by that much." if f.fast > 0 else
+                       f"The clock of this computer is at least {span(-f.fast)} behind.") + " This page allows for that. Set it.")
     if x["phase"] != "landed" and x["beacons"]["last"].get("card_ok") is False:
-        out.append("The memory card takes no data. What we hear is the only record.")
-    if x["phase"] not in ("rising", "falling") or zero is None:
-        return out
-    if f.record is not None and f.released()[0] is None:
-        out.append("It flies, but the flight record has no release. Type it in the countdown now, or the radio-off window does not count.")
-    t, due, climb = f.now - zero, timer(f), x.get("climb_m_s")
+        record.append("The memory card takes no data. What we hear is the only record.")
+    if x["phase"] not in ("rising", "falling"):
+        return record
+    if fast := predict.too_fast(*sinks(f)):
+        people.append(fast)
+    t, due, climb = f.now - begin, timer(f, zero), x.get("climb_m_s")
     at = t - x.get("height_s", 0)                                      # the time of the newest height
-    if climb is not None and p and climb < p["climb_m_s"] - SLOW:
-        burst, planned = at + (p["burst_m"] - height) / max(climb, 0.5), (p["burst_m"] - p["ground_m"]) / p["climb_m_s"]
-        soon, then = (after(60 * round(s / 60))[:-3] for s in (burst, planned))
-        out.append(f"Slow climb: {climb:.1f} m/s, planned {p['climb_m_s']:g}. "
-                   + (f"It hardly rises any more at {height / 1000:.1f} km." if climb < 0.5 else
-                      f"At this rate it bursts at about {soon}, not at {then}.")
-                   + " It will drift further." + (f" The timer cuts at {after(due)}." if due and due > t else ""))
-    if due and x["phase"] == "rising" and height is not None and at > due + 120:
-        out.append(f"The cut-down timer was due at {after(due)}, and it does not fall yet. Both cut-downs may have failed.")
-    out += x.get("landing", {}).get("danger", [])
-    limit = countdown.SUMMER_KM if 5 <= time.localtime(zero).tm_mon <= 9 else countdown.OTHER_KM
+    if x["phase"] == "rising" and rests(f) and (height > level(f) + 100 or x["drift_km"] > 1):         # nobody heard it burst and fall
+        payload.append(f"It has not moved for at least 5 minutes, at {height / 1000:.1f} km above the sea. Either it lies on the ground "
+                       "there, or its GPS hangs.")
+        climb = None
+    tied = climb is not None and height < next((z for s, z in f.h if s < begin + 60), -math.inf) + 100
+    if climb is not None and climb < (p["climb_m_s"] - SLOW if p else 0.5):
+        text = f"Slow climb: {round(climb, 1) + 0.0:.1f} m/s".replace("-", "\u2212") + (f", planned {p['climb_m_s']:g}. " if p else ". ")
+        if tied:
+            text += "It has not left the ground."
+        elif climb < 0.5:
+            text += f"It hardly rises any more at {height / 1000:.1f} km. It will drift further."
+        elif height >= p["burst_m"]:
+            text += f"It is higher than its planned burst at {p['burst_m'] / 1000:g} km already. It will drift further."
+        else:
+            burst, planned = at + (p["burst_m"] - height) / climb, (p["burst_m"] - p["ground_m"]) / p["climb_m_s"]
+            soon, then = (after(60 * round(s / 60))[:-3] for s in (burst, planned))
+            text += ("" if zero is None else f"At this rate it bursts at about {soon}, not at {then}. ") + "It will drift further."
+        payload.append(text + (f" The timer cuts at {after(due)}." if due and due > t else ""))
+    if due and climb is not None and at > due + 120 and not tied:
+        people.append(f"The cut-down timer was due at {after(due)}, and it does not fall yet. Either the timer is late, or both cut-downs "
+                      "have failed. Tell air traffic control.")
+    limit = countdown.SUMMER_KM if 5 <= time.localtime(begin).tm_mon <= 9 else countdown.OTHER_KM
     if x.get("drift_km", 0) > limit:
-        out.append(f"It has drifted {x['drift_km']:.0f} km, past our limit of {limit} km.")
-    left, dark = battery(f), f.track[-1].t - f.h[-1][0] if f.h else 0
+        people.append(f"It has drifted {x['drift_km']:.0f} km, past our limit of {limit} km.")
+    left = battery(f)
     if left is not None:
-        out.append("The battery is running down. At this rate everything but the backup tracker stops in about "
-                   f"{max(left, 1):.0f} minutes. Write the landing estimate down now.")
-    if dark > 300:
-        out.append(f"No position for {span(dark)}, although it is heard. The map and the landing estimate are that old.")
+        payload.append("The battery is running down. At this rate everything but the backup tracker stops in about "
+                       f"{max(left, 1):.0f} minutes. Write the landing estimate down now.")
+    blind = f.track[-1].t - (f.h[-1][0] if f.h else max(begin, f.track[0].t)) if f.track else 0
+    if blind > 300:
+        payload.append(f"No position for {span(blind)}, although it is heard. " + (
+            "The map and the landing estimate are that old." if f.h else "So there is no map and no landing estimate."))
     radio, satellite, late = silence(f, x, t)
-    if radio > 300 and late and x["quiet"] is None:
-        spot = x.get("landing", {})
-        out.append(f"Nothing by radio or satellite for {min(radio, satellite) / 60:.0f} minutes. "
-                   + (f"By the estimate it landed at {spot['at']}. Go to the estimated place." if spot.get("in_s", 1) < 0 else
-                      "The payload's logger or its power may have stopped."))
-    return out
+    if radio > 300 and late and not deaf(f):
+        spot, what = x.get("landing", {}), ("Either its logger or its power has stopped, or something here has: check the receiver, the "
+                                            "antenna and the internet connection.")
+        left = spot.get("in_s", lands(f) if x["phase"] == "falling" else 1)
+        if left < 0:
+            sure = spot.get("sure", SURE[0])
+            by = "plan" if x["phase"] == "rising" else "estimate" if spot.get("place") else "speed of its fall"
+            what = f"By the {by} it landed at {hour(f.now + left)}" + (
+                ", but nobody heard it fall. Only the backup tracker can tell where it is." if by == "plan" else
+                f". That can be {sure / 60:.0f} minutes too early, so wait." if left >= -sure else
+                ". Go to the estimated place." if by == "estimate" else
+                ". This page cannot tell where. Go to its newest position, or to that of the backup tracker.")
+        payload.append(f"Nothing by radio or satellite for {min(radio, satellite) / 60:.0f} minutes. {what}")
+    return people + payload + record
+
+
+def deaf(f):
+    """Is the receiver off? Then its log ends with a stop."""
+    return bool(f.off) and f.off[-1][1] == f.now
 
 
 def silence(f, x, t):
@@ -137,22 +266,35 @@ def battery(f):
     return left if left < 30 else None
 
 
-def cautions(f, x, zero):
+def cautions(f, x, zero, begin):
     """What is not right, but no reason for haste."""
-    if x["phase"] not in ("rising", "falling") or zero is None:
-        return []
-    up, out = [m for m in f.track if m.t > zero], []
-    radio, satellite, late = silence(f, x, f.now - zero)
+    out, typed = [], f.releases()
+    if typed and typed[-1][1] != f.zero:
+        out.append(f"The flight record has one more release, at {after(typed[-1][1] - f.zero)}. T+ goes by the one at the launch.")
+    if x["phase"] == "landed" and "place" in x:
+        lay = next(m.place for m in f.track if m.sure and m.t >= f.down)
+        moved = math.hypot(*seen(lay, (*x["place"], lay[2]))[:2]) / 1000
+        if moved > 1:
+            out.append(f"It lay at {lay[0]:.5f}, {lay[1]:.5f}. Its newest position is {moved:.1f} km from there. Somebody moves it, or "
+                       "that position is wrong.")
+    if x["phase"] not in ("rising", "falling"):
+        return out
+    real, plan = sinks(f)[1], (newest(f.record, "plan") or {}).get("land_m_s")
+    if real and plan and 1.3 * plan < real <= predict.HARD:
+        out.append(f"It falls faster than planned: it will hit the ground with about {real:.1f} m/s, not {plan:g}. Keep away from there.")
+    up = [m for m in f.track if m.t > begin]
+    radio, satellite, late = silence(f, x, f.now - begin)
     if not (radio > 300 and late):                                     # else there is a warning
         low = x["phase"] == "falling" and x.get("height_m", 0) < 3000  # it goes behind the horizon
-        if radio > 180 and f.logs and not low and not (f.off and f.off[-1][1] == f.now):
+        if radio > 180 and f.logs and not low and not deaf(f):
             out.append(f"Nothing by radio for {span(radio)}. Does the receiver run, and does the antenna point at the payload?")
         if late and f.messages is not None and "No satellite" not in x["receiver"][1]:
             out.append(f"No satellite message for {span(satellite)}.")
     again = [b.t for a, b in zip(up, up[1:]) if b.b.counter <= a.b.counter]
     if again:
         times = f" {len(again)} times, the last time" if len(again) > 1 else ""
-        out.append(f"The payload's logger started again{times} at {after(60 * round((again[-1] - zero) / 60))[:-3]}.")
+        out.append(f"The payload's logger started again{times} "
+                   + (f"{span(f.now - again[-1])} ago." if zero is None else f"at {after(60 * round((again[-1] - zero) / 60))[:-3]}."))
     late = [m for m in up if m.t > up[-1].t - 400]                     # by satellite alone there is one every 5 minutes
     if len(late) > 1:
         gone = [name for bit, name in ((beacon.OUTSIDE, "the outside temperature"), (beacon.BOARD, "the board temperature"),
@@ -169,82 +311,115 @@ def cautions(f, x, zero):
     return out
 
 
-def landing(f, base):
-    """Where predict.py expects it to land, or why it cannot say. For the crew only: `km` holds nine in ten of the real flights."""
+def landing(f, base, new, fell):
+    """Where predict.py expects it to land, or why it cannot say. For the crew only: `km` holds nine in ten of the real flights. `new` is
+    the newest position."""
     p = newest(f.record, "plan") or {}
-    try:
-        x = predict.landing([(m.t, *m.place) for m in f.track if m.new], p.get("ground_m") if f.site is None else f.site,
-                            p.get("burst_m"), p.get("land_m_s"))
-    except predict.NoEstimate as why:
-        return {"why": why.args[0]}
-    (east, north, _), known, doubts = seen(base, (x["lat"], x["lon"], x["ground"])), predict.figures(x), predict.doubts(x)
-    return {"place": [x["lat"], x["lon"]], "east": east / 1000, "north": north / 1000, "away_km": math.hypot(east, north) / 1000,
-            "point": point(math.degrees(math.atan2(east, north))), "in_s": x["time"] - f.now, "km": known[1] if known else None,
-            "at": time.strftime("%H:%M", time.localtime(x["time"])), "danger": [d for d in doubts if "TOO FAST" in d],
-            "text": " ".join([*(d for d in doubts if "TOO FAST" not in d), predict.proof(x)])}
+    ground, sure = p.get("ground_m") if f.site is None else f.site, SURE[0]
+    if ground is not None and new[3] < ground + 50 and fell:
+        (at, lat, lon, high), known = new, None
+        text = "That is its newest position. It is as low there as the launch site, so it has landed, or it will soon."
+    else:
+        try:
+            x = predict.landing([(m.t, *m.place) for m in f.track if m.new], ground, p.get("burst_m"), p.get("land_m_s"))
+        except predict.NoEstimate as why:
+            return {"why": why.args[0]}
+        lat, lon, high, at, known = x["lat"], x["lon"], x["ground"], x["time"], predict.figures(x)
+        sure = SURE[not x["moment"].startswith("down")]
+        text = " ".join([*(d for d in predict.doubts(x) if "FAST" not in d and "faster" not in d), predict.proof(x)])     # said elsewhere
+        text += " That is the circle." * bool(known)
+        if known and fell:
+            text += f" All of them were on the ground {sure / 60:.0f} minutes after the estimated time."
+    east, north, _ = seen(base, (lat, lon, high))
+    return {"place": [lat, lon], "east": east / 1000, "north": north / 1000, "away_km": math.hypot(east, north) / 1000,
+            "point": point(math.degrees(math.atan2(east, north))), "in_s": at - f.now, "km": known[1] if known else None,
+            "at": hour(at), "text": text, "sure": sure}
+
+
+def hour(t):
+    return time.strftime("%H:%M", time.localtime(t))
 
 
 def point(bearing):
     return POINTS[round(bearing / 45) % 8]
 
 
-def receiver(f, phase, zero, satellite):
-    """What to do with the receiver: ([a few words, why, is it urgent], until when it is off on purpose or None).
+def receiver(f, phase, zero, fell):
+    """What to do with the receiver: ([a few words, why, is it urgent], until when it is off on purpose or None)."""
+    (what, why, urgent), quiet = advice(f, phase, zero, fell)
+    w, t = window(f), f.now - (zero or 0)
+    if w and f.logs and t < w[1] and (t >= w[0]) != (quiet is not None or what == "Stop the receiver"):
+        why += " The countdown goes only by the declared time, so follow this page."
+    return [what, why, urgent], quiet
 
-    The radio-off window shows that the satellite link works alone (mission plan 3.2). Its time was declared before the release, but the
-    balloon can burst late or not at all. So the page waits until it falls below 25 km, and never gives away the only link that works.
-    """
-    w, t, off = window(f), None if zero is None else f.now - zero, f.off
-    start, end = w or (0, 0)
+
+def advice(f, phase, zero, fell):
+    """The radio-off window shows that the satellite link works alone (mission plan 3.2). Its time was declared before the release, but the
+    balloon can burst early, late or not at all. So the page waits until it falls below 25 km and its speed is measured, and does not wait
+    for the declared time if it would land too soon after that. It never gives away the only link that works, and it wants the receiver on
+    when the payload lands or falls too fast."""
+    w, off, satellite = window(f), f.off, sent(f)
+    (start, end), t = w or (0, 0), f.now - (zero or 0)
     long = max(end - start, score.OFF + 30)                            # with less than 15 minutes nothing is shown
-    silent = "" if f.messages is None or satellite is not None and satellite <= 900 else \
-        "No satellite message yet." if satellite is None else f"No satellite message for {span(satellite)}."
+    silent = "This page is not told of a satellite log." if f.messages is None else "No satellite message yet." if satellite is None else \
+        f"No satellite message for {span(satellite)}." if satellite > 900 else ""
     if not f.logs:
         return ["No receive log", "This page cannot tell if the receiver is on.", False], None
-    if t is None:
-        return [after(start), f"Stop the receiver then for {span(long)}, if it has fallen below 25 km.", False] if w else \
-            ["Not declared", "The countdown asks for it.", False], None
+    if phase == "ground":
+        return [after(start), f"Stop the receiver then for {span(long)}, if it has fallen below 25 km."
+                + f" {silent}" * (f.messages is None), False] if w else ["Not declared", "The countdown asks for it.", False], None
+    why = ""
     if w:
         try:
-            w = "declared" not in score.alone(f)[1]                    # it says so if the declaration does not count
-        except score.Missing:
-            pass
-    low, below = phase == "falling" and f.h[-1][1] <= score.HIGH, (f.above() or (None, f.burst))[1] or zero
-    if off and off[-1][1] == f.now:                                    # it is off: the log ends with a stop
-        end = max(off[-1][0], below) - zero + long
-        for why, true in (("It has landed.", phase == "landed"), ("No window was declared in time.", not w), (silent, silent),
-                          ("The window is over.", t >= end),
-                          (f"The window begins at {after(start)}.", t < start - 120), ("It has not fallen below 25 km yet.", not low)):
+            why = score.alone(f)[1]
+        except score.Missing as missing:
+            why = str(missing)
+        w = "declared" not in why                                      # it says so if the declaration does not count
+    broken = "The flight record is damaged before the release, so the window does not count." if "chain" in why else ""
+    low, left = phase == "falling" and f.h[-1][1] <= score.HIGH, lands(f) if phase == "falling" else math.inf
+    below, fast = (f.above() or (None, f.burst))[1] or zero, predict.too_fast(*sinks(f))
+    spare = t + left - start - long - 2 * LAST                         # seconds that are left over if it is off at the declared time
+    if deaf(f):
+        since = max(off[-1][0], below) - zero if w else 0
+        least = since + score.OFF + 10                                 # with less than that it does not count
+        end = max(least, min(since + long, t + left - LAST / 2))
+        for why, true in (("It has landed.", phase == "landed"), ("It falls too fast.", fast),
+                          (broken or "No window was declared in time.", not w),
+                          (silent, silent and not t < least < t - (satellite or math.inf) + 900 + LAST),      # not if it was nearly over
+                          ("It can land before the window is over.", t + left < least), ("The window is over.", t >= end),
+                          (f"The window begins at {after(start)}.", t < start - 120 and spare > 300),       # 300: it changes a little
+                          ("It has not fallen below 25 km yet.", not low)):
             if true:
                 return ["Start the receiver", why, True], None
         return [f"{span(end - t)} left", f"The receiver stays off until {after(end)}.", False], end
     if not w:
-        return ["Not declared", "Leave the receiver on.", False], None
+        return ["Does not count" if broken else "Not declared", f"{broken} Leave the receiver on.".strip(), False], None
     if any(b - max(a, below) >= score.OFF for a, b in off):
         return ["Over", "The receiver stays on to the end.", False], None
     if phase == "landed":
         return ["Not flown", "It has landed. The receiver stays on.", False], None
-    if t < start:
+    if fast:
+        return ["Not now", "It falls too fast. Leave the receiver on.", False], None
+    if left < long + LAST:
+        return ["Too late", "It can land before the window would be over. Leave the receiver on.", False], None
+    wait = t < start and spare >= 0
+    if f.messages is None or silent and low and not wait:
+        return ["Not now", silent + " The radio is the only link that is known to work, so leave the receiver on.", False], None
+    if wait:
         return [f"In {span(start - t)}", f"Stop the receiver at {after(start)} for {span(long)}, if it has fallen below 25 km.",
-                t > start - 120 and phase == "falling"], None
+                t > start - 120 and phase == "falling" and not silent], None
     if not low:
         return ["Not yet", "It has to fall below 25 km first. Leave the receiver on.", False], None
-    if silent:
-        return ["Not now", silent + " The radio is the only link, so leave the receiver on.", False], None
-    way = plan(f)
-    if way and way[-1][0] - next((s for s, m in way[1:] if m <= f.h[-1][1]), way[-1][0]) < long:
-        return ["Too late", f"It lands in less than {span(long)}. Leave the receiver on.", False], None
-    return ["Stop the receiver", f"Stop its program for {span(long)}, so that its log shows it.", True], None
+    if sinks(f)[1] is None or f.now - max(fell, f.burst or 0) < FRESH:
+        return ["Not yet", "It has just begun to fall. Leave the receiver on until its speed is measured.", False], None
+    return ["Stop the receiver", f"Stop its program for {span(long)}, so that its log shows it."
+            + f" It lands early, so do not wait until {after(start)}." * (t < start), True], None
 
 
-def arrived(f):
-    """Seconds since the newest satellite message came, or None."""
-    if not f.messages:
-        return None
-    t, _, route = max(f.messages.values())
-    if route == "web" and f.logs:                                      # our own computer dated it, and its clock can be ahead
-        t -= max(0, f.logs[0].shift(t))
-    return f.now - t
+def sent(f):
+    """Seconds since the payload sent the newest message that has come, or None. An old one can come late. Our own clock dates what comes
+    over the web, and it can have been wrong."""
+    return max(0, f.now - max(made if way == "web" else min(t, made) for t, made, way in f.messages.values())) if f.messages else None
 
 
 def span(seconds):
@@ -255,18 +430,44 @@ def after(seconds):
     return f"T+{datetime.timedelta(seconds=round(seconds))}"
 
 
-def timer(f):
+def timer(f, zero):
     """When the cut-down timer fires, in seconds after the release, or None. It runs from the moment at which its pin was pulled."""
-    first, n, _ = f.released()
+    first = f.released()[0]
     pin, minutes = (newest((f.record or [])[:first], kind) for kind in ("check pin", "check timer"))
-    good = n is not None and pin and minutes and pin.get("value") == "yes"
-    return pin["time"] + 60 * minutes["value"] - f.record[n][0]["time"] if good else None
+    if first is None or not pin or not minutes or pin.get("value") != "yes":
+        return None
+    line = next(n for n, (e, _, _) in enumerate(f.record) if e is pin)
+    return f.typed(line) + 60 * minutes["value"] - zero
+
+
+def later(x, seconds):
+    """The same so many seconds later, while the logs cannot be read: nothing new is known, and what was known gets older."""
+    out, c, spot = {**x, "old_s": seconds}, x["clock"], x.get("landing", {})
+    out.update({k: x[k] + seconds for k in ("radio_s", "satellite_s", "height_s", "place_s") if x.get(k) is not None})
+    if "s" in c:
+        out["clock"] = {**c, "s": c["s"] + seconds}
+    blind = "The logs cannot be read, so nobody sees if the satellite link works."
+    if x["quiet"] is not None:
+        left = x["quiet"] - out["clock"]["s"]
+        out["receiver"] = [f"{span(left)} left", *x["receiver"][1:]]
+        if seconds > LAST or left <= 0:
+            out.update(quiet=None, receiver=["Start the receiver", blind if left > 0 else "The window is over.", True])
+    elif seconds > 10 and x["receiver"][0].startswith(("Stop", "In ")):
+        out["receiver"] = ["Not now", blind + " Leave the receiver on, whatever the countdown says.", False]
+    if "in_s" in spot:
+        out["landing"] = {**spot, "in_s": spot["in_s"] - seconds}
+        if out.pop("lands_s", 0) - seconds > 60:
+            out["lands_s"] = x["lands_s"] - seconds
+    return out
 
 
 def public(x):
-    """What the camera may see of it: no coordinate, and nothing that the crew typed."""
-    out = {k: x[k] for k in PUBLIC if k in x}
-    return {**out, "clock": {k: k == "hold" or v for k, v in x["clock"].items()}} if "clock" in x else out
+    """What the camera may see of it: no coordinate, nothing that the crew typed, and no digits that nobody needs."""
+    def short(v):
+        return round(v, 1) if isinstance(v, float) else {k: short(a) for k, a in v.items()} if isinstance(v, dict) \
+            else [short(a) for a in v] if isinstance(v, (list, tuple)) else v
+    out = {k: short(x[k]) for k in PUBLIC if k in x}
+    return {**out, "clock": {k: k == "hold" or v for k, v in out["clock"].items()}} if "clock" in out else out
 
 
 def thin(points, most=400):
@@ -284,14 +485,16 @@ def newest(entries, *kinds):
     return None
 
 
-def clock(f, now):
-    """Seconds since the release, or until the planned one. A hold stops the count."""
-    e = newest(f.record, "release") or newest(f.record, "t0", "hold")
+def clock(f, zero, phase, now):
+    """Seconds since the release, or until the planned one by the clock of this computer, as in countdown.py. A hold stops the count."""
+    e = newest(f.record, "t0", "hold")
+    if zero is not None:
+        return {"s": f.now - zero, "release": True}
+    if phase != "ground":
+        return {"flies": True}                                         # nobody typed the release, and nobody heard the launch
     if e and e["kind"] == "hold":
         return {"hold": str(e.get("reason", ""))}
-    if e:
-        return {"s": now - e["time" if e["kind"] == "release" else "at"], "release": e["kind"] == "release"}
-    return {} if f.launch is None else {"s": f.now - f.launch, "release": True}
+    return {"s": now - e["at"], "release": False} if e else {}
 
 
 def window(f):
@@ -310,22 +513,33 @@ def plan(f):
         return []
 
 
-def marks(f, phase, off):
+def marks(f, phase, off, fell):
     """{link: [(name, state, value, target)]}. The state is met, missed, open (it can still be met) or None for no data."""
-    out = {"Radio link": [], "Satellite link": []}
+    out, air, sure = {"Radio link": [], "Satellite link": []}, copy.copy(f), copy.copy(f)
+    if f.h:                                                            # sure: only what was before its newest position. After that it can
+        sure.now = f.h[-1][0] + 1                                      # have come below 25 km, or landed
+    if phase == "falling":                                             # air: it lands as soon as it can
+        air.landing, sure.landing = f.now + min(0, lands(f)), sure.now
     for link, rows in out.items():
         for name, target, rule in score.RULES[link]:
             state, value = None, ""
             try:
                 if phase != "ground":
-                    state, value, _ = rule(f)
+                    state, value, _ = rule(air if rule is score.alone else f)
+                    if rule is score.alone and state == score.PASS:    # it can have landed since its newest position
+                        good, state, value = value, score.FAIL, "not sure yet"
+                        if rule(sure)[0] == score.PASS:
+                            state, value = score.PASS, good
             except score.Missing:
                 pass
             if value:                       # without the card no share of the packets can be a PASS, but it is on its mark
-                over = phase == "landed" or name in FINAL or "declared" in value or rule is score.climb and phase == "falling"
+                yet = value == "not declared" and off and f.released()[0] is None        # the crew can still type the release
+                over = phase == "landed" or rule is score.honest or "declared" in value and not yet \
+                    or rule is score.climb and fell and f.now - fell > 300 \
+                    or rule is score.silence and score.longest(sure, []) > 300
                 state = "met" if state != score.FAIL else "missed" if over else "open"
-                if value == "never off" and not over and off:
-                    value = f"planned from {after(off[0])}"
+                if off and not over:
+                    value = {"never off": f"planned from {after(off[0])}", "not declared": "not declared yet"}.get(value, value)
             rows.append((name, state, value, target))
     return out
 
@@ -342,19 +556,19 @@ def draw(flat, events, station, phase, spot=None):
         return x0 + scale * east, y0 - scale * north
 
     def words(text, *places, name=""):
-        """The text at the first of these places where it lies on nothing else, or at the very first one if there is none."""
+        """The text at the first of these places where it lies on nothing, else at the first where it lies on the track only."""
         found, size = [], 13 * len(text)                               # as wide as on a phone, where the letters are largest
         for x, y in places:
             side = "start" if x < 80 else "end" if x > wide - 80 else "middle"
             x += 8 * ((side == "end") - (side == "start"))
             left = x - size * {"start": 0, "middle": 0.5, "end": 1}[side]
-            covers = any(left < d and a < left + size and y - 20 < e and b < y + 6 for a, b, d, e in taken)
+            covers = max((bad for a, b, d, e, bad in taken if left < d and a < left + size and y - 20 < e and b < y + 6), default=0)
             found.append((covers, len(found), (left, y - 20, left + size, y + 6),
                           f'<text class="{name}" x="{x:.1f}" y="{y:.1f}" text-anchor="{side}">{text}</text>'))
         if not found:
             return ""
         _, _, box, label = min(found)
-        taken.append(box)
+        taken.append((*box, 2))
         return label
 
     step = next((r for r in RINGS if 4 * r >= max(math.hypot(*p[1:3]) for p in (*flat, *ends))), RINGS[-1])
@@ -362,14 +576,16 @@ def draw(flat, events, station, phase, spot=None):
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {wide} {high}" role="img" aria-label="Map of the flight, north is up">']
     (x, y), south = at(*flat[-1][1:3]), sum(p[2] for p in flat) < 0    # the station's name goes to the other side of the track
     dots = [(name, *at(*p[1:3])) for name, p in events]
-    taken = [(a - 7, b - 7, a + 7, b + 7) for a, b in ((x0, y0), (x, y), *(d[1:] for d in dots))] + [(wide - 45, 0, wide, 62)]
-    under, above = (x0, y0 + 28), (x0, y0 - 16)
+    taken = [(a - r, b - r, a + r, b + r, 2) for a, b, r in ((x0, y0, 7), (x, y, 9), *((*d[1:], 7) for d in dots))]
+    taken.append((wide - 45, 0, wide, 62, 2))                          # the arrow to the north
+    taken += [(a - 2, b - 2, a + 2, b + 2, 1) for a, b in (at(*p[1:3]) for p in thin(flat))]           # the track is not as bad as a name
+    under, above = (x0, y0 + 30), (x0, y0 - 16)
     names = [words("ground station" if station else "first position", *((above, under) if south else (under, above)))]
     names += [words(name, (a, b - 14), (a, b + 28)) for name, a, b in dots]
     if spot:
         (a, b), r = at(spot["east"], spot["north"]), scale * (spot["km"] or 0)
         out_of_it = r if r < 50 else 0                                 # below or above a small circle, inside a big one
-        names.append(words("should land here", (a, b + 28 + out_of_it), (a, b - 16 - out_of_it)))
+        names.append(words("should land here", *((a, b + d) for d in (28 + out_of_it, -16 - out_of_it, 54 + out_of_it, -42 - out_of_it))))
     ahead = math.atan2(flat[-1][1], flat[-1][2])
     for r in range(step, min(int(corner), 12 * step) + 1, step):
         out.append(f'<circle class="ring" cx="{x0:.1f}" cy="{y0:.1f}" r="{scale * r:.1f}"/>')

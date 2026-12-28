@@ -347,7 +347,7 @@ From MISSION_PLAN §2.1/O6: the Nexys A7-100T **never flies**; it is the ground 
    -----+-------------------------------------------------  access track
         |
    [CHASE VEHICLE]        [GROUND STATION TABLE]
-    Starlink on tripod     +-- Laptop: live dashboard (filmed, S11)
+    Starlink on tripod     +-- Laptop: live dashboard (only /video is filmed, S11)
     10-15 m from table     +-- LoRa ground: Adafruit Bonnet + Pi
     (clear sky view,       +-- RTL-SDR Blog V4 + laptop SDR display
      own power)            +-- Sponsor backdrop banner (S5) behind table
@@ -363,6 +363,7 @@ From MISSION_PLAN §2.1/O6: the Nexys A7-100T **never flies**; it is the ground 
 | Element | Spec / position | Label |
 |---|---|---|
 | LoRa ground receiver | Adafruit LoRa Bonnet (RFM95W 915 MHz) on Raspberry Pi, at the table | [from-parts-list] |
+| Laptop with `ground/dashboard.py` | Two pages. The crew's page shows the map, where to point the antenna and where the payload should land: keep it out of every picture. The page `/video` is the one to film (MISSION_PLAN §11). It never gets a position, but it shows distance and direction from the station, so nobody says where the station is until the payload is back | [written, has only seen made-up flights] |
 | 915 MHz Yagi | 9 dBi, 16 ft RG58 feed, on a 3 m mast [estimated height]; a crew member tracks the predicted bearing — at 30 km altitude the geometry is forgiving, elevation matters more than azimuth precision | [from-parts-list antenna; mast estimated] |
 | RTL-SDR Blog V4 | Table, whip on a 2 m pole, ≥ 2 m from the Yagi mast (keep the SDR's noise floor clean; it is receive-only in this plan — MISSION_PLAN §4.2) | [from-parts-list] |
 | Starlink terminal | On its own tripod/ground mount 10–15 m from the table [estimated], clear sky, **ground only** — backhaul for the dashboard/stream (MISSION_PLAN §4.2 states the full why: too big, too power-hungry, not rated to fly) | [from-parts-list — $0, already owned] |

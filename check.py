@@ -2,8 +2,9 @@
 
     python check.py [--strict] [FOLDER or FILE ...]
 
-Needs Python, git and a clone of the repo. The C tests need a C compiler, three of the studies numpy, the FPGA parts the
-open-source tools (yosys, nextpnr, icestorm). What cannot run here is listed as skipped; with --strict it counts as failed.
+Needs Python, git and a clone of the repo. The C tests need a C compiler, those of the web pages Node.js, three of the studies
+numpy, the FPGA parts the open-source tools (yosys, nextpnr, icestorm). What cannot run here is listed as skipped; with
+--strict it counts as failed.
 Tests on a computer show nothing about a real board, radio or balloon. The search for private things knows forms, such as
 keys and positions. It cannot know names, places or prices, so read what you publish."""
 import argparse
