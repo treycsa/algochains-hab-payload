@@ -42,8 +42,8 @@ OUTSIDE = {
 }
 KEEPSAKES = {"K1, south face": (130, -FOAM, 72), "K2, east face": (260 + FOAM, 130, 105),   # centres
              "K3, west pocket": (30, 215, 25), "K4, east pocket": (230, 215, 25)}
-SPREAD_G = {"Outer box": SHELL_G, "Printed parts": 104, "Bridle and swivel": 60, "Dry bag": 30}  # taken as centred
-BOOM_AT, BOOM_G = (130, -FOAM - 250, 100), 38    # the camera's plate, its arms counted as if they were out there too
+SPREAD_G = {"Outer box": SHELL_G, "Printed parts": 92, "Bridle and swivel": 60, "Dry bag": 30}  # taken as centred
+BOOM_AT, BOOM_G = (130, -FOAM - 250, 100), 50    # the camera's foam plate, its arms counted as if they were out there too
 LOADS = {  # grams in bay A, bay B, K1 to K4
     "All empty": (0, 0, 0, 0, 0, 0),
     "Flight 1, 225 g in each bay": (225, 225, 0, 0, 0, 0),

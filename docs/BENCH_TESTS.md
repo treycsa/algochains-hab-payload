@@ -223,6 +223,7 @@ No chamber: write down that the test was not done. A paper review is not a pass,
 | Limit | Pass |
 |---|---|
 | Structure and batteries | Intact, nothing has moved |
+| Camera's plate and its rods, on the box in every drop (proposed) | They may break, but the wall behind them stays whole and no piece comes loose |
 | Height for the real electronics (proposed) | At least 1.3 m, which hits at 5 m/s |
 | Afterwards | One hour of T1 passes, and the cut-down's pin wire is whole |
 | Backup tracker (proposed) | Reports its place outdoors afterwards, with the box as it fell, on each side and upside down |

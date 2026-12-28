@@ -33,7 +33,7 @@ class Layout(unittest.TestCase):
     def test_a_heavier_plate_still_hangs_within_the_limit(self):
         old = b.BOOM_G
         try:
-            b.BOOM_G = 100
+            b.BOOM_G = 113    # printed solid, from the volume in the 3D model
             self.assertLess(max(b.balance(load)[3] for load in b.LOADS.values()), b.TILT_LIMIT)
         finally:
             b.BOOM_G = old

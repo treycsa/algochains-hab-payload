@@ -90,13 +90,13 @@ Sizes from makers or sellers: [modem](https://docs.groundcontrol.com/iot/rockblo
 
 | Load | Box | Centre of mass off the middle | Hangs crooked by |
 |---|---:|---:|---:|
-| All empty | 1,258 g | 21 mm | 1.7° |
-| Flight 1, 225 g in each bay | 1,708 g | 15 mm | 1.2° |
-| Flight 1, 250 g in one bay | 1,508 g | 20 mm | 1.6° |
-| Flight 1, 250 g in bay B and both outside panels | 1,708 g | 28 mm | 2.3° |
-| All full, 900 g | 2,158 g | 12 mm | 1.0° |
+| All empty | 1,258 g | 24 mm | 2.0° |
+| Flight 1, 225 g in each bay | 1,708 g | 18 mm | 1.4° |
+| Flight 1, 250 g in one bay | 1,508 g | 23 mm | 1.9° |
+| Flight 1, 250 g in bay B and both outside panels | 1,708 g | 31 mm | 2.5° |
+| All full, 900 g | 2,158 g | 14 mm | 1.1° |
 
-- **The camera's plate (S1) is counted out on its 250 mm arms**, 270 mm south of the inside wall. It pulls the box toward the camera, so every number here is larger than in the first version of this table. Its 38 g looks low: 400 × 150 mm of printed plastic weighs about 76 g at 1 mm thickness, without arms. With 100 g the worst load hangs 3.2° crooked, still inside the limit. Weigh the plate before the balance check.
+- **The camera's plate (S1) is made of foam, not printed.** It is counted out on its 250 mm arms, 270 mm south of the inside wall, at 50 g: 29 g for 400 × 150 mm of the box's foam, 11 g for two 6 mm wooden rods, and 10 g for printed film and glue [estimated]. The 38 g listed before was too low. The 3D model has 106 cm³ for a plate 1.2 mm thick with arms, which is about 113 g printed solid. That would hang the box up to 3.5° crooked and add 75 g. Foam and thin rods also break more easily if they hit something. The box's total stays the same: the 12 g more are covered by the lid's window frames, 16 g, which are no longer needed. Weigh the plate before the balance check.
 - **Put 225 g in each bay on flight 1**, or keep the bay on the side away from K2 the heavier one. No load in the table comes near the limit now that the bridle is longer.
 - **The weight split is 1,026 g of parts from the mass table plus 238 g that the table leaves out** ([FLIGHT_BUDGET.md](FLIGHT_BUDGET.md) section 2).
 
@@ -200,9 +200,9 @@ Design cold case: payload exterior −80 °C [estimated design case]. Two SondeH
 
 ### 1.5 Venting
 
-- One **6 mm vent hole** [estimated] in the east wall at avionics-deck height, baffled with an internal foam labyrinth: the box must equalise pressure on ascent (trapped sea-level air at 1 kPa ambient will otherwise stress seams and pop tape) — but a straight hole is a cold-air jet, hence the labyrinth.
+- One **6 mm vent hole** [estimated] in the east wall, 165 mm above the inside floor and 225 mm from the south wall, baffled with an internal foam labyrinth: the box must equalise pressure on ascent (trapped sea-level air at 1 kPa ambient will otherwise stress seams and pop tape) — but a straight hole is a cold-air jet, hence the labyrinth.
 - The BME280 may sample box or vent air for pressure only down to 300 hPa, about 9 km. It cannot measure pressure at balloon altitude. Flight altitude comes from GPS and is labelled GPS altitude.
-- Keep the vent hole clear of the K2 panel, which covers the east wall from 54 to 156 mm above the inside floor.
+- That place is clear of the K2 panel, which covers the east wall from 54 to 156 mm above the inside floor.
 - No other penetrations except: the two bay flaps, the GoPro window (camera body seals it), and the base antenna bulkhead (sealed with tape after torque check).
 
 ---
@@ -422,7 +422,7 @@ Gondola external faces: 300 × 250 mm per side = **750 cm² per face** [estimate
 
 | Surface | Dimensions / area | Seen by |
 |---|---|---|
-| **S1 — Boom plate** (printed plate on a 250 mm outrigger below the GoPro window, angled into the lens's lower frame) | 400 × 150 mm = 600 cm² total plate | **Outward GoPro at altitude** — in frame for as long as the camera films, which is only part of the flight (`PART_LIMITS.md`, point 5); divided into cells (200 × 75 mm and 200 × 150 mm) |
+| **S1 — Boom plate** (foam plate with printed film on two 250 mm wooden rods below the GoPro window, angled into the lens's lower frame) | 400 × 150 mm = 600 cm² total plate | **Outward GoPro at altitude** — in frame for as long as the camera films, which is only part of the flight (`PART_LIMITS.md`, point 5); divided into cells (200 × 75 mm and 200 × 150 mm) |
 | **S2 — South face** (GoPro face) | 750 cm² | Ground launch/recovery cameras; chase-cam; the K1 Keepsake panel lives here |
 | **S3 — East face** | 750 cm² | Launch/recovery cameras; K2 Keepsake panel here |
 | **S4 — North + West faces** | 750 cm² each | Recovery photos, build-episode B-roll, 360° walk-around |
@@ -444,14 +444,14 @@ Gondola external faces: 300 × 250 mm per side = **750 cm² per face** [estimate
 | Board plate for the inner box | Standoff pattern for iCEBreaker / OpenLog / GPS / RockBLOCK / LoRa, held above the cells | §1.2 coordinates |
 | Cell holders | Bought, three for four cells each. Straps for T4 drop survival | §3.1 |
 | Experiment bay cassette ×2 + rails | 100 × 100 × 50 mm cassette, service-stub cutouts | Internal slot spec |
-| GoPro window frame + boom plate (S1) | Window seal/retention; sponsor plate with cell grid (§5) engraved as placement guides | §1.2, §5 |
+| GoPro window frame + boom plate (S1) | Window seal/retention; foam plate, its film printed with the cell grid (§5) | §1.2, §5 |
 | Antenna bulkhead plate (base) | SMA pass-through + whip strain relief | §4.1 |
 | Ground-station mast clamp + Yagi handle | Mast mount for the 9 dBi Yagi + tracking handle | §4.2 |
 | Cutdown housing | Mechanical cutdown enclosure (partner-reviewed at T9) | §1.3 |
 
 ### 6.2 Printable parts list (the filament asks, itemised)
 
-Filament: **ASA or PETG** — ASA preferred for UV/cold on external parts (boom plate, window frame), PETG acceptable for internal decks. **No PLA flies** (brittle at −60 °C) [estimated — standard polymer cold behaviour; T2/T4 verify the printed set].
+Filament: **ASA or PETG** — ASA preferred for UV/cold on external parts (window frame), PETG acceptable for internal decks. **No PLA flies** (brittle at −60 °C) [estimated — standard polymer cold behaviour; T2/T4 verify the printed set].
 
 | Part | Qty | Filament est. | Print time est. |
 |---|---:|---:|---:|
@@ -459,10 +459,9 @@ Filament: **ASA or PETG** — ASA preferred for UV/cold on external parts (boom 
 | Experiment cassettes | 2 | 30 g ea | 2.0 h ea |
 | Bay rack rails | 1 set | 20 g | 1.5 h |
 | GoPro window frame | 1 | 12 g | 1.0 h |
-| Boom plate (S1) + outriggers | 1 | 38 g | 3.0 h |
 | Base bulkhead plate | 1 | 10 g | 0.75 h |
 | Mast clamp + Yagi handle (ground) | 1 set | 30 g | 2.0 h |
-| **Total** | | **≈ 185 g, of which 155 g flies** | **≈ 13 h** |
+| **Total** | | **≈ 147 g, of which 117 g flies** | **≈ 10 h** |
 | Spares/reprints allowance (×1.5 on small parts) | | ≈ 80 g | ≈ 6 h |
 
 [All filament/time figures estimated — consumer FDM rates.] The mass table in §2 counts 85 g of it, and FLIGHT_BUDGET.md section 2 adds the rest of the parts that fly. Every part is weighed at W2.
@@ -482,6 +481,7 @@ The walls stand between the base and the lid, so they are 210 mm high: 210 + 20 
 | Base (antenna bulkhead + downward port cut) | 300 × 300 | 1 | Port blanked Flight 1 (§1.2) |
 | Lid (plain) | 300 × 300 | 1 | No windows: the antennas look through the foam (§1.2) |
 | Inner box (§1.2): two 220 × 170, two 220 × 70, two 130 × 70 | about 0.12 m² | 1 set | Cut from the rest of the sheet |
+| Plate for the camera (S1) | 400 × 150 | 1 | Two holes for the 6 mm rods |
 | Internal insulation baffles / keepsake pocket dividers / strips under the inner box | offcuts | — | Cut from sheet waste |
 
 ### 6.4 Build sequence (estimated hours — crew, post-G0 procurement)
