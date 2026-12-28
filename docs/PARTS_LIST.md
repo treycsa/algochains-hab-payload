@@ -1,7 +1,7 @@
 # Rockoon FPGA Satellite — Live-Priced Parts List
 
 **Mission:** High-altitude balloon payload, 30–35 km, small FPGA payload (Nexys A7 stays on the ground as the twin), LoRa 915 MHz + Iridium sky-to-ground link, Starlink ground backhaul (already owned).
-**Budget:** $3,000 total · **Purchases made:** ZERO — this is a priced shopping / sponsor-ask list only.
+**Budget:** $5,000 total, raised from $3,000 on 2026-12-27 · **Purchases made:** ZERO — this is a priced shopping / sponsor-ask list only.
 **Date checked:** 2026-12-25 for unchanged lines. Balloon, parachute and helium quantity revised 2026-12-26 against `FLIGHT_BUDGET.md`. The 1500 g balloon and 6 ft parachute prices were read from retailer pages on 2026-12-26. Prices and stock can move — re-verify at sponsor/order time. Nothing has been bought.
 **Flags:** ESSENTIAL = flight does not happen / is not safe without it · NICE = improves data, video, or odds · SPONSOR-ABLE = a sponsor could plausibly donate it in kind (can combine with the other flags).
 **Qty basis:** TWO flights. Reusable hardware is bought once; balloons are per-flight; one 219 cu ft helium tank covers **one** flight. The full-bay fill target is 182 cu ft [estimated]. Fill loss is unknown. **Purchase gate:** buy one tank when funded, and the second only after Flight 1 works. The balloon filler is bought once.
@@ -92,7 +92,7 @@
 
 ---
 
-## RECONCILIATION vs $3,000
+## RECONCILIATION vs $5,000
 
 | Group | Subtotal |
 |---|---:|
@@ -105,10 +105,10 @@
 | **Merchandise + services subtotal, priced lines only** | **$2,708.43** |
 | Shipping + sales tax buffer (10% — covers multi-retailer shipping and sales tax) | $270.84 |
 | **PRICED TOTAL** | **$2,979.27** |
-| **Budget** | **$3,000.00** |
-| **HEADROOM on priced lines** | **$20.73** |
+| **Budget** | **$5,000.00** |
+| **HEADROOM on priced lines** | **$2,020.73** |
 
-**Status: priced lines UNDER budget by $20.73. Purchases: ZERO.** Lines marked OPEN are priced as candidates and are not chosen yet. These are not in the total yet, and together they do not fit in the $20.73:
+**Status: priced lines UNDER budget by $2,020.73. Purchases: ZERO.** Lines marked OPEN are priced as candidates and are not chosen yet. These are not in the total yet:
 
 - a fill scale that reads to 50 g or better: candidate $10.99, OPEN
 - two power meters for T2, one for each string: Adafruit INA228 (PID 5832), $14.95 each, $29.90 together, OPEN. No meter is owned, so B rows 9 and 10 wait for them too. The ground station's Raspberry Pi, next line, reads them
@@ -124,11 +124,11 @@
 - two resistors, a stacking header for the Raspberry Pi, a programming cable, wire and connectors
 - a low-pressure sensor, if pressure is wanted above 9 km
 
-**Priced candidates together: $224.69.** That is **$203.96 over the $3,000**, before their shipping and tax and before everything in the list that has no price. Nothing is ordered. Before any order, the overage has to be found inside the list or come from a sponsor. The outside-air probe and the safety lines may not be cut for it.
+**Priced candidates together: $224.69.** With them the list comes to **$3,203.96**, which leaves **$1,796.04** of the $5,000. That is before their shipping and tax and before everything in the list that has no price. Nothing is ordered. The room is not a reason to buy more: each new line still needs its own reason. If money gets short, the outside-air probe and the safety lines may not be cut.
 
-**Going over the $3,000 by $123.32** is reported as accepted by the project owner on 2026-12-27, for the candidates of that day only. **It does not cover the $80.64 added since:** the Raspberry Pi with its supply, the three holders and the camera's card. The owner still has to confirm it before the first order. Nothing is ordered before sponsor money has arrived.
+**The budget was $3,000 until 2026-12-27.** The project owner raised it to $5,000 that day. This answers the open question whether the list may go over $3,000. The table in `MISSION_PLAN.md` section 7 and the amount at gate G0 still show the old figure and wait for a ruling. The rule stays: nothing is ordered before the money has arrived or is promised in writing.
 
-**Assumption:** both cut-downs come back from Flight 1. If the Bounder is lost, Flight 2 needs another $315 plus the buffer. That breaks the $3,000 limit, so Flight 2 would wait for more sponsor money.
+**Assumption:** both cut-downs come back from Flight 1. If the Bounder is lost, Flight 2 needs another $315 plus the buffer. That fits in the $5,000.
 
 Suggested uses for the priced headroom, in priority order (none spent without owner approval / sponsor funding):
 1. **The unpriced items above** — required for flight and for the neck-lift measurement.
