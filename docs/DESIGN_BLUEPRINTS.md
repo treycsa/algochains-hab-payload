@@ -21,7 +21,7 @@
 | Wall material | EPS/XPS foam board, 20 mm thick, taped seams (gondola basket lot) | [from-parts-list — Consumables §6, $75 estimate lot] |
 | Internal clear volume | 260 × 260 × 210 mm | [estimated — external minus 2 × 20 mm walls] |
 | Structure concept | Foam box with a second foam box inside it for cells and electronics (section 1.2), printed mounts (§6) | [estimated — design choice] |
-| Suspension | 4-point bridle to a single top swivel, converging 150 mm above the lid | [estimated — standard HAB practice] |
+| Suspension | 4-leg bridle to a single top swivel, converging 600 mm above the lid. It runs under the box as a sling (section 1.3) | [estimated — proposed 2026-12-27, before that 150 mm and four mounts] |
 | Descent-rate design point | ≤ 5 m/s at landing under the Rocketman 6 ft chute, and only if the burst latex is cut away | [target — MISSION_PLAN §6.5; paper landing 4.2 m/s sea level / 4.5 m/s at 1,500 m with full bays, FLIGHT_BUDGET.md] |
 
 **Why a box, why foam:** foam is simultaneously structure, insulation (§1.4), and crash absorption (test T4 drop). It is also the cheapest printable-adjacent structure in the parts list — the printed parts (§6) are mounts *inside* the foam shell, which is exactly the split the in-kind filament asks were written against.
@@ -86,17 +86,17 @@ Seen from above. North is up.
 
 Sizes from makers or sellers: [modem](https://docs.groundcontrol.com/iot/rockblock/specification/dimensions), [logger](https://github.com/sparkfun/OpenLog_Artemis) (30.5 mm square in its board file), [backup tracker](https://www.globalstar.com/getmedia/9fc49d30-721a-462c-849b-67ac4e9f7691/spot-trace_sales-sheet.pdf), [camera](https://cliftoncameras.co.uk/uploads/downloads/Product%20Specifications/GoPro/GoPro%20Hero%20Full%20Spec.pdf), and a [holder for four cells](https://www.adafruit.com/products/3859) as an example. No maker's size was found for the iCEBreaker, so its 70 × 65 mm is a guess. The UPduino v3.1 fallback should fit easily: the v3.01 board file is 62 × 22 mm. The other sizes are guesses too.
 
-**Balance.** The bridle's legs are taken to meet 150 mm above the lid (section 1.1). Longer legs make the tilt smaller. The limit is 5°, ruled 2026-12-27. A layout that cannot meet it needs a new ruling.
+**Balance.** The bridle's legs meet 600 mm above the lid (section 1.1). That holds only if all four are equally long: a leg that is 5 mm too long can add about 0.7°. The limit is 5°, ruled 2026-12-27. A layout that cannot meet it needs a new ruling.
 
 | Load | Box | Centre of mass off the middle | Hangs crooked by |
 |---|---:|---:|---:|
-| All empty | 1,258 g | 9 mm | 2.0° |
-| Flight 1, 225 g in each bay | 1,708 g | 6 mm | 1.3° |
-| Flight 1, 250 g in one bay | 1,508 g | 13 mm | 2.8° |
-| Flight 1, 250 g in bay B and both outside panels | 1,708 g | 21 mm | 4.7° |
-| All full, 900 g | 2,158 g | 7 mm | 1.4° |
+| All empty | 1,258 g | 9 mm | 0.7° |
+| Flight 1, 225 g in each bay | 1,708 g | 6 mm | 0.5° |
+| Flight 1, 250 g in one bay | 1,508 g | 13 mm | 1.0° |
+| Flight 1, 250 g in bay B and both outside panels | 1,708 g | 21 mm | 1.7° |
+| All full, 900 g | 2,158 g | 7 mm | 0.5° |
 
-- **Put 225 g in each bay on flight 1**, or keep the bay on the side away from K2 the heavier one. A full bay B together with both outside panels only just stays under the limit.
+- **Put 225 g in each bay on flight 1**, or keep the bay on the side away from K2 the heavier one. No load in the table comes near the limit now that the bridle is longer.
 - **The weight split is 1,026 g of parts from the mass table plus 238 g that the table leaves out** ([FLIGHT_BUDGET.md](FLIGHT_BUDGET.md) section 2).
 
 **What this changes**
@@ -104,7 +104,7 @@ Sizes from makers or sellers: [modem](https://docs.groundcontrol.com/iot/rockblo
 - **The large printed decks and the battery sled are gone**, ruled 2026-12-27. The inner box carries the cells and boards. A small printed plate of about 180 × 116 mm holds the upper layer. That saves about 105 g of printing, and the inner box's foam adds 59 g.
 - **Both antennas look up through 40 mm of dry foam.** Foam lets these radio waves through, so no window is cut into the inner box. The modem and GPS are 138 mm apart, against the 100 mm rule in section 4.1.
 - **The GPS breaks the 50 mm rule of section 4.1.** The cells lie beneath it, 21 mm away at the nearest point. They do not block the sky. The closed-box check in T8 decides. If it fails, the GPS moves.
-- **The bays stay outside the inner box** and may get as cold as −70 °C. They stand side by side and open from the bottom or the side, so the rack on the east wall is gone.
+- **The bays stay outside the inner box** and may get as cold as −70 °C. They stand side by side, so the rack on the east wall is gone. Each opens through the wall beside it, bay A to the west and bay B to the east, because the sling crosses the base.
 - **The logger's memory card is behind two layers of foam.** Opening the box takes longer, so film it that way.
 - **The box sensor no longer sits at the vent.** It reads the pressure of the inner box, which needs a small baffled hole of its own.
 - The camera stays outside the inner box against its window, and is rated only to −10 °C (section 8 item 16).
@@ -174,8 +174,11 @@ Total train length below the balloon neck: **≈ 6.3 m** [estimated — sum of t
 <!-- end of table -->
 
 - **The 350 lb have no margin.** The drag of a tumbling box is a guess. With a coefficient of 0.8 instead of 1.05 a box that falls flat reaches 351 lb after the planned burst.
-- **Two legs can carry everything.** Four legs of slightly different length do not share a pull evenly. If they meet 150 mm above the lid, as in section 1.1, one of two opposite legs carries 0.87 of the pull, or 303 lb. At 600 mm it is 0.53, or 186 lb, and the box hangs straighter. Section 1.1 is to change to 600 mm. The legs are taken to pull at the corners of the lid.
-- **A mount in 20 mm foam may well fail at that.** Proposed: let the legs run under the box as a sling, so that the foam is pressed and not torn.
+- **Two legs can carry everything.** Four legs of slightly different length do not share a pull evenly. If they met 150 mm above the lid, one of two opposite legs would carry 0.87 of the pull, or 303 lb. At 600 mm it is 0.53, or 186 lb, and the box hangs straighter. So section 1.1 has 600 mm. The legs are taken to pull at the corners of the lid.
+- **The sling (proposed).** A mount in 20 mm foam may well fail at 186 lb. So two cords run under the box, and the foam is pressed and not torn. Each goes from the meeting point to a corner of the lid, down that edge, across the base to the opposite corner, and up again. That is about 2.2 m of cord each, without the knots.
+  - **Nothing may slide.** Tie the cords together where they cross under the base, and hold them at all eight corners. If they can slide, the box can tip.
+  - **The cord cuts into bare foam.** At 186 lb it presses on each lower corner with about 1,170 N. Foam that gives way near 100 kPa [typical of light foam, ours is not known] would need about 120 cm² there. So every corner gets a stiff angle that spreads the load. Its size waits for the foam and the pull test.
+  - **Keep the base antenna, its plate and the port away from both diagonals.** On the walls the cords run along the edges, clear of the camera's window and the panels.
 - **Inside the box** 350 lb are about 60 times the weight of each part for a moment. Cells, camera and bays must stay in place.
 - **The maker gives no strength for the parachute's lines.** Ask before buying.
 - One [wind tunnel study](https://doi.org/10.5028/jatm.v10.752) of a 2 ft parachute measured 1 to 20% more pull than the manual's method gives, with the greatest difference at low speed.
@@ -469,7 +472,7 @@ Filament: **ASA or PETG** — ASA preferred for UV/cold on external parts (boom 
 | South wall (GoPro window cut) | 300 × 250 | 1 | Window 60 × 60 centred 159 mm above the inside floor |
 | North wall (plain) | 300 × 250 | 1 | |
 | East wall (vent labyrinth + service flap cut) | 260 × 250 | 1 | Vent per §1.5 |
-| West wall (plain) | 260 × 250 | 1 | |
+| West wall (service flap for bay A cut) | 260 × 250 | 1 | Bay A per §1.2 |
 | Base (antenna bulkhead + downward port cut) | 300 × 300 | 1 | Port blanked Flight 1 (§1.2) |
 | Lid (2 antenna windows cut) | 300 × 300 | 1 | Windows per §4.1 positions |
 | Inner box (§1.2): two 220 × 170, two 220 × 70, two 130 × 70 | about 0.12 m² | 1 set | Cut from the rest of the sheet |

@@ -69,7 +69,7 @@ What costs least and can stop the project comes first. A line needs all the line
 | Bays together, flight 1 | At most 450 g, until T5 says otherwise |
 | Weight in ounces divided by the smallest face in square inches | At most 3. Expected 0.66 |
 | Weak link, each of three samples | Holds 25 lb (proposed) and parts below 50 lb. Best is 35 to 40 lb |
-| One bridle leg with its knots and its mount or sling (proposed) | Holds 186 lb (84 kg) for one minute, if the legs meet 600 mm above the lid. That is its share if two opposite legs carry the hardest opening of the parachute, 350 lb |
+| One bridle leg with its knots and its mount or sling (proposed) | Holds 186 lb (84 kg) for one minute, if the legs meet 600 mm above the lid. That is its share if two opposite legs carry the hardest opening of the parachute, 350 lb. Write down how deep the cord or its corner angle has pressed into the foam |
 | Swivel and parachute lines (proposed) | The maker's rating, written down: 350 lb for the swivel and for all lines together |
 | Hangs crooked, lifted by the bridle, for each way the bays may be loaded | At most 5°, ruled 2026-12-27. The paper figures are in DESIGN_BLUEPRINTS section 1.2 |
 

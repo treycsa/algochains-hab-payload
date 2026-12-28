@@ -35,6 +35,13 @@ class Layout(unittest.TestCase):
         empty, one = b.balance(b.LOADS["All empty"]), b.balance(b.LOADS["Flight 1, 250 g in one bay"])
         self.assertAlmostEqual(one[1][0], (empty[0] * empty[1][0] + 250 * 75) / one[0])
 
+    def test_blueprint(self):
+        text = (f.pathlib.Path(b.__file__).resolve().parent.parent / "docs" / "DESIGN_BLUEPRINTS.md").read_text(encoding="utf-8")
+        for name, load in b.LOADS.items():
+            total, _, off, tilt = b.balance(load)
+            self.assertIn(f"| {name} | {total:,.0f} g | {off:.0f} mm | {tilt:.1f}° |", text)
+        self.assertIn(f"converging {b.HANG_MM} mm above the lid", text)
+
     def test_same_weight_as_the_flight_budget(self):
         extra = sum(f.CORRECTIONS.values())
         for name, load in (("empty bays", "All empty"), ("full bays", "All full, 900 g")):
