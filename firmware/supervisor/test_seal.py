@@ -1,6 +1,6 @@
 """Test the seal's C code against published values, Python's own hashes and ground/seal.py.   python test_seal.py [cc|clang|gcc]
 
-The published values are those of NIST for SHA-256 and of RFC 4231 for HMAC-SHA-256. All of this runs on a computer: it
+The published values are NIST's examples for SHA-256 and those of RFC 4231 for HMAC-SHA-256. All of this runs on a computer: it
 shows nothing about the logger board, and not how long a seal takes there.
 """
 import collections
@@ -81,6 +81,7 @@ def sealed(k, data):
 
 class Hashes(unittest.TestCase):
     def test_published_values_of_sha256(self):
+        """NIST's examples, and the value for no bytes at all, which is Python's own."""
         for data, value in ((b"abc", "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"),
                             (b"", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"),
                             (b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq",
@@ -178,6 +179,10 @@ class Beacons(unittest.TestCase):
             other = raw[: bit // 8] + bytes([raw[bit // 8] ^ 1 << bit % 8]) + raw[bit // 8 + 1 :]
             self.assertEqual(closed(k, other), (45, other + b"\xee" * 5), bit)
             self.assertEqual(beacon.read(other)[0], [], bit)
+        for version in (0, 3, 255):                                     # with a right checksum, but no beacon that the ground knows
+            other = raw[:2] + bytes([version]) + raw[3:43]
+            other += crc16(other).to_bytes(2, "big")
+            self.assertEqual(closed(k, other), (45, other + b"\xee" * 5), version)
 
 
 class KeyFile(unittest.TestCase):

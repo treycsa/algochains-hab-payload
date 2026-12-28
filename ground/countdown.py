@@ -1,7 +1,8 @@
 """The launch-day countdown: every item is go or no-go by a rule fixed in advance. Standard library only.
 
 python countdown.py NAME --radio RECEIVE_LOG.csv --inbox SATELLITE_LOG.csv --site-height METRES --battery-min VOLTS
-python countdown.py --check NAME.jsonl [SEAL]    check a flight record, and say which of its lines a seal belongs to
+python countdown.py --check NAME.jsonl [SEAL]    check a flight record, and say which of its lines a seal belongs to. This seal is
+                                                 a checksum, and is meant to be filmed. It is not the seal on a beacon (seal.py)
 python countdown.py --paper                      print the list for the helpers
 
 Two steps cannot be undone: the fill and the release. Each has a poll, which is go only when every item that it needs is go and

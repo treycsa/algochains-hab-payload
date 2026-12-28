@@ -132,8 +132,8 @@ int seal_beacon(const seal_t *s, uint8_t *beacon) {
     enum { SAID = BEACON_SIZE - 2 };                        // what a beacon says: all but its checksum
     uint8_t said[SAID], mark[SEAL_SIZE];
     if (beacon[2] == 2) return SEAL_BEACON;                 // it has its seal already
-    // A bit has flipped since the beacon was made: it goes out as it is, so that the ground sees the damage.
-    if (beacon_crc16(beacon, SAID) != (beacon[SAID] << 8 | beacon[SAID + 1])) return BEACON_SIZE;
+    // No beacon of version 01, or one in which a bit has flipped since it was made: it goes out as it is, and the ground sees that.
+    if (beacon[2] != 1 || beacon_crc16(beacon, SAID) != (beacon[SAID] << 8 | beacon[SAID + 1])) return BEACON_SIZE;
     for (int i = 0; i < SAID; i++) said[i] = beacon[i];
     said[2] = 2;                                            // the version that says: a seal follows
     if (!seal_make(s, said, SAID, mark)) return BEACON_SIZE;        // as it was, and without a seal

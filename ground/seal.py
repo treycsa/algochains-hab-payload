@@ -4,7 +4,8 @@ few for a seal, and enough here: a stranger has to guess one of a million millio
 firmware/supervisor/seal.c makes the same seal on the payload, and firmware/supervisor/test_seal.py compares the two. A beacon with
 its seal is 50 bytes, and beacon.py has the layout. Standard library only.
 
-    python seal.py new FILE      make the key of a flight and write its file. A file that is there already is left alone
+    python seal.py new FILE      make the key of a flight and write its file. A file that is there already is left alone. On a Mac or
+                                 on Linux only its owner can read it. On Windows it is as open as the folder that it lies in
     python seal.py check FILE    is this a whole key file? It prints the four check digits, never the key
 
 A key file is one line: 32 hex digits, a space, and 4 hex digits, which are the CRC of the 16 bytes as a beacon has it. The payload
@@ -89,14 +90,21 @@ def main(args):
     if command == "new":
         if not path.lower().endswith(".key"):
             sys.exit(f"{path}: the name has to end in .key. .gitignore keeps such files out of this repository, which is public.")
+        text = line(secrets.token_bytes(KEY)).encode("ascii")
         try:
-            handle = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)      # for its owner alone, where the system knows that
+            handle = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)      # for its owner alone. Windows does not do that
         except FileExistsError:
             sys.exit(f"{path} is there already. A key is made once for a flight: move the old file away first.")
         except OSError as error:
             sys.exit(f"{path}: {error.strerror}")
-        with os.fdopen(handle, "w", encoding="ascii", newline="\n") as f:
-            f.write(line(secrets.token_bytes(KEY)))
+        try:
+            try:
+                os.write(handle, text)
+            finally:
+                os.close(handle)
+        except OSError as error:                                # a full disk: a file without a key would stand in the way of the next try
+            os.remove(path)
+            sys.exit(f"{path}: {error.strerror}")
     try:
         with open(path, encoding="ascii", newline="") as f:
             key = read(f.read())
