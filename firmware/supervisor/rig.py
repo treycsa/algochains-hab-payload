@@ -38,6 +38,7 @@ def ubx(cls, id_, payload):
 class Rig:
     def __init__(self, t=0):
         self.s, self.t, self.out = C.create_string_buffer(1024), t, C.create_string_buffer(beacon.SIZE)
+        self.cuts = 0                       # how often the power of the wires was to be cut
         lib.supervisor_init(self.s, C.c_uint32(t))
 
     def bytes(self, name, data):
@@ -51,6 +52,7 @@ class Rig:
         """Return (beacon or None, reset wanted)."""
         self.t = (self.t + wait) & 0xFFFFFFFF
         todo = lib.supervisor_poll(self.s, C.c_uint32(self.t), self.out)
+        self.cuts += todo >> 3 & 1
         if not todo & 1:
             return None, bool(todo & 2)
         (b,), skipped = beacon.decode(self.out.raw)

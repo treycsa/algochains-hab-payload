@@ -181,7 +181,7 @@ class Supervisor(unittest.TestCase):
     def test_a_flipped_bit_is_soon_forgotten(self):
         """Each bit of the supervisor's memory in turn is wrong at a moment when both frames are half received. Nothing outside that memory
         may change, the power of the wires may be cut once at most, and from half a minute later on the beacons come every 10 s with the
-        right readings."""
+        right readings. The number of a beacon and that of the FPGA's resets can stay wrong: they are only passed on."""
         packet, report = encode(Record(0, 77, 5, 12_000_024)), nav_pvt()
         r, fill = Rig(), b"\xaa" * 1024
         C.memmove(r.s, fill, 1024)
@@ -208,13 +208,14 @@ class Supervisor(unittest.TestCase):
         r.bytes("gps", report[:70])
         t, before = r.t, int.from_bytes(r.s.raw[:size], "little")
         for bit in range(8 * size):
-            r.t = t
+            r.t, r.cuts = t, 0
             C.memmove(r.s, (before ^ 1 << bit).to_bytes(size, "little") + fill, 1024)
-            cuts = sum(bool(lib.supervisor_poll(r.s, C.c_uint32(t), r.out) & 8) for _ in range(5))      # before the next report
-            self.assertLessEqual(cuts, 1, f"byte {bit // 8}, bit {bit % 8}")
+            for _ in range(5):                              # passes before the next report
+                r.poll()
             r.bytes("fpga", packet[9:])
             r.bytes("gps", report[70:])
             late = {s: b for s, b in run(55).items() if s > 30}
+            self.assertLessEqual(r.cuts, 1, f"byte {bit // 8}, bit {bit % 8}")
             self.assertEqual(r.s.raw[size:], fill[size:], f"byte {bit // 8}, bit {bit % 8}")
             self.assertEqual([*late.values()], [right] * len(late), f"byte {bit // 8}, bit {bit % 8}")
             self.assertEqual({b - a for a, b in zip(late, [*late][1:])}, {10}, f"byte {bit // 8}, bit {bit % 8}")

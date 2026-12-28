@@ -55,6 +55,7 @@ struct World {
     uint32_t busy, pause, room, files;  // of the card: us of work after a write, us more after the next one, free clusters
     int32_t battery;                    // of 16384
     float board;                        // C
+    uint32_t flip;                      // bits that are to turn over, once, in the count of the bytes on the FPGA's wire
     uint32_t longest, waiting, lost;    // the longest time that nobody fed the watchdog, the most serial bytes waiting, those dropped
     uint8_t data[256];                  // sent or received
     void (*tick)();
@@ -75,7 +76,7 @@ struct Ring {
         byte[(uint8_t)(first + count++)] = b;
         return true;
     }
-    int get(int none) { return count ? (count--, byte[first++]) : none; }
+    int get(int none) { return count ? (count = (int)(count - 1u), byte[first++]) : none; }  // a damaged count can go round
 };
 
 // Time, the watchdog and the serial ports
@@ -157,7 +158,11 @@ void Apollo3WDT::restart() {
 }
 
 HardwareSerial Serial, Serial1;
-int HardwareSerial::available() { return serial.count; }
+int HardwareSerial::available() {
+    serial.count = (int)((uint32_t)serial.count ^ w->flip);
+    w->flip = 0;
+    return serial.count;
+}
 int HardwareSerial::read() { return serial.get(-1); }
 size_t HardwareSerial::write(const uint8_t *data, size_t size) {
     memcpy(w->data, data, size);

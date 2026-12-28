@@ -243,7 +243,9 @@ void loop() {
   wdt.restart();
   uint32_t now = millis();
 
-  for (int waiting = Serial1.available(); waiting > 0; waiting--) {     // what comes meanwhile is read on the next pass
+  // What comes meanwhile is read on the next pass. If a flipped bit makes the library's count huge or negative, this goes on until the
+  // watchdog starts the logger again. That puts the count right.
+  for (uint32_t waiting = Serial1.available(); waiting; waiting--) {
     uint8_t byte = Serial1.read();
     if (fpga_off) continue;                    // noise from an unpowered board
     supervisor_fpga_byte(&sup, byte, now);

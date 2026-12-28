@@ -417,6 +417,21 @@ class TestFlight(unittest.TestCase):
         f = self.fly("fpga-wire-loose", fpga=(570, 620), pulses=(590, 640))
         self.assertEqual(len(f.fpga_cuts), 10)
 
+    def test_a_flipped_bit_in_the_count_of_its_bytes(self):
+        """The serial library counts the bytes that wait on its wire. Each bit of that count in turn is wrong once, as radiation could do
+        it. With a high one the program reads until the watchdog starts the logger again. After a minute the packets are on the card and
+        in the beacons as before."""
+        for bit in range(32):
+            f = fly.Flight(False)
+            f.end = 240
+            f.at(100.3, f.world, flip=1 << bit)
+            f.run()
+            self.assertLessEqual(len(f.restarts), bit > 9, bit)                  # a low one costs nothing but old bytes
+            made = {r for t, r in f.fpga.sent if 160 < t < f.end - 11}
+            kept = {r for name, data in f.card.items() if name[0] == "F" for r in fly.packets.decode(data)[0]}
+            self.assertEqual((len(made) > 60, made - kept), (True, set()), bit)
+            self.assertEqual({b.valid & fly.beacon.FPGA for t, b in f.beacons if t > 160}, {fly.beacon.FPGA}, bit)
+
     # Satellite messages
 
     def test_cut_during_a_message(self):
