@@ -17,7 +17,7 @@ import tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[2] / "ground"))
-from packets import NO_PPS, Record, decode
+from packets import NO_INTERVAL, NO_PPS, Record, decode
 from stats import HZ, ppm
 
 REGISTERS = (("sync", 2), ("pps_q", 1), ("ticks", 48), ("last_pps", 48), ("have_pps", 1), ("quiet", 32), ("seq", 32), ("dropped", 1),
@@ -96,8 +96,10 @@ def believed(faults):
 
 
 def disagrees(records):
-    """Proposed check 1: without a packet missing between them, two counts are as far apart as the later packet says."""
-    return any(not b.flags and b.seq == a.seq + 1 and b.ticks - a.ticks != b.interval for a, b in zip(records, records[1:]))
+    """Proposed check 1: without a packet missing between them, two counts are as far apart as the later packet says.
+    The earlier one must have come with a pulse: an interval runs from the last pulse, not from a heartbeat."""
+    return any(not a.flags & NO_PPS and not b.flags and b.seq == a.seq + 1 and b.ticks - a.ticks != b.interval
+               for a, b in zip(records, records[1:]))
 
 
 def jumps(faults):
