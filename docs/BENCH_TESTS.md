@@ -194,7 +194,7 @@ This finds loose plugs and cells. It proves no level of vibration: NASA's [stand
 | Hottest cell | Never above 60 °C, the maker's limit, also in the ground hold |
 | Energy until empty, main string of 8 cells at −30 °C | At least 10.8 Wh, measured. Below 7.2 Wh it cannot fly |
 | Energy until empty, heater string of 4 cells at −30 °C | At least 11.3 Wh, measured. Below 7.5 Wh it cannot fly |
-| Hottest air in the closed inner box, ground hold | Written down. It has no limit yet |
+| Hottest air in the closed inner box, ground hold | Written down. Proposed limit: 55 °C (`THIN_AIR.md`) |
 | Lowest pack voltage while a radio sends (proposed) | At least 5.9 V, on the meter. The logger misses short dips |
 | Camera | Runs at 1080p from a full battery until it stops by itself. Write down for how long. At least 60 minutes without a gap (proposed). The filming plan is written from this figure (`PART_LIMITS.md`, point 5) |
 | Backup tracker | Reports its place outdoors afterwards, once upright and once on its side |
@@ -211,13 +211,14 @@ Also write down the difference between the logger's own temperature and the crys
 
 - **Need:** a vacuum chamber that is made for this, at a makerspace or college. Never use a glass jar that is not rated for vacuum: it can burst inwards.
 - **Do:** pump down to about 1 kPa with the payload running. Stay 30 minutes (proposed). Let the air back in slowly.
+- **Load both bays to their cap** with a 10 ohm, 5 W resistor each, for the whole 30 minutes (proposed). Without that, the hottest part of the box is never tested. Tape a thermometer to the converter that feeds them, and one to a converter in the inner box. Keep the resistors off the foam: each makes 2.5 W.
 
 | Limit | Pass |
 |---|---|
 | Parts | None failed or damaged |
 | Afterwards | GPS and radio still work |
 | During it (proposed) | Beacons on the card without a break |
-| Voltage converter (proposed) | Below its maker's temperature limit. Thin air cools less |
+| Voltage converters (proposed) | Board at 74 °C or below, the limit of the foam near it. Write down the highest. Calculated for a room at 20 °C: about 53 °C with the plate of `THIN_AIR.md`, far too hot without plate and long wires |
 
 No chamber: write down that the test was not done. A paper review is not a pass, and the gate needs a written waiver.
 
