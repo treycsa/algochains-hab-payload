@@ -21,7 +21,7 @@ The points as they were put:
    - The same shop page says that the camera runs on USB power while it films. At 1,255 mAh and about 3.85 V (assumed) it draws roughly 3 to 5 W, so 3.6 hours take 10 to 17 Wh [estimated]. That is more than the 7.2 Wh the main string needs for everything else, so it cannot simply join that string.
    - **What that shows, at 5 m/s [estimated]:** 60 minutes end at about 18 km, 100 minutes at about 30 km. The burst comes after about 108 minutes. So the burst, the descent and the landing are most likely not on film, and in the cold perhaps not even the view from the top. Nobody may promise them.
    - **Filming plan, to be finished with the time measured in T2:** 1080p instead of 4K. Start as late as possible, because every minute of waiting costs 300 m of height. First the launch and the climb, then the view from the top, then the burst if the time reaches it. The [manual](https://www.manualslib.com/manual/3740586/Gopro-Hero.html) names a remote control that is sold separately, and voice control. It names no timer and no time-lapse. How to start the camera in the closed box is OPEN.
-   - A supply of its own was not chosen, because it adds weight that the landing speed has little room for.
+   - A supply of its own (5 V, 1 A by the manual) stays out for now, because it adds weight that the landing speed has little room for. It becomes a candidate only if T2 shows that the camera's battery falls short of the filming plan, and if its real weight fits.
    - Its memory card: 4K is listed at 50 Mb/s, so 64 GB hold 2.8 hours and 128 GB hold 5.7.
 
 ## Cold

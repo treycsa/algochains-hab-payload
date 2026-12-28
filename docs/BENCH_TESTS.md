@@ -223,6 +223,7 @@ No chamber: write down that the test was not done. A paper review is not a pass,
 | Limit | Pass |
 |---|---|
 | Structure and batteries | Intact, nothing has moved |
+| Camera's plate and its rods, on the box in every drop (proposed) | They may break, but the wall behind them stays whole and no piece comes loose |
 | Height for the real electronics (proposed) | At least 1.3 m, which hits at 5 m/s |
 | Afterwards | One hour of T1 passes, and the cut-down's pin wire is whole |
 | Backup tracker (proposed) | Reports its place outdoors afterwards, with the box as it fell, on each side and upside down |
@@ -297,4 +298,5 @@ Pass: 3 out of 3 at or below the limit, steady, no tangled lines. No line loops 
 | Contact at home | Reached |
 | Every link | Checked |
 | How far the box can be seen (proposed) | Lay box and parachute on ground like that of the landing area. Walk away until they are lost from sight, on several sides, and write the distances down |
+| One full-length run, before the practice day (proposed) | About 3.7 hours with the real boards, card, receiver and satellite modem. `ground/score.py` then judges the flight from the files of that run, and nobody corrects a file by hand |
 | Figures on the screen (proposed) | Packets received and longest gap agree with a count by hand |

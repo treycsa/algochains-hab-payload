@@ -9,7 +9,8 @@ import math
 
 OUTER = (260, 260, 210)          # inside of the outer box, DESIGN_BLUEPRINTS.md section 1.1
 FOAM = 20
-SHELL_G, SHELL_M2 = 220, 0.46    # outer box, and the foam in it by the cut list in section 6.3
+SHELL_G, SHELL_M2 = 220, 0.46    # 478 g/m2 of foam with tape, set when the walls were listed 250 mm high. With 210 mm
+                                 # walls the box has 0.415 m2 and may be 20 g lighter. The 220 g stays until it is weighed
 INNER = (180, 130, 70)           # inside of the inner box, as in heat_model.py
 INNER_AT = (20, 35, 100)         # its outside corner. Its lid touches the outer lid, so the antennas face the sky
 HANG_MM = 600                    # the bridle's legs meet this far above the outer lid
@@ -39,9 +40,10 @@ OUTSIDE = {
     "Bay B": ((135, 80, 0), (100, 100, 50), 0),
     "Finder tag": ((5, 5, 0), (32, 32, 8), 11),
 }
-KEEPSAKES = {"K1, south face": (130, -FOAM, 105), "K2, east face": (260 + FOAM, 130, 105),   # centres
+KEEPSAKES = {"K1, south face": (130, -FOAM, 72), "K2, east face": (260 + FOAM, 130, 105),   # centres
              "K3, west pocket": (30, 215, 25), "K4, east pocket": (230, 215, 25)}
-SPREAD_G = {"Outer box": SHELL_G, "Printed parts": 142, "Bridle and swivel": 60, "Dry bag": 30}  # taken as centred
+SPREAD_G = {"Outer box": SHELL_G, "Printed parts": 92, "Bridle and swivel": 60, "Dry bag": 30}  # taken as centred
+BOOM_AT, BOOM_G = (130, -FOAM - 250, 100), 50    # the camera's foam plate, its arms counted as if they were out there too
 LOADS = {  # grams in bay A, bay B, K1 to K4
     "All empty": (0, 0, 0, 0, 0, 0),
     "Flight 1, 225 g in each bay": (225, 225, 0, 0, 0, 0),
@@ -95,6 +97,7 @@ def balance(load):
     things += [([p + s / 2 for p, s in zip(INNER_AT, inner_outside())], inner_foam_g())]
     things += [(at, g) for at, g in zip(KEEPSAKES.values(), load[2:])]
     things += [([s / 2 for s in OUTER], g) for g in SPREAD_G.values()]
+    things += [(BOOM_AT, BOOM_G)]
     total = sum(g for _, g in things)
     x, y, z = (sum(at[i] * g for at, g in things) / total for i in range(3))
     off = math.hypot(x - OUTER[0] / 2, y - OUTER[1] / 2)

@@ -126,7 +126,7 @@
 
 **Priced candidates together: $224.69.** With them the list comes to **$3,203.96**, which leaves **$1,796.04** of the $5,000. That is before their shipping and tax and before everything in the list that has no price. Nothing is ordered. The room is not a reason to buy more: each new line still needs its own reason. If money gets short, the outside-air probe and the safety lines may not be cut.
 
-**The budget was $3,000 until 2026-12-27.** The project owner raised it to $5,000 that day. This answers the open question whether the list may go over $3,000. The table in `MISSION_PLAN.md` section 7 and the amount at gate G0 still show the old figure and wait for a ruling. The rule stays: nothing is ordered before the money has arrived or is promised in writing.
+**The budget was $3,000 until 2026-12-27.** The project owner raised it to $5,000 that day. This answers the open question whether the list may go over $3,000. A part is ordered only when sponsor money that has really arrived covers it (gate G0 in `MISSION_PLAN.md`). None has arrived yet.
 
 **Assumption:** both cut-downs come back from Flight 1. If the Bounder is lost, Flight 2 needs another $315 plus the buffer. That fits in the $5,000.
 
