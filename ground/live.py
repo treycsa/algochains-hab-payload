@@ -189,15 +189,17 @@ def two(f, places, station):
     The 15 minutes are those in which the beacons were heard, and a position that came by radio counts here whatever date its
     beacon carries: the date is the sender's word. Before, a second track with dates an hour ahead was followed, and this said
     nothing. So was one with more beacons than ours that were dated half a minute off: by the clock that they set, ours carried old
-    positions, and only new ones were compared. One thing is left out: a beacon that carries both the date and the position of an
-    earlier one that is compared here itself, if its date is not found wrong. That is what a silent GPS sends. Before, the
-    position alone told such a beacon, and a payload that lay still sent nothing else: where a second sender set the clock, only
-    his positions were compared. Then every earlier beacon made a repeat, also one without a fix or from before the 15 minutes,
-    which is not compared: whoever sent the date and the position of our next beacon ahead of it kept ours out again, and while
-    the payload lies still and repeats its position exactly, anybody can know both. What stays open: such beacons with a fix,
-    heard in the 15 minutes, are compared themselves, at the time at which they were heard, and ours that follow with the same
-    date and position are their repeats. All sent at one moment, they stand for ours for as long as that moment lies in the 15
-    minutes: a track that leaves our place meanwhile forms one track with them, and this says nothing."""
+    positions, and only new ones were compared. One thing is left out: a beacon with a date that does not fit this page's clock,
+    if it carries both the date and the position of an earlier one that is compared here itself and its date is not found wrong.
+    That is what a silent GPS sends. Before, the position alone told such a beacon, and a payload that lay still sent nothing
+    else: where a second sender set the clock, only his positions were compared. Then every earlier beacon made a repeat, also one
+    without a fix or from before the 15 minutes, which is not compared: whoever sent the date and the position of our next beacon
+    ahead of it kept ours out again, and while the payload lies still and repeats its position exactly, anybody can know both.
+    What stays open: such beacons with a fix, heard in the 15 minutes, are compared themselves, at the time at which they were
+    heard, and ours that follow with the same date and position are their repeats. All sent at one moment, they stand for ours
+    for as long as that moment lies in the 15 minutes: a track that leaves our place meanwhile forms one track with them, and
+    this says nothing. Beacons that are ours bit for bit have no such end: the track keeps a beacon once, at the time at which it
+    was first heard, so ours never comes here."""
     odd, known, recent = {b for log in f.logs for b in log.misdated}, set(), {}
     for m in f.track:                                                  # in the order of their times
         pair = m.b.time, m.place

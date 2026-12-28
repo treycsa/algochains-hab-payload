@@ -1987,14 +1987,15 @@ class Strangers(Case):
             self.assertEqual((x["place"], [w.split(":")[0] for w in x["warnings"]]), ((0.0, 1.0906), [said]), back)
 
     def test_beacons_sent_ahead_at_one_moment_stand_for_ours(self):
-        """What stays open, as in the third look of the fourth review. The payload lies still and repeats its position exactly. Since
-        second 8350 a sender has sent two beacons after each of ours, dated 30 s ahead: until second 8530 they say 30 m north of
-        our place, then that place flies north at 100 m/s. Alone he is warned of. Here he also sends beacons with a fix that carry
-        the dates and the position of our beacons from second 8510 on, all of them from that second on, five in a second. They
-        are compared, at the time at which they were heard, and each of ours is a repeat of one of them and is left out. So the
-        page has no position at our place after second 8530, his track leaves that place as one track, and while that second lies
-        in the 15 minutes the page follows him and says nothing: at second 9402 it shows his place, 87 km from the payload. At
-        second 9442 the warning is there. Without a fix such beacons are not compared and ours are: that was the repair."""
+        """What stays open, as in the third and the fourth look of the fourth review. The payload lies still and repeats its position
+        exactly. Since second 8350 a sender has sent two beacons after each of ours, dated 30 s ahead: until second 8530 they say
+        30 m north of our place, then that place flies north at 100 m/s. Alone he is warned of. Here he also sends beacons with a
+        fix that carry the dates and the position of our beacons from second 8510 on, all of them from that second on, five in a
+        second: more than fit on the air. They are compared, at the time at which they were heard, and each of ours is a repeat of
+        one of them and is left out. So the page has no position at our place after second 8530, his track leaves that place as
+        one track, and until the first of those beacons are 15 minutes old the page follows him without a warning: at second 9402
+        it shows his place, 87 km from the payload, and only its caution says where the payload lay. At second 9442 the warning
+        is there. Without a fix such beacons are not compared and ours are: that was the repair."""
         for n, t in enumerate(range(LAST + 10, 9501, 10)):
             self.flight.beacons[0][t] = simulate_flight.made(t, 900 + n)
         station = self.flight.stations[0]
@@ -2014,6 +2015,9 @@ class Strangers(Case):
             self.also(files, [(t, b) for t, b in his + ahead if t <= at - 0.75])
             x = live.look(T0 + at, **files)
             self.assertEqual((x["place"], [w.split(":")[0] for w in x["warnings"]]), ((north, 1.0906), said), (fix, at))
+            self.assertEqual([c for c in x["cautions"] if c.startswith("It lay")], [
+                f"It lay at 0.00000, 1.09060. Its newest position is {86.3 if at == 9402 else 90.3} km from there. Somebody moves it, "
+                "or that position is wrong."], (fix, at))
 
     def test_two_strange_beacons_show_a_false_fall(self):
         """What stays open, as in the fourth review. Fewer than six positions that fit each other bring no warning of a second track,
