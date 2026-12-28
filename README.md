@@ -15,7 +15,7 @@ Payload and ground station code for an FPGA balloon flight to about 100,000 ft. 
 | `firmware/timestamp/` | Timestamp and packet core, with its simulation and its proof |
 | `firmware/boards/` | Top level and pins for each board. The flight board is the iCEBreaker, and the UPduino v3.1 is its fallback |
 | `firmware/supervisor/` | The logger board's flight program, its logic and radio beacon in C, and a simulator that flies the program on a computer |
-| `analysis/` | Mass, lift, climb, burst and landing budget, power and radio paper arithmetic, radio link budget, and a wind drift study, with their tests. Also a check of the landing estimate on real flights |
+| `analysis/` | Mass, lift, climb, burst and landing budget, power and radio paper arithmetic, radio link budget, the pull on the cords between balloon and box, and a wind drift study, with their tests. Also a check of the landing estimate on real flights |
 | `ground/` | Packet and beacon decoders, serial recorder, radio receiver, satellite inbox, statistics, dashboard, launch-day countdown with its flight record, landing estimate |
 
 All three boards run the same core with the same parameters at a nominal 12 MHz. Their tick counts will still differ, because each has its own crystal and start time. Compare clock error in parts per million, not raw packets.
