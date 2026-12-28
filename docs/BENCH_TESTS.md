@@ -83,7 +83,7 @@ The first five are mistakes that the simulated board found in the flight program
 | 2 | Take the power from the pressure sensor alone for 5 s and give it back | No old or wrong pressure is marked as fresh |
 | 3 | Hold the sensor data wire to ground through 100 ohm for 2 minutes | The logger notices after 60 s and switches the wires off and on |
 | 4 | With the satellite program and no airtime plan: restart the serial adapter alone | The logger sets it up again and talks to the modem |
-| 5 | Start with 500 old sets of files on the card | It runs within 30 s (proposed) |
+| 5 | Start with 500 old sets of files on the card, and once with an empty card. Note both times | It runs within 30 s (proposed). The difference shows how long this card needs to search a full folder. Nobody has measured that |
 | 6 | Pull the card out for 2 minutes and put it back | Beacons go on, the card flag goes off and comes back |
 | 7 | Take the FPGA's data wire off | Ten resets at most, then the FPGA stays on |
 | 8 | Time the FPGA from power-on to its first packet | Well under 30 s |
