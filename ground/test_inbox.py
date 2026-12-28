@@ -37,6 +37,7 @@ from unittest import mock
 
 import beacon
 import inbox
+import logs
 import seal
 from dashboard import Source, make_server
 from stats import summarise_beacons
@@ -285,7 +286,7 @@ class Files(Case):
     def test_a_beacon_with_a_seal_is_recorded_whole(self):
         """50 bytes, which one credit pays for. The seal stays on it in both files. Nobody here has the key of the flight, so nobody
         judges it. A sealed beacon that lacks a byte, has one more or has one flipped bit in its seal is not ours, and neither is
-        a beacon without a seal that five bytes follow."""
+        a beacon without a seal that five bytes follow. The crew's pages and the scorer read both sealed messages from the log."""
         log, one, two = inbox.Log(self.name, IMEI), sealed(1), sealed(2)
         text = log.take(T + 51.5, "mail", IMEI, 507, T + 12, one)
         others = one[:45], one[:49], one + b"\0", packet(3) + one[43:48], one[:47] + bytes([one[47] ^ 1]) + one[48:]
@@ -298,6 +299,8 @@ class Files(Case):
         self.assertEqual(inbox.Log(self.name, IMEI).newest, T + 20)
         s = summarise_beacons(self.bin.read_bytes())
         self.assertEqual((s["received"], s["lost"], s["bad_bytes"]), (2, 0, 0))
+        messages, bad, _ = logs.read_inbox(self.csv)
+        self.assertEqual((sorted(b.counter for b in messages), bad), ([1, 2], 0))
 
     def test_cut_off_with_sealed_beacons_at_every_byte(self):
         """Both kinds in the file of beacons, cut at every byte, with and without the zeros that some disks leave behind. A start

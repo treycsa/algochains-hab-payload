@@ -21,6 +21,7 @@ from unittest import mock
 import beacon
 import countdown
 import flight_record
+import seal
 from beacon import BATTERY, BOARD, CARD, FIX, FPGA, OUTSIDE, Beacon
 from countdown import ITEMS, TIED, Countdown
 from flight_record import Record, check, read
@@ -259,6 +260,18 @@ class Live(Case):
         for path in (self.options.radio, self.options.inbox):
             path.unlink()
         self.assertEqual(values(), ["0 of 30", *["no such log"] * 8])
+
+    def test_beacons_with_a_seal_are_judged_as_those_without(self):
+        """50 bytes with a seal read as the same beacons without one: every check gives the same answer, because the countdown does
+        not look at a seal. The satellite message counts if its bytes were heard by radio too, seal and all. The same beacon
+        without its seal is not what the payload sent, so it does not count."""
+        plain = countdown.live(self.options, T)
+        with mock.patch.object(beacon, "encode", lambda b: seal.close(bytes(range(16)), b)):
+            rows = self.logs()
+        self.assertEqual(({len(raw) for _, raw in rows.values()}, countdown.live(self.options, T), self.bad()), ({50}, plain, set()))
+        bare = beacon.encode(beacon.decode(rows[20][1])[0][0])
+        self.options.inbox.write_text(countdown.INBOX_LOG + "\n" + inbox_line(T - 160, bare))
+        self.assertEqual((len(bare), self.bad(), countdown.live(self.options, T)["satellite"][1]), (45, {"satellite"}, "none"))
 
     def test_beacons_heard(self):
         """Of the 30 beacons before the newest one. That one is not counted: it may be a stranger's until the next has come."""

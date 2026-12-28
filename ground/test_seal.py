@@ -7,9 +7,15 @@ import pathlib
 import random
 import tempfile
 import unittest
+from unittest import mock
 
 import beacon
+import live
+import logs
+import packets
+import score
 import seal
+import simulate_flight
 from beacon import Beacon
 from packets import crc16
 
@@ -29,6 +35,48 @@ def flips(data):
     """The bytes with each single bit flipped in turn."""
     for i in range(8 * len(data)):
         yield data[: i // 8] + bytes([data[i // 8] ^ 1 << i % 8]) + data[i // 8 + 1 :]
+
+
+class Pages(unittest.TestCase):
+    def test_the_pages_take_a_beacon_with_a_seal(self):
+        """The crew's pages, the countdown and the scorer read every row of a log through logs.one_beacon(). A beacon with a seal
+        is one beacon to them, and says what it says without one. They do not look at the seal, so one made with another key reads
+        the same. Two beacons in one packet, a beacon that lacks a byte and one with a byte more are none, with a seal or
+        without. Before, a beacon with a seal was none: a flight that seals would have shown nothing."""
+        for _ in range(20):
+            b = any_beacon()
+            plain, sealed, other = beacon.encode(b), seal.close(KEYS[0], b), seal.close(KEYS[1], b)
+            self.assertEqual([logs.one_beacon(data) for data in (plain, sealed, other)], [b, b, b])
+            for data in (plain + sealed, sealed + plain, sealed + sealed, sealed[:-1], sealed + b"\0", plain[:-1], plain + b"\0",
+                         plain + sealed[43:48], b""):
+                self.assertIsNone(logs.one_beacon(data), data.hex())
+
+    def test_a_flight_that_seals_scores_and_shows_as_the_same_flight_without_a_seal(self):
+        """The made-up flight, written twice: as it is, and with a seal on every beacon, on the card, in the receive log and in the
+        satellite messages. The scorer's report is the same, and so is all that the pages show at six moments from the ground to
+        the landing. Before, the scorer and the pages found no beacon in the logs of a flight that seals."""
+        def with_a_seal(x):
+            return seal.close(KEYS[0], x) if isinstance(x, Beacon) else packets.encode(x)
+
+        def flight(folder, pack):
+            with mock.patch.object(simulate_flight, "data", pack):
+                f = simulate_flight.Flight()
+                files = f.save(folder)
+                sizes = {len(bytes.fromhex(row.split(",")[-1])) for path in (files["radio"][0], files["inbox"])
+                         for row in path.read_text().splitlines()[1:] if ",good," in row}
+                out = [score.Score(score.Flight(**files), True).report()]
+                for until in (-300, 600, 3003, 6100, 7400, simulate_flight.LAST + 600):
+                    files = f.save(folder, until)
+                    out.append(live.look(simulate_flight.T0 + until, radio=files["radio"][0], inbox=files["inbox"],
+                                         record=files["record"], station=files["stations"][0]))
+                return sizes, out
+
+        with tempfile.TemporaryDirectory() as folder:                   # one folder for both, so that no name in a result differs
+            (plain, without), (sealed, with_one) = flight(folder, simulate_flight.data), flight(folder, with_a_seal)
+        self.assertEqual((plain, sealed), ({45}, {50}))
+        self.assertEqual(with_one, without)
+        self.assertIn("# Flight score: ", without[0])
+        self.assertEqual([x["phase"] for x in without[1:]], ["ground", "rising", "rising", "falling", "falling", "landed"])
 
 
 class Seal(unittest.TestCase):

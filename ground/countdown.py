@@ -103,7 +103,7 @@ ITEMS = [Item(*row) for row in (
     ("battery", "live", "Payload battery", "--battery-min or more", 0, BOTH, "4.1"),
     ("temperatures", "live", "Both temperature sensors", "both report", 0, BOTH, "4.1"),
     ("fpga", "live", "Flight FPGA", f"sequence rising, clock error below {MAX_PPM} ppm", 0, BOTH, "4.1"),
-    ("satellite", "live", "Satellite message", "in the last 15 minutes, its 45 bytes heard by radio in them too", 0, BOTH, "3.2"),
+    ("satellite", "live", "Satellite message", "in the last 15 minutes, its bytes heard by radio in them too", 0, BOTH, "3.2"),
     ("clock", "live", "Clock of the computer that writes the receive log, against GPS time", f"{CLOCK} s apart or less", 0, BOTH, "3.2"),
 )]
 NAMED = {item.name: item for item in ITEMS}
