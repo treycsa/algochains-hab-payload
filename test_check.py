@@ -214,6 +214,17 @@ class Check(unittest.TestCase):
         self.assertNotIn("work/", out)
         self.assertIn("new/test_new.py", out)
 
+    def test_a_key_file_cannot_be_added_to_this_repo(self):
+        """With this repo's own .gitignore, wherever it lies: ground/seal.py makes no key file with another ending. Under another name
+        this program finds it."""
+        rules, key = (HERE / ".gitignore").read_text(encoding="utf-8"), seal.line(bytes(range(16)))
+        code, out = self.check({".gitignore": rules, "flight1.key": key, "ground/logs/FLIGHT1.KEY": key})
+        self.assertIn("none found", out)
+        code, out = self.check({"ground/flight1.txt": key})
+        self.assertEqual(code, 1, out)
+        self.assertIn("ground/flight1.txt", out)
+        self.assertIn("the key of a seal", out)
+
     def test_chosen_folder_only(self):
         code, out = self.check({"a/test_a.py": GOOD, "ab/test_b.py": "import unittest\nraise RuntimeError\n"}, "a")
         self.assertEqual(code, 0, out)

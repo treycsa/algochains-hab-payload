@@ -39,7 +39,7 @@ def flips(data):
 
 class Pages(unittest.TestCase):
     def test_the_pages_take_a_beacon_with_a_seal(self):
-        """The crew's pages, the countdown and the scorer read every row of a log through logs.one_beacon(). A beacon with a seal
+        """The crew's pages and the scorer read every row of a log through logs.one_beacon(), as this does. A beacon with a seal
         is one beacon to them, and says what it says without one. They do not look at the seal, so one made with another key reads
         the same. Two beacons in one packet, a beacon that lacks a byte and one with a byte more are none, with a seal or
         without. Before, a beacon with a seal was none: a flight that seals would have shown nothing."""
@@ -137,18 +137,20 @@ class Sealed(unittest.TestCase):
         self.assertLessEqual(len(seal.close(KEYS[0], any_beacon())), 50)
 
     def test_a_flipped_bit_is_damage_and_a_new_checksum_makes_no_right_seal(self):
-        """Each of the 384 bits before the checksum in turn, in what the beacon says and in its seal. As it is, the beacon is not
-        read at all: that is damage, and nobody is taken for a stranger. With the checksum worked out anew, which anybody can do,
-        it is read and proves nothing. Neither does the key of another flight."""
+        """Each of the 400 bits in turn, in what the beacon says, in its seal and in its checksum. As it is, the beacon is not read
+        at all: that is damage, and nobody is taken for a stranger. With the checksum worked out anew, which anybody can do, it is
+        read and proves nothing. Neither does the key of another flight."""
         key, b = KEYS[1], any_beacon()
         raw, read = seal.close(key, b), 0
+        for other in flips(raw):
+            self.assertEqual(beacon.read(other)[0], [])
         for other in flips(raw[:48]):
-            self.assertEqual(beacon.read(other + raw[48:])[0], [])
             for _, data, _ in beacon.read(other + crc16(other).to_bytes(2, "big"))[0]:
                 read += 1
                 self.assertFalse(seal.proven(key, data))
         self.assertEqual(read, 360)             # all but the 24 bits that say that this is a beacon, and of which kind
         self.assertEqual((seal.proven(key, raw), seal.proven(KEYS[2], raw)), (True, False))
+        self.assertEqual([seal.right(key, raw[:43], x) for x in (raw[43:48], raw[43:47], raw[43:49], b"", None)], [True] + [False] * 4)
 
     def test_both_kinds_in_one_file(self):
         """As on the card or in the receiver's file: rubbish first, then beacons with and without a seal. The file ends in the
@@ -243,26 +245,36 @@ class Command(unittest.TestCase):
                 code = stop.code
         return code, out.getvalue() + (code if isinstance(code, str) else "")
 
+    def hidden(self, key, said):
+        """No six digits of the key in a row, in small letters or capitals."""
+        for i in range(2 * seal.KEY - 5):
+            self.assertNotIn(key.hex()[i : i + 6], said.lower())
+
     def test_new_makes_a_key_once_and_never_shows_it(self):
+        """The key is what the system's source of random bytes gives. The name of its file has to end in .key: git ignores such a file."""
         with tempfile.TemporaryDirectory() as folder:
-            path = pathlib.Path(folder, "key.txt")
-            code, said = self.run_it("new", str(path))
+            path, key = pathlib.Path(folder, "flight 1.key"), KEYS[3]
+            with mock.patch("secrets.token_bytes", lambda n: key[:n]):
+                code, said = self.run_it("new", str(path))
             raw = path.read_bytes()
-            key = seal.read(raw.decode("ascii"))
-            self.assertEqual((code, len(raw), raw[-1:]), (0, 38, b"\n"))
+            self.assertEqual((code, raw), (0, seal.line(key).encode()))
             self.assertIn(f"check digits {crc16(key):04x}", said)
-            self.assertNotIn(key.hex()[:8], said)
+            self.hidden(key, said)
             code, _ = self.run_it("new", str(path))                     # a second key for the same flight would not fit the payload's
             self.assertTrue(isinstance(code, str) and "there already" in code)
             self.assertEqual(path.read_bytes(), raw)
             code, said = self.run_it("check", str(path))
             self.assertEqual(code, 0)
-            self.assertNotIn(key.hex()[:8], said)
+            self.hidden(key, said)
             if os.name != "nt":
                 self.assertEqual(path.stat().st_mode & 0o777, 0o600)        # nobody else on this computer reads it
-            other = pathlib.Path(folder, "other.txt")
-            self.run_it("new", str(other))
-            self.assertNotEqual(other.read_bytes(), raw)
+            made = [pathlib.Path(folder, name) for name in ("b.key", "C.KEY")]
+            self.assertEqual([self.run_it("new", str(p))[0] for p in made], [0, 0])
+            self.assertEqual(len({raw, *(p.read_bytes() for p in made)}), 3)
+            for name, why in (("key.txt", "has to end in .key"), ("key", "has to end in .key"), ("no/a.key", ""), ("", "")):
+                code, said = self.run_it("new", str(pathlib.Path(folder, name)))
+                self.assertTrue(isinstance(code, str) and why in code, (name, code))
+            self.assertEqual(sorted(p.name for p in pathlib.Path(folder).iterdir()), ["C.KEY", "b.key", "flight 1.key"])
 
     def test_check_refuses_what_is_no_key(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -273,6 +285,7 @@ class Command(unittest.TestCase):
                 path.write_bytes(raw)
                 code, said = self.run_it("check", str(path))
                 self.assertTrue(isinstance(code, str) and why in code, (raw, code))
+                self.hidden(KEYS[4], said)                              # a damaged file is a key with one digit wrong
             code, said = self.run_it("check", str(pathlib.Path(folder, "none.txt")))
             self.assertTrue(isinstance(code, str))
         for args in ((), ("new",), ("make", "x"), ("check", "a", "b")):

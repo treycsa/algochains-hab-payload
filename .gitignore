@@ -11,3 +11,5 @@ __pycache__/
 *.jsonl.lock
 *.eml
 ground/**/*.csv
+# the key of a flight's seal: ground/seal.py makes no key file with another ending
+*.[kK][eE][yY]

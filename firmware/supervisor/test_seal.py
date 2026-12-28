@@ -1,6 +1,6 @@
 """Test the seal's C code against published values, Python's own hashes and ground/seal.py.   python test_seal.py [cc|clang|gcc]
 
-The published values are those of FIPS 180-4 for SHA-256 and of RFC 4231 for HMAC-SHA-256. All of this runs on a computer: it
+The published values are those of NIST for SHA-256 and of RFC 4231 for HMAC-SHA-256. All of this runs on a computer: it
 shows nothing about the logger board, and not how long a seal takes there.
 """
 import collections
@@ -170,6 +170,15 @@ class Beacons(unittest.TestCase):
         for stored in [bytes(20), *flipped]:
             self.assertEqual(closed(Key.from_buffer_copy(stored), raw), (45, raw + b"\xee" * 5))
 
+    def test_a_bit_that_flips_before_the_seal_stays_damage(self):
+        """Each of the 360 bits of a finished beacon in turn. It goes out as it is, and the ground does not read it. Before, it got
+        a new checksum and a right seal: 320 of them read as beacons of ours that say what nobody measured."""
+        raw, k = beacon.encode(any_beacon()), load(seal.line(some(16)).encode())[1]
+        for bit in range(360):
+            other = raw[: bit // 8] + bytes([raw[bit // 8] ^ 1 << bit % 8]) + raw[bit // 8 + 1 :]
+            self.assertEqual(closed(k, other), (45, other + b"\xee" * 5), bit)
+            self.assertEqual(beacon.read(other)[0], [], bit)
+
 
 class KeyFile(unittest.TestCase):
     def same(self, raw):
@@ -204,10 +213,16 @@ class KeyFile(unittest.TestCase):
         self.assertEqual((self.same(text), self.same(b"g" + text[1:]), self.same(b"G" + text[1:])), (True, False, False))
 
     def test_any_bytes(self):
-        """Random bytes, most of them from the characters of a key file. Both sides say the same about each."""
+        """3,000 key files, each with up to three random edits: a character changed, left out or put in. Both sides say the same
+        about each. They take those that nothing has changed, about a third, and refuse the others."""
+        took = 0
         for _ in range(3000):
-            raw = bytes(rng.choice(b"0123456789abcdefABCDEF  \n\r\tg\0\xff") for _ in range(rng.randrange(60)))
-            self.same(raw)
+            raw = seal.line(some(16)).encode()
+            for _ in range(rng.randrange(4)):
+                at, other = rng.randrange(len(raw) + 1), bytes([rng.choice(b"0123456789abcdefABCDEF  \n\r\tg\0\xff")])
+                raw = raw[:at] + other * rng.randrange(2) + raw[at + rng.randrange(2) :]
+            took += self.same(raw)
+        self.assertTrue(750 < took < 1500, took)
 
     def test_a_refused_file_leaves_no_key_behind(self):
         key = some(16)
