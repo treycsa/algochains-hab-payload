@@ -36,7 +36,7 @@ The sheets for running the tests, with the proposed limits, are in [BENCH_TESTS.
 
 ## A fault in how packets are counted
 
-`ground/stats.py` works out losses from the counters of the packets that arrived. Packets sent before the first one heard, or after the last one, are not counted. In a check with 100 beacons of which the last 50 were never heard, it reported 100% received. The dashboard is fine as a live view, but the final figure has to use the card's counter. `ground/bench.py` does that for the bench tests.
+`ground/stats.py` works out losses from the counters of the packets that arrived. Packets sent before the first one heard, or after the last one, are not counted. In a check with 100 beacons of which the last 50 were never heard, it reported 100% received. The dashboard is fine as a live view, but the final figure has to use the card's counter. `ground/bench.py` does that for the bench tests, and `ground/score.py` for the flight.
 
 ## How to read the table
 
@@ -67,14 +67,14 @@ The table comes from `analysis/requirements.csv`, which also names the software 
 
 | # | Plan section | Requirement | Shown by | Evidence today | Gap | Proposed fix |
 |---|---|---|---|---|---|---|
-| RQ1 | 3.1 | At least 90% of radio packets received on the way up, and 80% over the whole flight | T1, Flight | none | The flight program has no long-range radio yet. The dashboard gives one figure for the whole flight and does not count beacons sent after the last one heard. The 15 silent minutes of RQ9 leave at most 90% of the whole flight, so the rest has to reach 89% | Count from the card, climb and fall apart |
-| RQ2 | 3.1 | Greatest distance with a decoded packet, with enough signal there for 100 km | T6, Flight | paper | Only 89 of 600 simulated May to September flights landed 100 km or more from the launch point, so the distance itself is no longer the target. No program works out the distance to the ground station | Work out the distance and the signal to spare for each packet after the flight |
+| RQ1 | 3.1 | At least 90% of radio packets received on the way up, and 80% over the whole flight | T1, Flight | none | The flight program has no long-range radio yet. The 15 silent minutes of RQ9 leave at most 90% of the whole flight, so the rest has to reach 89% | - |
+| RQ2 | 3.1 | Greatest distance with a decoded packet, with enough signal there for 100 km | T6, Flight | paper | Only 89 of 600 simulated May to September flights landed 100 km or more from the launch point, so the distance itself is no longer the target. The signal to spare is the receiver chip's own estimate, and nobody has checked it | In T6 compare the chip's figure with the attenuators that are put in |
 | RQ3 | 3.1 | Every accepted packet passes its checksum | T1, Flight | software | - | - |
-| RQ4 | 3.1 | No gap over 5 minutes in the radio packets above 25 km | Flight | none | The dashboard's longest gap is for the whole flight, so the 15 silent minutes of RQ9 show up in it as a miss | Work out the gap above 25 km separately |
+| RQ4 | 3.1 | No gap over 5 minutes in the radio packets above 25 km | Flight | none | The flight program has no long-range radio yet | - |
 | RQ6 | 3.2 | At least 10 satellite messages, one of them from above 25 km | T7, Flight | software | T7 sends from the ground only. The schedule gives about 36 tries in a normal flight, so 10 leaves room for failures | - |
 | RQ7 | 3.2 | Half of the satellite messages arrive within 5 minutes | T7, Flight | software | - | - |
-| RQ8 | 3.4 | After the flight, the card and ground logs are compared with every limit in section 3 | Flight | none | No program on main does this yet | The flight scorer that another session has should take its limits from this table |
-| RQ9 | 3.2 | Satellite messages keep coming with the radio ground station off for 15 minutes | T7, Flight | none | The window now lies in the fall below 25 km, which lasts about 48 minutes. The main link is then off while the landing place is being tracked | Do it in T7 too, so that a flight that has to skip it still has a result |
+| RQ8 | 3.4 | After the flight, the card and ground logs are compared with every limit in section 3 | Flight | software | The flight scorer has only seen made-up flights | Score the logs of T10 with it |
+| RQ9 | 3.2 | Satellite messages keep coming with the radio ground station off for 15 minutes | T7, Flight | software | The window now lies in the fall below 25 km, which lasts about 48 minutes. The main link is then off while the landing place is being tracked | Do it in T7 too, so that a flight that has to skip it still has a result |
 | RQ10 | 3.3 | Clock compared with GPS time for at least 90% of the flight | T8, Flight | software | - | - |
 | RQ12 | 3.4 | Reach 30 km | Flight | paper | The model gives 76% with full bays, 84% with 450 g and 90% with empty ones, before the heavier cut-downs and the reflector. A full success is not certain even if everything works | Flight 1 carries at most 450 g in the bays |
 | RQ13 | 3.4 | Payload recovered with its log intact | T4, T5, T10, Flight | compiled | - | - |

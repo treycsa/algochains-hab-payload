@@ -21,7 +21,7 @@ from unittest import mock
 import beacon
 import countdown
 import flight_record
-from beacon import BATTERY, BOARD, FIX, FPGA, OUTSIDE, Beacon
+from beacon import BATTERY, BOARD, CARD, FIX, FPGA, OUTSIDE, Beacon
 from countdown import ITEMS, TIED, Countdown
 from flight_record import Record, check, read
 from packets import NO_PPS
@@ -30,13 +30,14 @@ from stats import HZ
 T = 1_800_000_000.0             # a made-up launch morning
 TYPED = [item for item in ITEMS if item.answer != "live"]
 LIVE = {item.name for item in ITEMS if item.answer == "live"}
-GOOD = {"tests": "none", "helpers": 2, "drift": 120.0, "late burst": 150.0, "timer": 120, "wind": 3.0, "gusts": 5.0}   # all others: yes
+GOOD = {"tests": "none", "helpers": 2, "drift": 120.0, "late burst": 150.0, "bays": 430, "timer": 120, "wind": 3.0,
+        "gusts": 5.0}                                                                                                   # all others: yes
 PLAN = {"climb_m_s": 5.0, "burst_m": 32000.0, "land_m_s": 4.5, "ground_m": 1000.0}  # bursts at 6200 s = 103.3 min, lands at 155.1 min
 
 
 def sample(n, gps, **other):
     """One beacon of a payload that stands on the ground, 1,000 m up, made 1 s before it is heard."""
-    fields = dict(valid=FIX | OUTSIDE | BOARD | BATTERY | FPGA, counter=n, time=int(gps) - 1, lat_e7=100, lon_e7=200,
+    fields = dict(valid=FIX | OUTSIDE | BOARD | BATTERY | FPGA | CARD, counter=n, time=int(gps) - 1, lat_e7=100, lon_e7=200,
                   alt_cm=100_000, outside_cc=1500, board_cc=2000, battery_mv=6300, fpga_seq=10 * n, fpga_interval=HZ + 24)
     return beacon.encode(Beacon(**{**fields, **other}))
 
@@ -162,6 +163,12 @@ class Polls(Case):
                 for km, bad in ((most, set()), (most + 0.01, {name}), (1, set()), (0, {name})):     # no flight drifts 0 km
                     self.assertEqual(self.poll("fill", values={name: km}, t0=at), {"T-0", *bad}, (day, name, km))   # it is still January
 
+    def test_the_bays_weigh_450_g_at_most(self):
+        """PLAN 4.1: with full bays the parachute would land it at 4.99 m/s on a hot day, and 5 is the limit."""
+        for grams, bad in (0, set()), (450, set()), (451, {"bays"}), (1200, {"bays"}):
+            self.assertEqual((self.poll("fill", values={"bays": grams}), self.poll(values={"bays": grams})), (bad, bad))
+            self.assertEqual("NO-GO  bays: 1200 (at most 450 g on flight 1, until T5 allows more)" in self.said, grams == 1200)
+
     def test_the_timer_cuts_between_the_planned_burst_and_the_planned_landing(self):
         for minutes, bad in ((103, {"timer", "pin"}), (104, set()), (155, set()), (156, {"timer"})):
             self.assertEqual(self.poll(values={"timer": minutes}), bad, minutes)
@@ -240,17 +247,18 @@ class Live(Case):
     def test_the_values_that_go_into_the_record(self):
         def values(now=T):
             return [value for _, value, _ in countdown.live(self.options, now).values()]
-        self.assertEqual(values(), ["30 of 30, newest 4 s old", "1000 m", "6.3 V", "15 C outside, 20 C on the board", "2.0 ppm",
-                                    "160 s ago", "+1 s"])
-        self.assertEqual(values(T + 40), ["0 of 30, newest 44 s old", *["no fresh beacon"] * 4, "200 s ago", "no fresh beacon"])
+        self.assertEqual(values(), ["30 of 30, newest 4 s old", "none for 83 min", "takes data", "1000 m", "6.3 V",
+                                    "15 C outside, 20 C on the board", "2.0 ppm", "160 s ago", "+1 s"])
+        self.assertEqual(values(T + 40), ["0 of 30, newest 44 s old", *["no fresh beacon"] * 6, "200 s ago", "no fresh beacon"])
         self.change(valid=0)
-        self.assertEqual(values()[1:], [*["not reported"] * 4, "160 s ago", "not reported"])
+        self.assertEqual(values()[1:], ["none for 83 min", "took no data in 30 of 30 beacons", *["not reported"] * 4, "160 s ago",
+                                        "not reported"])
         self.change(fpga_flags=NO_PPS)
-        self.assertEqual(values()[4], "no clock reading")
-        self.assertEqual(values(T + 3600)[5], "none")
+        self.assertEqual(values()[6], "no clock reading")
+        self.assertEqual(values(T + 3600)[7], "none")
         for path in (self.options.radio, self.options.inbox):
             path.unlink()
-        self.assertEqual(values(), ["0 of 30", *["no such log"] * 6])
+        self.assertEqual(values(), ["0 of 30", *["no such log"] * 8])
 
     def test_beacons_heard(self):
         self.assertEqual(self.bad(), set())
@@ -273,22 +281,38 @@ class Live(Case):
         self.assertEqual((self.bad(), countdown.live(self.options, T)["radio"][1]), (set(), "30 of 30, newest 4 s old"))
 
     def test_beacons_from_before_a_payload_restart_do_not_count(self):
-        for highest, bad in ((26, set()), (25, {"radio"})):         # 27 and 26 beacons since the restart
+        for highest, bad in ((26, {"restarts"}), (25, {"restarts", "radio"})):                  # 27 and 26 beacons since the restart
             self.logs(lambda k, fields: {"counter": highest - k, "fpga_seq": 10 * (highest - k) + 5} if k <= highest else fields)
             self.assertEqual(self.bad(), bad)
         # 24 since the restart, and three older ones whose counters would fill the gaps
         self.logs(lambda k, fields: {"counter": 26 - k if k < 27 else max(0, 34 - k), "fpga_seq": 1000 - k},
                   lost=(19, 20, 21, *range(30, 91)), sat=(5, 30))
-        self.assertEqual(self.bad(), {"radio"})
+        self.assertEqual(self.bad(), {"restarts", "radio"})
+
+    def test_the_logger_runs_for_15_minutes(self):
+        """One that starts again and again passes every other check in between. The counter tells how long it has run, so the receiver
+        need not have heard the start."""
+        for ago, heard, bad, text in ((40, 90, {"restarts"}, "none for 6 min"), (89, 90, {"restarts"}, "none for 14 min"),
+                                      (89, 30, {"restarts"}, "none for 14 min"), (90, 90, set(), "none for 15 min")):
+            self.logs(lambda k, fields: {"counter": ago - k if k <= ago else 500 - k}, lost=range(heard, 91))
+            self.assertEqual((self.bad(), countdown.live(self.options, T)["restarts"][1]), (bad, text))
+        self.logs(lost=range(0, 91, 2))                             # gaps are no restarts
+        self.assertNotIn("restarts", self.bad())
+        self.assertEqual(countdown.RESTART, 900)
+
+    def test_a_card_that_stops_now_and_then(self):
+        for since, bad, text in ((29, {"memory card"}, "took no data in 1 of 30 beacons"), (30, set(), "takes data")):
+            self.logs(lambda k, fields: {"valid": FIX | OUTSIDE | BOARD | BATTERY | FPGA} if k == since else {})
+            self.assertEqual((self.bad(), countdown.live(self.options, T)["memory card"][1]), (bad, text))
 
     def test_height_battery_and_temperatures(self):
         for cm, bad in ((105_000, set()), (105_001, {"fix"}), (95_000, set()), (94_999, {"fix"})):
             self.assertEqual(self.change({"alt_cm": cm}), bad)
         for mv, bad in ((6000, set()), (5999, {"battery"})):
             self.assertEqual(self.change({"battery_mv": mv}), bad)
-        every = FIX | OUTSIDE | BOARD | BATTERY | FPGA
+        every = FIX | OUTSIDE | BOARD | BATTERY | FPGA | CARD
         for bit, bad in ((FIX, {"fix", "clock"}), (OUTSIDE, {"temperatures"}), (BOARD, {"temperatures"}), (BATTERY, {"battery"}),
-                         (FPGA, {"fpga"})):
+                         (FPGA, {"fpga"}), (CARD, {"memory card"})):
             self.assertEqual(self.change({"valid": every & ~bit}), bad)
 
     def test_fpga(self):
@@ -457,11 +481,11 @@ class Site:
         return self.gps + self.off
 
     def wait(self, seconds):
-        """A beacon every 10 s, every 30th also by satellite, where it takes 40 s."""
+        """A beacon every 10 s, every 30th also by satellite, where it takes 40 s. The payload was switched on 10 minutes ago."""
         for _ in range(seconds):
             self.gps, self.ran = self.gps + 1, self.ran + 1
             if self.gps % 10 == 0:
-                raw = sample(self.sent, self.gps)
+                raw = sample(60 + self.sent, self.gps)
                 with open(self.case.options.radio, "a") as f:
                     f.write(radio_line(self.clock(), raw))
                 if self.sent % 30 == 0:
@@ -508,11 +532,12 @@ def hhmm(t):
 
 # What is typed for every open question before the fill, in the order of the table
 FILL = [hhmm(T + 1800), "T3 T6", "the cold box was not cold enough", "heard at 8 km only", "y", "y", "y", "y", "1", "120", "150.5",
-        "y", "y", "y", "y", "5.0", "32000", "4.5", "y", "y", "125", "y", "y", "y", "4", "6"]
+        "y", "y", "y", "y", "5.0", "32000", "4.5", "y", "430", "y", "125", "y", "y", "y", "4", "6"]
 # From the start to a release poll that is go: neck lift, pin, camera, clear, and a new T-0, because the balloon is ready early
 READY = [600, "", *FILL, "f", "", "y", "y", "y", "y", "1", hhmm(T + 840), "4", "y", "r"]
-PIN, WIND, GUSTS = (str([item.name for item in ITEMS].index(name) + 1) for name in ("pin", "wind", "gusts"))
-TIMER = ["14", "5", "32000", "4.5", "y", "16", "125", PIN, "y"]             # the window, the minutes of the timer, and its pin is pulled
+BAYS, MINUTES, LIFT, PIN, WIND, GUSTS, RADIO = (str([item.name for item in ITEMS].index(name) + 1) for name in (
+    "bays", "timer", "neck lift", "pin", "wind", "gusts", "radio"))
+TIMER = ["14", "5", "32000", "4.5", "y", MINUTES, "125", PIN, "y"]          # the window, the minutes of the timer, and its pin is pulled
 
 
 def crash():
@@ -536,17 +561,18 @@ class Talk(Case):
             self.assertEqual((len(rows), rows), (len(ITEMS), sorted(rows)))
         t0 = time.strftime("%a %d %b %H:%M", time.localtime(T + 1800))
         site.script = [
-            saw("may be published", "\n 1 NO-GO  T-0: not answered\n 2 NO-GO  ", "\n26 NO-GO  radio: 0 of 30 (at least 27)\n",
+            saw("may be published", "\n 1 NO-GO  T-0: not answered\n 2 NO-GO  ", "\n27 NO-GO  radio: 0 of 30 (at least 27)\n",
                 "[T-0: not answered]\nEnter ="),
             "1", saw("Planned release, local time (hh:mm)?"), hhmm(T + 1800), saw(f"GO     T-0: {t0} (T-30 min)\n[T-0: {t0} (T-30 min)]\n"),
-            "26", saw("NO-GO  radio: 0 of 30 (at least 27)\nThis is measured, not asked."),
+            RADIO, saw("NO-GO  radio: 0 of 30 (at least 27)\nThis is measured, not asked."),
+            BAYS, "12000", "1200", saw("grams (like 430)?\nNot understood.\nWhat do", "NO-GO  bays: 1200 (at most 450 g on flight 1"),
             "7", "1", saw("GO     helpers: 1 (at least 1)"), WIND, "6", saw("NO-GO  wind: 6 (at most 5 mph with 1 helper)"),
             "7", "2", WIND, "11.5", saw("NO-GO  wind: 11.5 (at most 10 mph with 2 helpers)"),
             WIND, "6", saw("GO     wind: 6 (at most 10 mph with 2 helpers)"),
             "4", ("y",), saw("within 30 min of their time? (y/n)\nTyped too fast"), "maybe", saw("Not understood.\nNotice and NOTAM"),
             "n", saw("NO-GO  notam: no\n"), "f", saw("FILL POLL: NO-GO. Do not fill.\nNO-GO  tests: not answered\nNO-GO  rules: not"),
-            "override", saw(countdown.HELP), "0", saw(countdown.HELP), "33", saw(countdown.HELP), "n", "the wind turns", 400,
-            "l", no_go_last, saw("\n22 NO-GO  wind: the answer is too old, 7 min\n"),
+            "override", saw(countdown.HELP), "0", saw(countdown.HELP), str(len(ITEMS) + 1), saw(countdown.HELP), "n", "the wind turns", 400,
+            "l", no_go_last, saw("\n23 NO-GO  wind: the answer is too old, 7 min\n"),
             "r", lambda: self.assertNotIn("Type  released", site.text()), saw("RELEASE POLL: NO-GO. Do not release.\nNO-GO  T-0", "SEAL  "),
             "h", saw("HOLD. Why?"), "", saw(f"[T-0: {t0} (HOLD, a new T-0 ends it)]\nEnter ="),
             "released", 5, saw("The poll was NO-GO:\nNO-GO  T-0: ", "SEAL  ", "T+0 min  Receiver ON: no window was declared"),
@@ -595,7 +621,8 @@ class Talk(Case):
         later = [text for _, text in site.said[asked:]]
         self.assertIn("All go. Type r for the release poll.", later)
         self.assertIn("Type  released  now, and press Enter at the moment the balloon is let go.", later)
-        self.assertRegex(later[-3], r"^RELEASED [\d:]{8}\. T\+ counts from here\. Tell air traffic control the time now\.\nThe poll was GO\.$")
+        self.assertRegex(later[-3], r"^RELEASED [\d:]{8}\. T\+ counts from here\. Tell air traffic control the time now\.\n"
+                                    r"The poll was GO\.$")
         self.assertFalse([i.name for i in TYPED if any(i.question in text for text in later)])      # nothing is asked again
         self.assertEqual(site.polls()[4:], [("release", "go", []), ("release", "go", [])])
         lines = read(self.path.read_bytes())
@@ -622,7 +649,8 @@ class Talk(Case):
                       "If not, leave it on.\n", site.text())
         site.said.clear()
         site.run(10)                                                                                # and once more
-        self.assertIn("START THE RECEIVER", site.text())
+        self.assertIn("START THE RECEIVER once it was off for 15 full minutes: less does\nnot count. Then it stays on to the end.\n",
+                      site.text())
 
     def test_released_without_a_go_and_a_window_that_comes_too_late(self):
         site = Site(self, "3", "released", "w", "5", "32000", "4.5", "y", 60)                       # typed at a question
@@ -738,7 +766,7 @@ class Talk(Case):
             self.assertEqual((entry["state"], entry["value"], entry["note"]), (state, value, note))
 
     def test_items_in_any_order_say_what_has_to_come_first(self):
-        site = Site(self, GUSTS, "5", WIND, "3", "8", "120", "4", "y", "16", "120", PIN, "y", "19", "y")
+        site = Site(self, GUSTS, "5", WIND, "3", "8", "120", "4", "y", MINUTES, "120", PIN, "y", LIFT, "y")
         site.run()
         self.assertEqual([(e["item"], e["state"], e["limit"].split()[-1]) for e in site.entries() if e["kind"] == "check"],
                          [("gusts", "no-go", "flight"), ("wind", "no-go", "flight"), ("drift", "no-go", "first"),

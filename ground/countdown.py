@@ -42,9 +42,11 @@ FRESH = 30                                      # s: three missed beacons, as in
 SITE_M = 50                                     # between the GPS height and --site-height. Ours
 CLOCK = 10                                      # s between the clock and GPS time, or that it may be set back. Ours: one beacon
 MESSAGE = 900                                   # s: three satellite messages at one every 5 minutes (satellite.h)
+RESTART = 900                                   # s without a restart. Ours: one every 5 minutes passes a look at 5 minutes
 WINDOW, BELOW = 900, 25000                      # s with the radio station off (PLAN 3.2), and m: above it no gap is allowed (PLAN 3.1)
 SHARE, CLIMB_SD, BURST_SD = 0.7, 0.61, 2500     # m/s and m, see cases()
 TIMER_MAX = 240                                 # minutes, cutter.h
+BAYS = 450                                      # g in all payload bays together, until T5 allows more. PLAN 4.1
 
 RADIO_LOG = "time,result,size,rssi_dbm,snr_db,offset_hz,data"
 INBOX_LOG = "received,route,momsn,transmitted,result,data"
@@ -74,6 +76,8 @@ ITEMS = [Item(*row) for row in (
     ("tracker", "yes", "Backup tracker seen live this morning on its own service, not our beacon?", "yes", MORNING, BOTH, "G1"),
     ("contact", "yes", "Contact at home reached, with the route and the time to raise the alarm?", "yes", MORNING, BOTH, "4.3"),
     ("window", "window", "Radio-off window declared?", "15 minutes between 25 km and the ground in the planned case", DAY, BOTH, "3.2"),
+    ("bays", "whole", "What do all payload bays weigh together, grams (like 430)?", f"at most {BAYS} g on flight 1, until T5 allows more",
+     DAY, BOTH, "4.1"),
     ("cut-down 1", "yes", "First cut-down set, on its own battery and its own trigger?", "yes", MORNING, BOTH, "4.1"),
     ("timer", "whole", "Second cut-down, the timer: set to how many minutes?", "from the planned burst to the planned landing",
      MORNING, BOTH, "4.1"),
@@ -89,6 +93,8 @@ ITEMS = [Item(*row) for row in (
     ("clear", "yes", "Everybody clear of the balloon, the line and the payload?", "yes", NOW, RELEASE, "6.5"),
     ("radio", "live", "Beacons heard by radio in the last 5 minutes",
      f"{HEARD} of {BEACONS} by their counter, newest {FRESH} s old or less", 0, BOTH, "3.1"),
+    ("restarts", "live", "Restarts of the payload's logger", "none for 15 minutes", 0, BOTH, "4.1"),
+    ("memory card", "live", "Payload memory card", "took data for 5 minutes", 0, BOTH, "3.3"),
     ("fix", "live", "GPS fix and its height", f"within {SITE_M} m of --site-height", 0, BOTH, "4.1"),
     ("battery", "live", "Payload battery", "--battery-min or more", 0, BOTH, "4.1"),
     ("temperatures", "live", "Both temperature sensors", "both report", 0, BOTH, "4.1"),
@@ -97,7 +103,7 @@ ITEMS = [Item(*row) for row in (
     ("clock", "live", "Clock of the computer that writes the receive log, against GPS time", f"{CLOCK} s apart or less", 0, BOTH, "3.2"),
 )]
 NAMED = {item.name: item for item in ITEMS}
-PATTERNS = {"yes": "y|yes|n|no", "digit": r"\d", "whole": r"\d{1,3}", "number": r"\d{1,3}(\.\d+)?"}
+PATTERNS = {"yes": "y|yes|n|no", "digit": r"\d", "whole": r"\d{1,4}", "number": r"\d{1,3}(\.\d+)?"}
 HELP = """Enter   ask what is open           a number   ask that item
 f       poll before the fill       r          poll before the release
 h       hold, also at a question   l          list
@@ -140,6 +146,7 @@ def live(options, now):
     error = ppm(packets.Record(b.fpga_flags, b.fpga_seq, 0, b.fpga_interval)) if b.valid & beacon.FPGA else None
     known = {raw for t, raw in radio if -CLOCK <= now - t <= MESSAGE}   # an old beacon that comes late does not show that the modem works
     ages = [now - t for t, raw in log(options.inbox, INBOX_LOG) if raw in known and -CLOCK <= now - t <= MESSAGE]   # its own clock
+    full = sum(not c.valid & beacon.CARD for _, c in heard)
     fix, volts, both = b.valid & beacon.FIX, b.battery_mv / 1000, beacon.OUTSIDE | beacon.BOARD
     nothing = "not reported" if fresh else "no fresh beacon" if os.path.exists(options.radio) else "no such log"
 
@@ -149,6 +156,9 @@ def live(options, now):
     return {
         "radio": (count >= HEARD, f"{count} of {BEACONS}" + (f", newest {now - heard[0][0]:.0f} s old" if heard else ""),
                   f"at least {HEARD}"),
+        "restarts": (10 * b.counter >= RESTART, f"none for {b.counter // 6} min" if fresh else nothing, "none for 15 minutes"),
+        "memory card": (fresh and not full, nothing if not fresh else f"took no data in {full} of {len(heard)} beacons" if full else
+                        "takes data", "took data for 5 minutes"),
         "fix": (fix and abs(b.alt_cm / 100 - options.site_height) <= SITE_M, got(beacon.FIX, f"{b.alt_cm / 100:.0f} m"),
                 f"{options.site_height:g} m, {SITE_M} m more or less"),
         "battery": (b.valid & beacon.BATTERY and volts >= options.battery_min, got(beacon.BATTERY, f"{volts:g} V"),
@@ -284,6 +294,8 @@ class Countdown:
                 return False, "answered for a T-0 more than 2 h away"
         if name == "helpers":
             return value >= 1, words
+        if name == "bays":
+            return value <= BAYS, words
         if name in ("drift", "late burst"):
             most = SUMMER_KM if 5 <= time.localtime(t0["at"]).tm_mon <= 9 else OTHER_KM
             return 1 <= value <= most, f"1 to {most} km in the month of T-0"
@@ -514,7 +526,7 @@ class Countdown:
             text = (f"STOP THE RECEIVER until {plus(window['end_s'])}, but only if it has fallen"
                     "\nbelow 25 km and satellite messages arrive. If not, leave it on.")
         else:
-            text = "START THE RECEIVER, at most 15 min after the stop. On to the end."
+            text = "START THE RECEIVER once it was off for 15 full minutes: less does\nnot count. Then it stays on to the end."
         if due:
             text += f"\nTimer cuts at T+{(due - release['time']) / 60:.0f} min." if now < due else "\nThe cut-down timer is due."
         return text
