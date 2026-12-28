@@ -50,6 +50,8 @@ Sources: product page https://loonatec.com/product/balloon-cut-down-system/, sho
 |---|---|---|
 | Price, Bounder only | $315.00 | public product page. Variation data on the same page |
 | Price, Bounder accessory kit | $355.00 | public product page. Variation data on the same page |
+| Switching off | only by taking a cell out. The button switches on (hold it for 3 s) and never off | user guide |
+| Its clock | counts from the first GPS fix, on the ground, and not from the release | user guide |
 | Price of batteries | unknown | product page says batteries are not included |
 | Price of rigging line | unknown | product page says rigging line is not included |
 | Mass, no enclosure or batteries | 28 g min, 30 g typical, 32 g max | [typical] user guide |
@@ -187,6 +189,15 @@ This table stops at the cut-downs. `PARTS_LIST.md` has the current total.
 - **Shared by both units:** the ring, the cord and the place at the parachute where both lines end. If a cut end jams in the ring, both fail (`FAILURE_MODES.md` S8).
 
 T9 decides, with the cord slack and pulled, warm and cold. Look at the cut end each time: if it melts into a drop that is wider than the cord, measure the drop and compare it with the guide and the ring.
+
+**How the bought unit is set (proposed 2026-12-28, OPEN until T9).** The names are from its guide, revision 8. No unit is here to try them.
+
+- **It arms only high up:** pressure below 500 hPa for 10 seconds, about 5.5 km. So a long wait or a slip on the ground cannot make it cut there. If its pressure sensor fails it never arms, and the home-made unit has to do it.
+- **Then it cuts at whichever comes first:** its minutes are up, or it falls faster than 10 m/s for 10 seconds, which means that the balloon has burst. The second one is how a cut-down fires after the burst.
+- **Its minutes include the wait on the ground.** Set them to the wait that is planned plus the longest flight. If the wait gets longer than planned, take a cell out before the release and start it again, or it cuts too early in the climb. Write down the time of the tune that means "GPS fix, ready".
+- **Both hot wires are used,** one after the other.
+- **Check the file on the unit itself:** switch it on once, take the cells out, and read the copy of the settings in its log. The guide calls the climb speed by two names, `Position.VerticalSpeed` in its list and `Position.AscentRate` in an example. The log shows which one the unit accepts.
+- **The home-made unit gets a setting of its own,** worked out separately (`FAILURE_MODES.md` C6).
 
 ### 3.7 What is still open for the two cut-downs
 

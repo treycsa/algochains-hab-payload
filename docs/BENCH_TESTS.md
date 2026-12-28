@@ -146,6 +146,10 @@ The first five are mistakes that the simulated board found in the flight program
 | Of those three | At least one with a slack cord, as after a burst, and at least one in T2 at −78 °C, on cells at that temperature |
 | Rigging | As in flight: both units, ring, knots and tape in place. The cut end runs out through the ring each time, and both units stay below. Each unit also with only a light weight on the ring, as after the burst, and at least one of these cold. If the end catches even once, the rigging is rejected. Look at the melted end after each cut, and measure it if it is wider than the cord. Gate G1 asks for this |
 | Timer, home-made unit (proposed) | Cuts within 5% of the time set |
+| Settings, bought unit (proposed) | The copy in its log is the file that was meant, and the log has no error |
+| Arming, bought unit (proposed) | With the flight file, and minutes short enough to run out, it does not cut on the ground |
+
+**The bought unit's clock starts at its first GPS fix.** Indoors it may never start. So let it get its fix outdoors, wait for the tune that means "GPS fix, ready", and only then put it into the cold box. The cuts here need a test file without the arming pressure. Afterwards put the flight file back and check it in the log again. It has no off switch: take a cell out.
 
 ## T1. 24 hours on the bench
 
@@ -297,6 +301,8 @@ Pass: 3 out of 3 at or below the limit, steady, no tangled lines. No line loops 
 |---|---|
 | Checklist | No open red items |
 | Fill and release steps | Three times by the helpers who will do it, with a weight in place of the balloon's pull |
+| Stop call (proposed) | One helper calls STOP once, at a moment that nobody else knows. Everybody stops, and the steps of the stop list in `MISSION_PLAN.md` section 4.3 are done |
+| A wait that gets too long (proposed) | The bought cut-down is switched off by taking a cell out, and started again |
 | Contact at home | Reached |
 | Every link | Checked |
 | How far the box can be seen (proposed) | Lay box and parachute on ground like that of the landing area. Walk away until they are lost from sight, on several sides, and write the distances down |
