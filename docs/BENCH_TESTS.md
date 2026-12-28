@@ -105,10 +105,11 @@ The scale must read past 50 lb. If the weak link does not part by then, it fails
 
 ## B. Faults to look for on the real logger board (proposed)
 
-The first five are mistakes that the simulated board found in the flight program. They were repaired on 2026-12-27. **None of it has been seen on a real board.** Run every line with the repaired program. For lines 1 to 5, the program before the repair (commit bbc9943) shows whether the mistake was real.
+Lines 1 to 5 are mistakes that the simulated board found in the flight program. Line 0 was found by reading, and repaired on 2026-12-28. The five were repaired on 2026-12-27. **None of it has been seen on a real board.** Run every line with the repaired program. For lines 1 to 5, the program before the repair (commit bbc9943) shows whether the mistake was real.
 
 | # | Do this | Pass |
 |---:|---|---|
+| 0 | **First of all:** wire only the logger and the FPGA. Run the program of commit 332483c for 6 minutes, then the repaired one | Before: no FPGA packet on the card, ten resets. After: packets on the card and the FPGA part in each beacon. Only this shows that the pin and its setting are right |
 | 1 | Let the logger switch the sensor wires off and on: unplug all sensors for 70 s, then plug them in | It keeps running, and all readings are back within 2 minutes |
 | 2 | Take the power from the pressure sensor alone for 5 s and give it back | No old or wrong pressure is marked as fresh |
 | 3 | Hold the sensor data wire to ground through 100 ohm for 2 minutes | The logger notices after 60 s and switches the wires off and on |
@@ -123,6 +124,7 @@ The first five are mistakes that the simulated board found in the flight program
 | 12 | Time the GPS from power-on to its first report and to its first position, cold and warm, under open sky | First report in less than 60 s. If it takes longer, the logger cuts its power too early and the program has to wait longer. The time to a position is written down |
 | 13 | Record for an hour on the memory card that will fly, and note the longest gap in the motion records | Written down. A card that pauses for long costs motion records |
 | 14 | Take the FPGA's data wire off. Feed that input random bytes without a pause for 5 minutes, at the speed of the wire, from a 3.3 V serial adapter | A beacon still comes every 10 seconds, no restart. The logger may switch the FPGA off and on meanwhile. With the FPGA back on its wire, its packets are on the card again |
+| 15 | Let the logger switch the FPGA off and on ten times, with its data wire and the GPS pulse wire connected. An FPGA file that stops sending one minute after its start makes the logger do that. Measure the FPGA board's 3.3 V and 1.2 V during the half second. Repeat without the data wire, without the pulse wire, and once cold | Both below 0.3 V before the power returns (proposed), and the packet count begins at 0 every time. Those two wires may feed the FPGA while it is off, by up to 0.25 mA through the data wire on paper, and it may then not load its file again. If it fails, the program drops the data wire's pull-up during the cut |
 
 ## T8. GPS and clock
 
