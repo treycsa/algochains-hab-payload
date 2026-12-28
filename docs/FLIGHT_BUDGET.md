@@ -62,6 +62,7 @@ The first comparison used the earlier blueprint table (1,852 g full, 952 g empty
 | Flight 1, if the printed decks and the sled stayed | 2.37 kg | 4.70 m/s | **5.03 m/s** |
 
 - **The 450 g limit of flight 1 holds.** Full bays miss 5 m/s on paper.
+- **Not in any table yet: about 58 g** for two foam posts, the strips under the inner box, plywood for the camera plate's rods, and a fuse for the heater (`DESIGN_BLUEPRINTS.md` section 1.2). With them flight 1 lands at about 4.66 m/s, and at 4.98 with a parachute 7% worse. That is still under 5, but only about 16 g are left. Whoever adds a part from now on takes the same weight out, until the real parts are weighed.
 - **Until 2026-12-27 no table counted the inner box's foam.** Taking out the printed decks makes up for it. That is why they have to go: with them, flight 1 has no room left for a poor parachute.
 
 The design full gondola is 2,164 g (4.77 lb) [estimated]. That is over the 4 lb weight-to-size trigger and under the 6 lb package limit. The design load under the neck is 2,429 g [estimated].
