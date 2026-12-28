@@ -88,7 +88,7 @@
 |---|---|---:|---:|---|---|---|---|
 | Flight batteries — Energizer Ultimate Lithium AA, 8-pack (L91, rated −40 °F to 140 °F — the HAB-standard cold-proof cell). Two packs for the payload, one for the hot-wire cutter, one for the Bounder. The two cut-downs need different lot numbers | 4 | $17.49 | $69.96 | Best Buy | Not stated | ESSENTIAL | https://www.bestbuy.com/product/energizer-ultimate-aa-lithium-battery-8-pack/J78676YG66/sku/6672977?utm_source=meta&utm_medium=feed&fs=tqabfm |
 | Battery heaters — HotHands Hand Warmers, 10-pair value pack (up to 10 hrs) | 1 | $7.48 | $7.48 | Walmart | Low stock (as shown) | ESSENTIAL | https://www.walmart.com/ip/HotHands-10-Hour-Hand-Warmer-10-Pair-Pack/17808715 |
-| Gondola basket — EPS foam cooler/box, braided cord, swivels, tape, zip ties, nitrile gloves, labels | 1 lot | $75.00 | $75.00 | ESTIMATE — hardware store basket | n/a | ESSENTIAL · SPONSOR-ABLE | **ESTIMATE:** no single SKU exists for this basket of commodity hardware items, so no single retailer page can verify it; $75 is a deliberately padded allowance, receipts to replace it at purchase time. |
+| Gondola basket — foam board, 25 psi XPS (ASTM C578 Type IV), 3/4 inch, 2 × 8 ft or two sheets of 1,200 × 600 mm (proposed), braided cord, swivels, tape, zip ties, nitrile gloves, labels | 1 lot | $75.00 | $75.00 | ESTIMATE — hardware store basket | n/a | ESSENTIAL · SPONSOR-ABLE | **ESTIMATE:** no single SKU exists for this basket of commodity hardware items, so no single retailer page can verify it; $75 is a deliberately padded allowance, receipts to replace it at purchase time. |
 
 ---
 
@@ -133,7 +133,7 @@
 Suggested uses for the priced headroom, in priority order (none spent without owner approval / sponsor funding):
 1. **The unpriced items above** — required for flight and for the neck-lift measurement.
 
-There is no longer room for a helium reserve (about $200), a spare balloon ($115) or launch-day fuel and food. Those need sponsor money or gifts in kind.
+A helium reserve (about $200) and a spare balloon ($115) are not in the list. They come after the parts without a price. Travel, film costs and a reserve are set aside in `MISSION_PLAN.md` section 7.
 
 **If a sponsor funds only part of it, cut in this order:** AirTag ($29.00) → second month of Iridium line rental held until flight month ($17.00). Never cut: SPOT Trace + service, parachute, the two cut-downs, lithium batteries, or the RockBLOCK — those are the recovery, termination and link-proof core.
 

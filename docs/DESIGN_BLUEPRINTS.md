@@ -18,7 +18,7 @@
 | Parameter | Value | Label |
 |---|---|---|
 | External dimensions (W × D × H) | 300 × 300 × 250 mm | [target] |
-| Wall material | EPS/XPS foam board, 20 mm thick, taped seams (gondola basket lot) | [from-parts-list — Consumables §6, $75 estimate lot] |
+| Wall material | Foam board, 20 mm thick, taped seams. Proposed: XPS of ASTM C578 Type IV, sold as "25 psi", in 3/4 inch (19 mm). It gives way at about 172 kPa and is hardly heavier than softer boards. At least 15 psi (EPS Type II or XPS Type X), never EPS Type I with its 10 psi (gondola basket lot) | [from-parts-list — Consumables §6, $75 estimate lot] |
 | Internal clear volume | 260 × 260 × 210 mm | [estimated — external minus 2 × 20 mm walls] |
 | Structure concept | Foam box with a second foam box inside it for cells and electronics (section 1.2), printed mounts (§6) | [estimated — design choice] |
 | Suspension | 4-leg bridle to a single top swivel, converging 600 mm above the lid. It runs under the box as a sling (section 1.3) | [estimated — proposed 2026-12-27, before that 150 mm and four mounts] |
@@ -104,7 +104,8 @@ Sizes from makers or sellers: [modem](https://docs.groundcontrol.com/iot/rockblo
 
 - **Camera:** a foam post under it, 57 × 20 × 135 mm. **Backup tracker:** a foam post, 69 × 40 × 188 mm. Each part is also strapped, because the post only holds it from below.
 - **Rods of the plate S1:** 20 mm of foam alone cannot hold them. Even hanging still, each rod loads the foam to about its limit (0.066 N m against 0.060). So a 40 × 60 mm piece of 1.5 mm plywood is glued to each face of the wall around each rod, four pieces in all. They hold about 2.4 N m for each rod and pass panel K1 with 4 mm to spare. Use a glue that does not dissolve foam, and try it on a scrap first.
-- **Weight:** posts, plywood, strips and the heater's fuse add about 58 g that no weight table holds yet. [FLIGHT_BUDGET.md](FLIGHT_BUDGET.md) section 2 says what that costs.
+- **Bays:** they stand on the floor now, so the printed rails are gone. Foam offcuts hold each bay at its sides, and one strap goes over it.
+- **Weight:** some of these parts are in no weight table yet. [FLIGHT_BUDGET.md](FLIGHT_BUDGET.md) section 2 has the list and what it costs.
 
 **What this changes**
 
@@ -186,7 +187,7 @@ Length from the balloon neck to the lid: **≈ 7.2 m** [estimated]: the segments
 - **Two legs can carry everything.** Four legs of slightly different length do not share a pull evenly. If they met 150 mm above the lid, one of two opposite legs would carry 0.87 of the pull, or 303 lb. At 600 mm it is 0.53, or 186 lb, and the box hangs straighter. So section 1.1 has 600 mm. The legs are taken to pull at the corners of the lid.
 - **The sling (proposed).** A mount in 20 mm foam may well fail at 186 lb. So two cords run under the box, and the foam is pressed and not torn. Each goes from the meeting point to a corner of the lid, down that edge, across the base to the opposite corner, and up again. That is about 2.2 m of cord each, without the knots.
   - **Nothing may slide.** Tie the cords together where they cross under the base, and hold them at all eight corners. If they can slide, the box can tip.
-  - **The cord cuts into bare foam.** At 186 lb it presses on each lower corner with about 1,170 N. Foam that gives way near 100 kPa [typical of light foam, ours is not known] would need about 120 cm² there. So every corner gets a stiff angle that spreads the load. Its size waits for the foam and the pull test. Angles with 45 mm sides, as first drawn in the 3D model, would hold only about 16 lb in each leg.
+  - **The cord cuts into bare foam.** At 186 lb it presses on each lower corner with about 1,170 N. Foam that gives way near 100 kPa [typical of light foam, ours is not known] would need about 120 cm² there. So every corner gets a stiff angle that spreads the load. Its size waits for the foam and the pull test. Angles with 45 mm sides, as first drawn in the 3D model, would hold only about 16 lb in each leg. In foam of 25 psi about 68 cm² at each corner are enough, and four angles of 1.5 mm plywood weigh about 27 g. In foam of 15 psi it is about 117 cm² and 46 g. So thin a sheet may bend instead of spreading the load, and the pull test in T4 has to show it [estimated].
   - **Keep the base antenna, its plate and the port away from both diagonals.** On the walls the cords run along the edges, clear of the camera's window and the panels.
 - **Inside the box** 350 lb are about 60 times the weight of each part for a moment. Cells, camera and bays must stay in place.
 - **The maker gives no strength for the parachute's lines.** Ask before buying.
@@ -453,7 +454,7 @@ Gondola external faces: 300 × 250 mm per side = **750 cm² per face** [estimate
 | Gondola shell (parametric) | Cut template + assembly reference; wall/vent/window features located | §1.1, §1.5 |
 | Board plate for the inner box | Standoff pattern for iCEBreaker / OpenLog / GPS / RockBLOCK / LoRa, held above the cells | §1.2 coordinates |
 | Cell holders | Bought, three for four cells each. Straps for T4 drop survival | §3.1 |
-| Experiment bay cassette ×2 + rails | 100 × 100 × 50 mm cassette, service-stub cutouts | Internal slot spec |
+| Experiment bay cassette ×2 | 100 × 100 × 50 mm cassette, service-stub cutouts | Internal slot spec |
 | GoPro window frame + boom plate (S1) | Window seal/retention; foam plate, its film printed with the cell grid (§5) | §1.2, §5 |
 | Antenna bulkhead plate (base) | SMA pass-through + whip strain relief | §4.1 |
 | Ground-station mast clamp + Yagi handle | Mast mount for the 9 dBi Yagi + tracking handle | §4.2 |
@@ -467,11 +468,10 @@ Filament: **ASA or PETG** — ASA preferred for UV/cold on external parts (windo
 |---|---:|---:|---:|
 | Board plate for the inner box | 1 | 15 g | 1.0 h |
 | Experiment cassettes | 2 | 30 g ea | 2.0 h ea |
-| Bay rack rails | 1 set | 20 g | 1.5 h |
 | GoPro window frame | 1 | 12 g | 1.0 h |
 | Base bulkhead plate | 1 | 10 g | 0.75 h |
 | Mast clamp + Yagi handle (ground) | 1 set | 30 g | 2.0 h |
-| **Total** | | **≈ 147 g, of which 117 g flies** | **≈ 10 h** |
+| **Total** | | **≈ 127 g, of which 97 g flies** | **≈ 9 h** |
 | Spares/reprints allowance (×1.5 on small parts) | | ≈ 80 g | ≈ 6 h |
 
 [All filament/time figures estimated — consumer FDM rates.] The mass table in §2 counts 85 g of it, and FLIGHT_BUDGET.md section 2 adds the rest of the parts that fly. Every part is weighed at W2.
@@ -504,7 +504,7 @@ The walls stand between the base and the lid, so they are 210 mm high: 210 + 20 
 | B1 | CAD models + print run (§6.1/§6.2) | 8 (design) + 25 print (mostly unattended) |
 | B2 | Foam cut + shell assembly + window/vent fitting | 3 |
 | B3 | Harness build (W1–W10) + distro board | 4 |
-| B4 | Inner box with cells and boards + bay rails | 3 |
+| B4 | Inner box with cells and boards + foam stops and a strap for each bay | 3 |
 | B5 | Antenna fitting + RF checks (continuity, SWR sanity on LoRa) | 2 |
 | B6 | Full integration + weigh-in → mass table re-issued [measured] | 2 |
 | B7 | T1 bench soak (24 h, unattended) + T8 PPS verification | 2 hands-on |

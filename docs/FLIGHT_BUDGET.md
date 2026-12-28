@@ -62,8 +62,24 @@ The first comparison used the earlier blueprint table (1,852 g full, 952 g empty
 | Flight 1, if the printed decks and the sled stayed | 2.37 kg | 4.70 m/s | **5.03 m/s** |
 
 - **The 450 g limit of flight 1 holds.** Full bays miss 5 m/s on paper.
-- **Not in any table yet: about 58 g** for two foam posts, the strips under the inner box, plywood for the camera plate's rods, and a fuse for the heater (`DESIGN_BLUEPRINTS.md` section 1.2). With them flight 1 lands at about 4.66 m/s, and at 4.98 with a parachute 7% worse. That is still under 5, but only about 16 g are left. Whoever adds a part from now on takes the same weight out, until the real parts are weighed.
 - **Until 2026-12-27 no table counted the inner box's foam.** Taking out the printed decks makes up for it. That is why they have to go: with them, flight 1 has no room left for a poor parachute.
+
+**Changes that no table above holds yet [estimated].** They wait until the real foam is weighed, so that the tables change only once.
+
+| Change | Weight |
+|---|---:|
+| Foam posts under the camera and the backup tracker | +19 g |
+| Strips under the inner box | +25 g |
+| Plywood for the rods of the camera's plate | +9 g |
+| Fuse for the heater's cells | +5 g |
+| Four corner angles for the sling, in foam of 25 psi (46 g in foam of 15 psi) | +27 g |
+| Outer box: walls 210 mm high instead of 250, window cut out | −23 g |
+| Printed bay rails out, foam stops in | −6 g |
+| **Together** | **+56 g** |
+
+- **Flight 1 then lands at about 4.66 m/s, and at 4.98 with a parachute 7% worse.** The limit is 5, and about 18 g are left. In foam of 15 psi it is 5.00, and nothing is left.
+- **Whoever adds a part from now on takes the same weight out.**
+- **The next place to save is T2.** The box carries both hand warmers (119 g) and a heater (about 80 g). If one of them alone keeps the cells above their limit in the cold test, the other stays home. After that the load in the bays goes down.
 
 The design full gondola is 2,164 g (4.77 lb) [estimated]. That is over the 4 lb weight-to-size trigger and under the 6 lb package limit. The design load under the neck is 2,429 g [estimated].
 
