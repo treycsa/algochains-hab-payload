@@ -59,8 +59,8 @@ What costs least and can stop the project comes first. A line needs all the line
 
 ## W. Weighing and cord (first part of T4)
 
-- **Need:** a kitchen scale, a luggage scale, a tape measure, three samples of the cord with the knots that will fly.
-- **Do:** weigh the closed gondola, then the whole train. Measure its smallest face. Pull each cord sample slowly until it parts, with nobody in line with it.
+- **Need:** a kitchen scale, a luggage scale, a tape measure, three samples of the weak link with the knots that will fly. The weak link is the piece of cord between the lower cut-down and the parachute.
+- **Do:** weigh the closed gondola, then the whole train. Measure its smallest face. Pull each sample slowly until it parts, with nobody in line with it. Then pull one leg of the bridle in the direction in which it will pull in flight, with its knots and its mount on the box.
 
 | Limit | Pass |
 |---|---|
@@ -68,10 +68,12 @@ What costs least and can stop the project comes first. A line needs all the line
 | Whole train | Under 12 lb (5,443 g). Expected 2.26 kg with 450 g in the bays, 2.71 kg with full ones |
 | Bays together, flight 1 | At most 450 g, until T5 says otherwise |
 | Weight in ounces divided by the smallest face in square inches | At most 3. Expected 0.66 |
-| Cord, each of three samples | Parts below 50 lb |
+| Weak link, each of three samples | Holds 25 lb (proposed) and parts below 50 lb |
+| One bridle leg with its knots and mount (proposed) | Holds for one minute: 108 lb if the legs meet 150 mm above the lid, 66 lb at 600 mm. That is its share of 250 lb, the hardest opening of the parachute |
+| Swivel and parachute lines (proposed) | The maker's rating, written down: 250 lb for the swivel and for all lines together |
 | Hangs crooked, lifted by the bridle, for each way the bays may be loaded | At most 5°, ruled 2026-12-27. The paper figures are in DESIGN_BLUEPRINTS section 1.2 |
 
-The scale must read past 50 lb. If the cord does not part by then, it fails: stop pulling.
+The scale must read past 50 lb. If the weak link does not part by then, it fails: stop pulling.
 
 ## B. Faults to look for on the real logger board (proposed)
 
@@ -114,6 +116,7 @@ The first five are mistakes that the simulated board found in the flight program
 |---|---|
 | Each unit | 3 cuts out of 3 |
 | Of those three | At least one with a slack cord, as after a burst, and at least one in T2 at −78 °C, on cells at that temperature |
+| Rigging | As in flight: both units, swivel, tape and knots in place. The cut end comes free each time, and nothing that both units share can hold it. Gate G1 asks for this |
 | Timer, home-made unit (proposed) | Cuts within 5% of the time set |
 
 ## T1. 24 hours on the bench

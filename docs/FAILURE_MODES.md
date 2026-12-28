@@ -1,6 +1,6 @@
 # What could fail, and how we would catch it
 
-Paper study, 2026-12-27. No flight hardware has been bought, built or tested. Every figure is **[estimated]** and comes from `python analysis/failure_modes.py`, for the full 2.71 kg load with the heavier cut-downs and the reflector. Flight 1 is limited to 450 g in the bays, so its 2.26 kg train falls about 9% slower.
+Paper study, 2026-12-27. No flight hardware has been bought, built or tested. Every figure is **[estimated]** and comes from `python analysis/failure_modes.py` (the pulls in S11 from `train_loads.py` there), for the full 2.71 kg load with the heavier cut-downs and the reflector. Flight 1 is limited to 450 g in the bays, so its 2.26 kg train falls about 9% slower.
 
 ## How to read it
 
@@ -31,6 +31,8 @@ The first version found these faults in the programs. They were changed the same
 2. **P3: nothing measures the cells' temperature**, so a heater that stays off shows up only as falling voltage.
 3. **C1 and C2: two gaps remain in the second cut-down.** A board that restarts more often than every 15 s never cuts, and a pin wire that stays shorted for 60 s after a restart clears the timer.
 4. **P7: hand warmers in the inner box** can overheat the cells before launch. They stay there for T2, which now starts with a ground hold that measures it.
+5. **S9: nothing ends the flight of the balloon itself.** It needs a decision, not only a test.
+6. **S10 and S11: no cord, swivel or mount is chosen or measured.** The pull tests in T4 close S10 and most of S11. The parachute's lines also need the maker's word. `DESIGN_BLUEPRINTS.md` section 1.3 has the loads.
 
 ## Single points of failure
 
@@ -40,6 +42,7 @@ The first version found these faults in the programs. They were changed the same
 | Logger (L1) | Card, beacons, satellite messages | SPOT Trace near the ground, AirTag, camera, both cut-downs |
 | Qwiic wires, if switching them off and on does not help (L2) | GPS, modem, all sensors | FPGA log on the card, SPOT Trace near the ground, both cut-downs |
 | Parachute (S1) | Safe landing | Nothing |
+| The one line from the parachute to the box (S11) | Safe landing | Nothing |
 
 With no long-range radio in the flight program yet (R1), each of the first three leaves **no contact at all at altitude**. SPOT Trace is rated only to 6,500 m and −30 °C, so it may not report until after landing, if it survives the cold.
 
@@ -53,6 +56,9 @@ The table comes from `analysis/failure_modes.csv`. That file also names the soft
 
 | # | What fails | What happens | How we would see it | Guard today | Evidence | Next step |
 |---|---|---|---|---|---|---|
+| S9 | **Safety:** Nothing ends the flight of the balloon itself | Cut free from the payload it climbs until it bursts. If it floats, nobody can bring it down | Not visible to us: every tracker is on the payload | None. OPEN: 14 CFR 101.35(a)(2) asks for two independent ways, and no pair is chosen | none | Choose a pair. Until then the countdown's question about section 6 of the plan has to be answered no |
+| S10 | **Safety:** The weak link does not part below 50 lb | An aircraft that catches the train is pulled harder than the rule allows, and the flight falls under Part 101, 14 CFR 101.1(a)(4)(iv) | Only in a test | None: no cord is chosen or measured | none | T4, before gate G1: three samples, each holds 25 lb and parts below 50 lb. It belongs above the parachute |
+| S11 | **Safety:** The parachute opens late and tears its lines, the swivel, the bridle or a mount | As S1: the box falls at about 21 m/s. A late opening pulls with 47 to 63 lb at 1,500 m, and with up to 250 lb high up | Fast fall in GPS height | None: no strength is known for the parachute's lines or the mounts | none | Parts rated for 250 lb. T4: one bridle leg with its knots and mount. The weak link sits above the parachute, never below it |
 | C1 | **Second cut-down:** Its board restarts more often than every 15 s | It never cuts. Slower restarts only delay it: one every 59 s moves a 150-minute cut to about 196 minutes | No light on the ground; nothing in flight | Progress is saved every 15 s | software gap | T2 on flight cells at -78 C, with the restarts counted. Allow for a late cut when setting the time |
 | C2 | **Second cut-down:** The pin wire shorts as the board restarts, and stays shorted for 60 s | The timer clears. It cuts late if the short goes away, or never if it stays | Nothing in flight | A shorter short, or one with no restart, is ignored | software gap | Route the pin wire so that it cannot chafe or be crushed. Check it at T4 |
 | S1 | **Safety:** Parachute tangles or does not open | Falls at about 21 m/s at sea level instead of under 5 | Fast fall in GPS height | Hung open below the balloon; swivel; both cut-downs above it | paper | T5 with the full train, three drops. There is no second parachute: open ground under the whole descent is the only other guard |
@@ -61,6 +67,7 @@ The table comes from `analysis/failure_modes.csv`. That file also names the soft
 | S5 | **Safety:** Underfilled balloon, or a leak | 1 kg short on lift climbs at 3.0 m/s and takes 184 minutes to burst instead of 105, so it drifts far longer | Climb rate in the first 10 minutes | Fill scale; drift limit; timed cut | paper | Buy the fill scale. Set the cut time so that a slow climb still ends inside the drift limit |
 | S6 | **Safety:** Helium or line handling accident | Injury | Seen by the crew | Helper rule, ground anchor, wind limits | paper | T10 with a weight in place of the balloon's pull, three times |
 | S7 | **Safety:** Aircraft do not know that it is there | Collision hazard | Not visible to us | Notice to the FAA and weather limits. The reflector is only a supplement | paper | File the notice; confirm on the day |
+| S8 | **Safety:** One shared piece of rigging holds after either cut-down has cut | As S3: the cut is made, but the balloon or its latex stays on | No sudden change in climb or fall at the cut time | Each unit cuts its own piece of cord. A shared swivel, ring or tape could still hold both | paper | T9 in the rigging that will fly: each unit alone, also with a slack cord, and the end has to come free. Gate G1 asks for this |
 | C4 | **Second cut-down:** Cells or wire too cold to cut | No cut. Its cells are rated to -40 C and it has no heater | Nothing in flight | Six tries | paper | T9: one cut of each unit at -78 C. Add foam round it, or a heater |
 | C3 | **Second cut-down:** The board hangs | It never cuts | Nothing in flight | Watchdog starts the program again after 8 s | compiled | Force a hang on the real board and see it recover |
 | S4 | **Safety:** A cut-down fires on the ground or during the fill | Balloon leaves without the payload; line whips | Seen by the crew | Pull pin on the home-made unit; 10 s delay | software | Pull the pin last, just before release. Putting it back after 10 s does not stop the timer. After a scrub: pin in, switch off, switch on, wait 60 s for single blinks |

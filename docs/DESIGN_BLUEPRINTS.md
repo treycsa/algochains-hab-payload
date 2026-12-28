@@ -124,7 +124,8 @@ Sizes from makers or sellers: [modem](https://docs.groundcontrol.com/iot/rockblo
                   [ CUTDOWN A ]
                   [ CUTDOWN B ]       two independent cut-downs (test T9);
                       |               one must also fire after burst
-                      |  0.5 m cord [estimated]
+                      |  0.5 m cord [estimated] with the WEAK LINK,
+                      |               the only piece that parts below 50 lb
                    \  |  /
                     \ | /             PARACHUTE — Rocketman 6 ft HAB
                      \|/              [from-parts-list] apex
@@ -143,6 +144,29 @@ Sizes from makers or sellers: [modem](https://docs.groundcontrol.com/iot/rockblo
 ```
 
 Total train length below the balloon neck: **≈ 4.8 m** [estimated — sum of the segments above, with 6 ft shroud lines]. Train order is balloon → cut-downs → parachute → gondola. The cut-downs sit *above* the parachute so a termination, including the cut after burst, drops the balloon or its latex away and the payload descends under the canopy.
+
+**Weak link.** A piece of cord of its own between the lower cut-down and the parachute. It has to part below 50 lb of pull (14 CFR 101.1(a)(4)(iv)) and to hold at least 25 lb (proposed), about twice the strongest pull of a normal flight. Above the parachute is the only safe place for it: whatever tears it, the payload keeps its parachute. A parachute that opens late can pull with far more than 50 lb, so a weak link below it could drop the box.
+
+**Everything below the weak link holds 250 lb (proposed):** the parachute's lines, the swivel, the bridle with its knots, and its mounts on the box. That is the most that a late opening can pull. The table is for the full 2.71 kg load. Its ranges run from normal cloth to nearly airtight cloth, and the maker's cloth is of the second kind. All of it is [estimated], with the method of the [Navy's design manual](https://archive.org/details/DTIC_ADA247666).
+
+<!-- table: python analysis/train_loads.py --write -->
+
+| Case | Pull, lb |
+|---|---:|
+| Climb: the weight below the link | 6 |
+| Before the release: the filled balloon in a gust of 10 mph | 10 |
+| Normal burst: the parachute hangs open | at most 11 |
+| Tangled parachute opens late, 1,500 m up | 47 to 63 |
+| The same, 10 km up | 82 to 111 |
+| The same, 20 km up | 174 to 198 |
+| The most at any height, as if it opened at once | 251 |
+
+<!-- end of table -->
+
+- **A short bridle pulls harder.** If its four legs meet only 150 mm above the lid (section 1.1), each one carries 0.43 of the pull, which is 108 lb. At 600 mm it is 0.27, or 66 lb, and the box hangs straighter. The legs are taken to be fixed at the corners of the lid and to share the pull evenly.
+- **The maker gives no strength for the parachute's lines.** Ask before buying.
+- One [wind tunnel study](https://doi.org/10.5028/jatm.v10.752) of a 2 ft parachute measured 1 to 20% more pull than the manual's method gives, with the greatest difference at low speed.
+- No cord, swivel or mount is chosen, and nothing has been pulled.
 
 ### 1.4 Insulation and −80 °C thermal design
 
