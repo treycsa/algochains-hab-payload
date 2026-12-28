@@ -69,7 +69,8 @@ The first comparison used the earlier blueprint table (1,852 g full, 952 g empty
 | Change | Weight |
 |---|---:|
 | Foam posts under the camera and the backup tracker | +19 g |
-| Strips under the inner box | +25 g |
+| Strips under the inner box, 130 mm long | +15 g |
+| Four foam feet under the base | +10 g |
 | Plywood for the rods of the camera's plate | +9 g |
 | Fuse for the heater's cells | +5 g |
 | Four corner angles for the sling, in foam of 25 psi (46 g in foam of 15 psi) | +27 g |

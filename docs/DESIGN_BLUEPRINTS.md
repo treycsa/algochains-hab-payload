@@ -74,7 +74,7 @@ Seen from above. North is up.
 
 "Small boards" are the converters, both heater switches, the serial adapter, the probe board, the box sensor and the motion sensor. The two heater pads are thin and lie against the cells.
 
-**In the outer box.** Millimetres from its inside south-west floor corner. The inner box stands at 20, 35, 100, on two foam strips beside the bays, with its lid against the outer lid. The strips are 220 mm long, 20 mm wide and 100 mm high, glued to the base, one from 55 to 75 mm north and one from 185 to 205 mm. So the south one stays clear of the antenna connector in the base.
+**In the outer box.** Millimetres from its inside south-west floor corner. The inner box stands at 20, 35, 100, on two foam strips beside the bays, with its lid against the outer lid. The strips are 130 mm long, centred under the inner box, 20 mm wide and 100 mm high, glued to the base. In foam of 25 psi strips of 220 mm would be too hard a cushion: they give way at about 255 times the inner box's weight, and these at about 151 [estimated]. They stand one from 55 to 75 mm north and one from 185 to 205 mm. So the south one stays clear of the antenna connector in the base.
 
 | Part | Corner | Size | Weight g |
 |---|---|---|---:|
@@ -104,6 +104,7 @@ Sizes from makers or sellers: [modem](https://docs.groundcontrol.com/iot/rockblo
 
 - **Camera:** a foam post under it, 57 × 20 × 135 mm. **Backup tracker:** a foam post, 69 × 40 × 188 mm. Each part is also strapped, because the post only holds it from below.
 - **Rods of the plate S1:** 20 mm of foam alone cannot hold them. Even hanging still, each rod loads the foam to about its limit (0.066 N m against 0.060). So a 40 × 60 mm piece of 1.5 mm plywood is glued to each face of the wall around each rod, four pieces in all. They hold about 2.4 N m for each rod and pass panel K1 with 4 mm to spare. Use a glue that does not dissolve foam, and try it on a scrap first.
+- **Four foam feet under the base,** 50 × 50 mm and 40 mm high. The flat base alone hardly gives way on hard ground: the bays on it could feel about 920 times their weight for an instant in foam of 25 psi. By calculation the feet bring that to about 100 in a normal landing at 5 m/s, for about 10 g. Test T4 has to show it.
 - **Bays:** they stand on the floor now, so the printed rails are gone. Foam offcuts hold each bay at its sides, and one strap goes over it.
 - **Weight:** some of these parts are in no weight table yet. [FLIGHT_BUDGET.md](FLIGHT_BUDGET.md) section 2 has the list and what it costs.
 
@@ -492,7 +493,8 @@ The walls stand between the base and the lid, so they are 210 mm high: 210 + 20 
 | Lid (plain) | 300 × 300 | 1 | No windows: the antennas look through the foam (§1.2) |
 | Inner box (§1.2): two 220 × 170, two 220 × 70, two 130 × 70 | about 0.12 m² | 1 set | Cut from the rest of the sheet |
 | Plate for the camera (S1) | 400 × 150 | 1 | Two holes for the 6 mm rods |
-| Strips under the inner box | 220 × 100 | 2 | On edge, §1.2 |
+| Strips under the inner box | 130 × 100 | 2 | On edge, §1.2 |
+| Feet under the base (proposed) | 50 × 50 | 8 | Glued in pairs, four feet of 40 mm, one at the middle of each side, clear of the sling and the antenna |
 | Post under the camera | 135 × 57 | 1 | |
 | Post under the backup tracker | 188 × 69 | 2 | Glued together, 40 mm thick |
 | Internal insulation baffles / keepsake pocket dividers | offcuts | — | Cut from sheet waste |
