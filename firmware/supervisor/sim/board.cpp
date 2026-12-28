@@ -336,9 +336,9 @@ bool SdFs::exists(const char *name) {
     return search(name, &found) && found;
 }
 
-bool FsFile::open(const char *new_name, int) {          // to write a new file, the only way in which it is used
+bool FsFile::open(const char *new_name, int how) {      // only to write a new file. Anything else could write over an old one
     bool found;
-    if (!search(new_name, &found) || found || !sector(true)) return false;
+    if (how != (O_WRONLY | O_CREAT | O_EXCL) || !search(new_name, &found) || found || !sector(true)) return false;
     snprintf(name, sizeof name, "%s", new_name);
     is_open = true;
     size = 0;

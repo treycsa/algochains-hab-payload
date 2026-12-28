@@ -1,7 +1,7 @@
 # Rockoon FPGA Satellite — Live-Priced Parts List
 
 **Mission:** High-altitude balloon payload, 30–35 km, small FPGA payload (Nexys A7 stays on the ground as the twin), LoRa 915 MHz + Iridium sky-to-ground link, Starlink ground backhaul (already owned).
-**Budget:** $3,000 total · **Purchases made:** ZERO — this is a priced shopping / sponsor-ask list only.
+**Budget:** $5,000 total, raised from $3,000 on 2026-12-27 · **Purchases made:** ZERO — this is a priced shopping / sponsor-ask list only.
 **Date checked:** 2026-12-25 for unchanged lines. Balloon, parachute and helium quantity revised 2026-12-26 against `FLIGHT_BUDGET.md`. The 1500 g balloon and 6 ft parachute prices were read from retailer pages on 2026-12-26. Prices and stock can move — re-verify at sponsor/order time. Nothing has been bought.
 **Flags:** ESSENTIAL = flight does not happen / is not safe without it · NICE = improves data, video, or odds · SPONSOR-ABLE = a sponsor could plausibly donate it in kind (can combine with the other flags).
 **Qty basis:** TWO flights. Reusable hardware is bought once; balloons are per-flight; one 219 cu ft helium tank covers **one** flight. The full-bay fill target is 182 cu ft [estimated]. Fill loss is unknown. **Purchase gate:** buy one tank when funded, and the second only after Flight 1 works. The balloon filler is bought once.
@@ -86,13 +86,13 @@
 
 | Item / exact spec | Qty | Price (ea) | Line total | Retailer | Stock (as shown) | Flag | Source |
 |---|---|---:|---:|---|---|---|---|
-| Flight batteries — Energizer Ultimate Lithium AA, 8-pack (L91, rated −40 °F to 140 °F — the HAB-standard cold-proof cell). Two packs for the payload, one for the hot-wire cutter, one for the Bounder | 4 | $17.49 | $69.96 | Best Buy | Not stated | ESSENTIAL | https://www.bestbuy.com/product/energizer-ultimate-aa-lithium-battery-8-pack/J78676YG66/sku/6672977?utm_source=meta&utm_medium=feed&fs=tqabfm |
+| Flight batteries — Energizer Ultimate Lithium AA, 8-pack (L91, rated −40 °F to 140 °F — the HAB-standard cold-proof cell). Two packs for the payload, one for the hot-wire cutter, one for the Bounder. The two cut-downs need different lot numbers | 4 | $17.49 | $69.96 | Best Buy | Not stated | ESSENTIAL | https://www.bestbuy.com/product/energizer-ultimate-aa-lithium-battery-8-pack/J78676YG66/sku/6672977?utm_source=meta&utm_medium=feed&fs=tqabfm |
 | Battery heaters — HotHands Hand Warmers, 10-pair value pack (up to 10 hrs) | 1 | $7.48 | $7.48 | Walmart | Low stock (as shown) | ESSENTIAL | https://www.walmart.com/ip/HotHands-10-Hour-Hand-Warmer-10-Pair-Pack/17808715 |
 | Gondola basket — EPS foam cooler/box, braided cord, swivels, tape, zip ties, nitrile gloves, labels | 1 lot | $75.00 | $75.00 | ESTIMATE — hardware store basket | n/a | ESSENTIAL · SPONSOR-ABLE | **ESTIMATE:** no single SKU exists for this basket of commodity hardware items, so no single retailer page can verify it; $75 is a deliberately padded allowance, receipts to replace it at purchase time. |
 
 ---
 
-## RECONCILIATION vs $3,000
+## RECONCILIATION vs $5,000
 
 | Group | Subtotal |
 |---|---:|
@@ -105,27 +105,30 @@
 | **Merchandise + services subtotal, priced lines only** | **$2,708.43** |
 | Shipping + sales tax buffer (10% — covers multi-retailer shipping and sales tax) | $270.84 |
 | **PRICED TOTAL** | **$2,979.27** |
-| **Budget** | **$3,000.00** |
-| **HEADROOM on priced lines** | **$20.73** |
+| **Budget** | **$5,000.00** |
+| **HEADROOM on priced lines** | **$2,020.73** |
 
-**Status: priced lines UNDER budget by $20.73. Purchases: ZERO.** Lines marked OPEN are priced as candidates and are not chosen yet. These are not in the total yet, and together they do not fit in the $20.73:
+**Status: priced lines UNDER budget by $2,020.73. Purchases: ZERO.** Lines marked OPEN are priced as candidates and are not chosen yet. These are not in the total yet:
 
 - a fill scale that reads to 50 g or better: candidate $10.99, OPEN
-- two power meters for T2, one for each string: Adafruit INA228 (PID 5832), $14.95 each, $29.90 together, OPEN. No meter is owned, so B rows 9 and 10 wait for them too. They need a small board that reads them, not chosen yet
-- the heater's own cells, ruled 2026-12-27: one more 8-pack ($17.49), a second pad ($7.95) and a second switch ($3.95), together $29.39, OPEN. The holder for four cells has no price yet
+- two power meters for T2, one for each string: Adafruit INA228 (PID 5832), $14.95 each, $29.90 together, OPEN. No meter is owned, so B rows 9 and 10 wait for them too. The ground station's Raspberry Pi, next line, reads them
+- **a Raspberry Pi for the ground station. It was missing here:** the LoRa bonnet above works only on one, and none is owned or listed. Candidate Raspberry Pi 3 Model B, [$35.00](https://www.canakit.com/raspberry-pi-3-model-b.html), with its [power supply](https://www.pishop.us/product/raspberry-pi-12-5w-power-supply-us-white/), $8.80, together $43.80, OPEN. It also records both power meters (`ground/meter.py`), and the 128 GB card listed above, which suits neither flight job, can be its card. The cheaper Zero 2 W with header ($19.80 to $20.75) was sold out at two shops
+- the heater's own cells, ruled 2026-12-27: one more 8-pack ($17.49), a second pad ($7.95) and a second switch ($3.95), together $29.39, OPEN
+- three holders for four cells each, two for the main string and one for the heater: [Adafruit 3859](https://www.adafruit.com/products/3859), $2.95 each, $8.85 together, OPEN
 - the cells that T2 empties: up to two more 8-packs, $34.98, OPEN. The payload packs above cover only the flights
 - a converter for the experiment bays, $6.95, OPEN. Each bay keeps its 500 mA (`PART_LIMITS.md`)
-- two memory cards in place of the one listed: V30 for the camera, rated to −40 °C for the logger, OPEN. The V30 card has no price yet. Cold-rated candidate: Transcend TS8GUSDC10I, $12.99, on backorder (`PART_LIMITS.md`)
+- two memory cards in place of the one listed: V30 for the camera, rated to −40 °C for the logger, OPEN. Camera candidate: SanDisk Extreme 64 GB, A2 and V30, [$27.99 at B&H](https://www.bhphotovideo.com/c/buy/Memory-Cards/ci/1097/N/4093113320). It holds 2.8 hours of 4K, more than the battery lasts. The 128 GB one costs $42.99 and is not needed, since only part of flight 1 is filmed. Cold-rated candidate: Transcend TS8GUSDC10I, $12.99, on backorder (`PART_LIMITS.md`)
 - a thermostat for the heater. None found
+- a way to start the camera in the closed box, for example the maker's remote control (`PART_LIMITS.md`, point 5)
 - a thermal cut-off for the heater: Sensata Airpax 67L045, candidate $10.95, with two more switch boards at $3.95 each, OPEN (`POWER_HEATING_BUDGET.md` section 11)
-- two resistors, a programming cable, wire and connectors
+- two resistors, a stacking header for the Raspberry Pi, a programming cable, wire and connectors
 - a low-pressure sensor, if pressure is wanted above 9 km
 
-**Priced candidates together: $144.05.** That is **$123.32 over the $3,000**, before their shipping and tax and before everything in the list that has no price. Nothing is ordered. Before any order, the overage has to be found inside the list or come from a sponsor. The outside-air probe and the safety lines may not be cut for it.
+**Priced candidates together: $224.69.** With them the list comes to **$3,203.96**, which leaves **$1,796.04** of the $5,000. That is before their shipping and tax and before everything in the list that has no price. Nothing is ordered. The room is not a reason to buy more: each new line still needs its own reason. If money gets short, the outside-air probe and the safety lines may not be cut.
 
-**Going over the $3,000 by this $123.32** is reported as accepted by the project owner on 2026-12-27, for these candidates only. The owner still has to confirm it before the first order. Nothing is ordered before sponsor money has arrived.
+**The budget was $3,000 until 2026-12-27.** The project owner raised it to $5,000 that day. This answers the open question whether the list may go over $3,000. The table in `MISSION_PLAN.md` section 7 and the amount at gate G0 still show the old figure and wait for a ruling. The rule stays: nothing is ordered before the money has arrived or is promised in writing.
 
-**Assumption:** both cut-downs come back from Flight 1. If the Bounder is lost, Flight 2 needs another $315 plus the buffer. That breaks the $3,000 limit, so Flight 2 would wait for more sponsor money.
+**Assumption:** both cut-downs come back from Flight 1. If the Bounder is lost, Flight 2 needs another $315 plus the buffer. That fits in the $5,000.
 
 Suggested uses for the priced headroom, in priority order (none spent without owner approval / sponsor funding):
 1. **The unpriced items above** — required for flight and for the neck-lift measurement.

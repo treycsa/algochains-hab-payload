@@ -219,7 +219,7 @@ These are read from the charts in Energizer's [handbook](https://data.energizer.
 | Change | Part | Cost |
 |---|---|---|
 | Inner box, 20 mm foam, about 0.16 m² | Offcut of the foam sheet already listed | none |
-| Two heater pads, two switches, four cells and a holder | One pad and one switch are on the parts list. **The pad cannot run from the 12 V string.** See below | $29.39 more, plus the holder |
+| Two heater pads, two switches, four cells and a holder | One pad and one switch are on the parts list. **The pad cannot run from the 12 V string.** See below | $29.39 more, plus $2.95 for the holder |
 | Heater thermostat | None on the list. See below | none, if it works |
 | Cut-off against a heater stuck on | Candidate below, with two more switch boards | $18.85 |
 

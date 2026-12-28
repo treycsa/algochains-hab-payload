@@ -9,10 +9,10 @@ This table takes every requirement in [MISSION_PLAN.md](MISSION_PLAN.md) and ask
 | | Requirements |
 |---|---:|
 | The planned test would show it | 31 |
-| The test can pass and the requirement still fail | 5 |
+| The test can pass and the requirement still fail | 6 |
 | No test in the plan | 1 |
 | At odds with the rest of the plan | 0 |
-| **All** | **37** |
+| **All** | **38** |
 
 The sheets for running the tests, with the proposed limits, are in [BENCH_TESTS.md](BENCH_TESTS.md).
 
@@ -53,7 +53,7 @@ The table comes from `analysis/requirements.csv`, which also names the software 
 |---|---|---|---|---|---|---|
 | RQ5 | 3.1 | Stretch: one command sent up and acknowledged | - | none | Ruled out of flight 1. The flight program has no code that listens, and the ground receiver refuses to transmit on purpose | Decide again for a later flight |
 
-### The test can pass and the requirement still fail (5)
+### The test can pass and the requirement still fail (6)
 
 | # | Plan section | Requirement | Shown by | Evidence today | Gap | Proposed fix |
 |---|---|---|---|---|---|---|
@@ -62,6 +62,7 @@ The table comes from `analysis/requirements.csv`, which also names the software 
 | RQ25 | 4.2 | The live screen shows the link against its limits | T10 | software | It has only seen made-up flights. The plan does not ask anyone to check its figures in T10. The bench sheet proposes it | Accept the proposed limit: the figures on the screen agree with a count by hand |
 | RQ35 | 8 | Works in thin air | T3 | none | T3 only asks that it works afterwards. Without a chamber it becomes a review on paper. Thin air carries less heat away, so a converter can overheat | Keep it running during T3 and read its beacons through the glass or from the card. Record the converter's temperature |
 | RQ36 | 8 | Survives the landing | T4 | none | The dummy falls 3 m, which is 7.7 m/s and enough. The real electronics fall from a "reduced height" that has no number | Drop the real set from at least 1.3 m. That is 5 m/s |
+| RQ38 | 4.1 | Everything from the parachute down to the box holds one that opens late | T4 | paper | T4 pulls one bridle leg with its knots and its mount or sling. The swivel and the parachute's lines rest on a maker's rating, and none is known for the lines | Ask the maker for the strength of the parachute's lines before buying it |
 
 ### The planned test would show it (31)
 
@@ -84,14 +85,14 @@ The table comes from `analysis/requirements.csv`, which also names the software 
 | RQ17 | 4.1 | GPS keeps reporting above 18 km | T8 | software | T8 accepts the maker's documents, so the first real proof is the flight | - |
 | RQ18 | 4.1 | Two independent cut-downs, and either one can end the flight | T9 | software | - | - |
 | RQ19 | 4.1 | A cut-down releases the torn balloon after burst | T9 | paper | - | - |
-| RQ20 | 4.1 | Batteries last the flight with at least 50% to spare | T2 | paper | The logger measures no current. T2 needs a meter on the main string and on the heater string, and none is owned or bought. On paper the heater string has 54% to spare | Fund the two INA228 candidates |
-| RQ22 | 4.1 | The camera films the flight | T2 | none | It is rated to -10 C, and its running time in the cold is unknown | - |
+| RQ20 | 4.1 | Batteries last the flight with at least 50% to spare | T2 | paper | The logger measures no current. T2 needs a meter on the main string and on the heater string, and none is owned or bought. ground/meter.py records both, tested against simulated meters only. On paper the heater string has 54% to spare | Fund the two INA228 candidates and a Raspberry Pi to read them |
+| RQ22 | 4.1 | The camera films the flight | T2 | none | Ruled: part of flight 1 is filmed. The camera is rated to -10 C, and its battery lasts 1 to 1.7 hours when warm. The burst comes after about 1.8 | Measure in T2 how long it films, then finish the filming plan |
 | RQ23 | 4.1 | A backup tracker reports the landing place by itself | T2 | none | It is rated to -30 C and 6 500 m | - |
 | RQ24 | 4.1 | GPS, both radio links and the tracker work at the same time | T6 | none | Waits for an approved long-range radio | - |
 | RQ26 | 4.3 | Flight Director and a helper on site, inside the wind limits | T10 | paper | - | - |
 | RQ27 | 5 | The forecast landing is inside the distance limit | Check | software | - | - |
 | RQ28 | 6.1 | Package under 6 lb, all under 12 lb, and at most 3 oz per square inch | T4 | paper | Every mass is still an estimate | - |
-| RQ29 | 6.1 | The cord parts below 50 lb of pull | T4 | none | The cord is not chosen. If it is stronger, the balloon rules in Part 101 may apply to the whole flight | - |
+| RQ29 | 6.1 | The weak link parts below 50 lb of pull | T4 | none | It is not chosen. If it is stronger, the balloon rules in Part 101 may apply to the whole flight | - |
 | RQ30 | 6.1 | Notice to the FAA, airspace and land checks done | Check | paper | - | - |
 | RQ31 | 6.2 | Every transmitter is approved, also for use next to the others | Check | none | No long-range radio is cleared, so T1, T2, T6 and the outdoor test cannot use the antenna yet | Until then run T1 with a cable and attenuators in place of the antennas |
 | RQ32 | 6.5 | Lands at 5 m/s or less | T5 | paper | With full bays the expected landing on a 35 C day at 1 500 m is 5.03 m/s and misses the limit. With the 450 g limit of flight 1 it is 4.60 m/s | - |

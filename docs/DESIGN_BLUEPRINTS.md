@@ -21,7 +21,7 @@
 | Wall material | EPS/XPS foam board, 20 mm thick, taped seams (gondola basket lot) | [from-parts-list — Consumables §6, $75 estimate lot] |
 | Internal clear volume | 260 × 260 × 210 mm | [estimated — external minus 2 × 20 mm walls] |
 | Structure concept | Foam box with a second foam box inside it for cells and electronics (section 1.2), printed mounts (§6) | [estimated — design choice] |
-| Suspension | 4-point bridle to a single top swivel, converging 150 mm above the lid | [estimated — standard HAB practice] |
+| Suspension | 4-leg bridle to a single top swivel, converging 600 mm above the lid. It runs under the box as a sling (section 1.3) | [estimated — proposed 2026-12-27, before that 150 mm and four mounts] |
 | Descent-rate design point | ≤ 5 m/s at landing under the Rocketman 6 ft chute, and only if the burst latex is cut away | [target — MISSION_PLAN §6.5; paper landing 4.2 m/s sea level / 4.5 m/s at 1,500 m with full bays, FLIGHT_BUDGET.md] |
 
 **Why a box, why foam:** foam is simultaneously structure, insulation (§1.4), and crash absorption (test T4 drop). It is also the cheapest printable-adjacent structure in the parts list — the printed parts (§6) are mounts *inside* the foam shell, which is exactly the split the in-kind filament asks were written against.
@@ -86,17 +86,17 @@ Seen from above. North is up.
 
 Sizes from makers or sellers: [modem](https://docs.groundcontrol.com/iot/rockblock/specification/dimensions), [logger](https://github.com/sparkfun/OpenLog_Artemis) (30.5 mm square in its board file), [backup tracker](https://www.globalstar.com/getmedia/9fc49d30-721a-462c-849b-67ac4e9f7691/spot-trace_sales-sheet.pdf), [camera](https://cliftoncameras.co.uk/uploads/downloads/Product%20Specifications/GoPro/GoPro%20Hero%20Full%20Spec.pdf), and a [holder for four cells](https://www.adafruit.com/products/3859) as an example. No maker's size was found for the iCEBreaker, so its 70 × 65 mm is a guess. The UPduino v3.1 fallback should fit easily: the v3.01 board file is 62 × 22 mm. The other sizes are guesses too.
 
-**Balance.** The bridle's legs are taken to meet 150 mm above the lid (section 1.1). Longer legs make the tilt smaller. The limit is 5°, ruled 2026-12-27. A layout that cannot meet it needs a new ruling.
+**Balance.** The bridle's legs meet 600 mm above the lid (section 1.1). That holds only if all four are equally long: a leg that is 5 mm too long can add about 0.7°. The limit is 5°, ruled 2026-12-27. A layout that cannot meet it needs a new ruling.
 
 | Load | Box | Centre of mass off the middle | Hangs crooked by |
 |---|---:|---:|---:|
-| All empty | 1,258 g | 9 mm | 2.0° |
-| Flight 1, 225 g in each bay | 1,708 g | 6 mm | 1.3° |
-| Flight 1, 250 g in one bay | 1,508 g | 13 mm | 2.8° |
-| Flight 1, 250 g in bay B and both outside panels | 1,708 g | 21 mm | 4.7° |
-| All full, 900 g | 2,158 g | 7 mm | 1.4° |
+| All empty | 1,258 g | 9 mm | 0.7° |
+| Flight 1, 225 g in each bay | 1,708 g | 6 mm | 0.5° |
+| Flight 1, 250 g in one bay | 1,508 g | 13 mm | 1.0° |
+| Flight 1, 250 g in bay B and both outside panels | 1,708 g | 21 mm | 1.7° |
+| All full, 900 g | 2,158 g | 7 mm | 0.5° |
 
-- **Put 225 g in each bay on flight 1**, or keep the bay on the side away from K2 the heavier one. A full bay B together with both outside panels only just stays under the limit.
+- **Put 225 g in each bay on flight 1**, or keep the bay on the side away from K2 the heavier one. No load in the table comes near the limit now that the bridle is longer.
 - **The weight split is 1,026 g of parts from the mass table plus 238 g that the table leaves out** ([FLIGHT_BUDGET.md](FLIGHT_BUDGET.md) section 2).
 
 **What this changes**
@@ -104,7 +104,7 @@ Sizes from makers or sellers: [modem](https://docs.groundcontrol.com/iot/rockblo
 - **The large printed decks and the battery sled are gone**, ruled 2026-12-27. The inner box carries the cells and boards. A small printed plate of about 180 × 116 mm holds the upper layer. That saves about 105 g of printing, and the inner box's foam adds 59 g.
 - **Both antennas look up through 40 mm of dry foam.** Foam lets these radio waves through, so no window is cut into the inner box. The modem and GPS are 138 mm apart, against the 100 mm rule in section 4.1.
 - **The GPS breaks the 50 mm rule of section 4.1.** The cells lie beneath it, 21 mm away at the nearest point. They do not block the sky. The closed-box check in T8 decides. If it fails, the GPS moves.
-- **The bays stay outside the inner box** and may get as cold as −70 °C. They stand side by side and open from the bottom or the side, so the rack on the east wall is gone.
+- **The bays stay outside the inner box** and may get as cold as −70 °C. They stand side by side, so the rack on the east wall is gone. Each opens through the wall beside it, bay A to the west and bay B to the east, because the sling crosses the base.
 - **The logger's memory card is behind two layers of foam.** Opening the box takes longer, so film it that way.
 - **The box sensor no longer sits at the vent.** It reads the pressure of the inner box, which needs a small baffled hole of its own.
 - The camera stays outside the inner box against its window, and is rated only to −10 °C (section 8 item 16).
@@ -120,11 +120,13 @@ Sizes from makers or sellers: [modem](https://docs.groundcontrol.com/iot/rockblo
               `-._       _.-`
                   |  neck |
                   +---+---+
-                      |  1.0 m braided cord [estimated]
-                  [ CUTDOWN A ]
-                  [ CUTDOWN B ]       two independent cut-downs (test T9);
-                      |               one must also fire after burst
-                      |  0.5 m cord [estimated]
+                      |  1.0 m braided cord [estimated] with the WEAK LINK,
+                      |               the only piece that parts below 50 lb
+                      O               ring
+                     / \              one cord through the ring, an end to
+         [ CUTDOWN A ] [ CUTDOWN B ]  each unit (proposed, test T9);
+                     \ /              one unit must also fire after burst
+                      |  2 m line [typical — guide of the bought unit]
                    \  |  /
                     \ | /             PARACHUTE — Rocketman 6 ft HAB
                      \|/              [from-parts-list] apex
@@ -132,17 +134,57 @@ Sizes from makers or sellers: [modem](https://docs.groundcontrol.com/iot/rockblo
                  /  canopy  \         shroud lines ~1.8 m [estimated —
                 /            \        6 ft chute class]
                +----------------+
-                      |  1.5 m 4-leg bridle [estimated]
-                      +--- swivel ---+   (prevents line twist winding
-                      |              |    the train — parts-list basket)
-                 +----v--------------v----+
+                      |  1.5 m to the lid [estimated]
+                   swivel             above the point where the legs meet: it keeps
+                     /|\              line twist out of the train (parts-list basket)
+                    / | \
+                   /  |  \            4-leg bridle, as a sling under the box
+                  /   |   \           (proposed)
+                 +------------------------+
                  |        GONDOLA         |  300x300x250 mm
                  |   (§1.2 layout)        |
                  +------------------------+
                       LoRa whip points DOWN from base (§4)
 ```
 
-Total train length below the balloon neck: **≈ 4.8 m** [estimated — sum of the segments above, with 6 ft shroud lines]. Train order is balloon → cut-downs → parachute → gondola. The cut-downs sit *above* the parachute so a termination, including the cut after burst, drops the balloon or its latex away and the payload descends under the canopy.
+Total train length below the balloon neck: **≈ 6.3 m** [estimated — sum of the segments above, with 6 ft shroud lines]. Train order is balloon → weak link → cut-downs → parachute → gondola. The cut-downs sit *above* the parachute so a termination, including the cut after burst, drops the balloon or its latex away and the payload descends under the canopy.
+
+**Weak link.** A piece of cord of its own between the balloon's neck and the upper cut-down. It has to part below 50 lb of pull (14 CFR 101.1(a)(4)(iv)) and to hold at least 25 lb (proposed), about twice the strongest pull of a normal flight. Knots and cold change the strength of a cord, so aim for 35 to 40 lb and pull one sample cold. Whatever tears the link, the payload keeps its parachute, because the link sits above the parachute. Below it a late opening could tear the link and drop the box. Above both cut-downs is best, because then they come down on the parachute too.
+
+**How the cut-downs hang (proposed, OPEN until T9).** Both units hang from the parachute on a line of their own. The weak link ends in a smooth ring. One cord runs through the ring, with an end to each unit. At the bought unit it is tied around the body, across the hot wire. At the home-made one it crosses the wire and ends on a post behind it (`CUTDOWN_PART101_STUDY.md` section 3.6). Whichever unit cuts, its end runs out through the ring, and both units stay with the payload. In a plain chain the upper unit would leave with the balloon when the lower one cuts, and after the burst it would fall without a parachute. The [guide of the bought unit](https://loonatec.com/blog/wp-content/uploads/2023/10/HAB_Bounder_User_Guide_rev8.pdf) shows such a ring for two of its units. It asks for more than 2 m of line down to the parachute and names cord of 30 to 80 lb.
+
+- Both units share the ring. It has to be much wider than the bought unit's knot, which runs out through it. That cord gets no other knot, tape or sleeve on the way.
+- After the burst only torn latex pulls on the ring, or nothing does. So T9 is also done with a light weight on it. If the end catches even once, this way is rejected.
+
+**Everything from the parachute down to the box holds 350 lb (proposed):** the parachute's lines, the swivel, the bridle with its knots, and its mounts. The hard case is a parachute that was tangled and comes free late. Coming down from thin air the box is faster than the steady speed of the height that it passes, so the worst height is 26 to 27 km. The table is for the full 2.71 kg load. Its ranges run from normal cloth and a box that falls flat to nearly airtight cloth and a box on its smallest side. The maker's cloth is of the second kind. All of it is [estimated], with the method of the [Navy's design manual](https://archive.org/details/DTIC_ADA247666). A second program, written separately, gave the same figures.
+
+<!-- table: python analysis/train_loads.py --write -->
+
+| Case | Pull, lb |
+|---|---:|
+| Climb: the weight below the link | 6 |
+| Before the release: the filled balloon in a gust of 10 mph | 10 |
+| Normal burst: the parachute hangs open | at most 11 |
+| Tangled parachute opens late, 1,500 m up | 47 to 75 |
+| The same, 10 km up | 82 to 132 |
+| The same, 20 km up | 184 to 253 |
+| The same at the worst height, 26 to 27 km up | 250 to 319 |
+| The same after a burst at 36 km, 28 to 29 km up | 275 to 348 |
+
+<!-- end of table -->
+
+- **What to buy for: about 690 lb (proposed).** The Navy's [manual](https://archive.org/details/DTIC_ADA247666) (section 6.4.2) asks for a safety factor of 1.5 without people on board, 1.05 because the lines run at an angle, and a loss of a fifth in joints that nobody has tested: 350 × 1.5 × 1.05 ÷ 0.8. Our 350 lb hold the overshoot already, so a part rated between the two is not wrong, only without margin. Stronger cord and swivels cost little now. If the parachute's lines do not reach it, write that down as an accepted risk. The weak link stays below 50 lb.
+- **The swivel holds everything.** NASA lost a [balloon payload](https://ntrs.nasa.gov/citations/20190002349) when the pin in its turning joint broke. The pin was too weak by design, and steel that turns brittle in the cold made it worse. So W pulls a cold swivel.
+- **The 350 lb have no margin.** The drag of a tumbling box is a guess. With a coefficient of 0.8 instead of 1.05 a box that falls flat reaches 351 lb after the planned burst.
+- **Two legs can carry everything.** Four legs of slightly different length do not share a pull evenly. If they met 150 mm above the lid, one of two opposite legs would carry 0.87 of the pull, or 303 lb. At 600 mm it is 0.53, or 186 lb, and the box hangs straighter. So section 1.1 has 600 mm. The legs are taken to pull at the corners of the lid.
+- **The sling (proposed).** A mount in 20 mm foam may well fail at 186 lb. So two cords run under the box, and the foam is pressed and not torn. Each goes from the meeting point to a corner of the lid, down that edge, across the base to the opposite corner, and up again. That is about 2.2 m of cord each, without the knots.
+  - **Nothing may slide.** Tie the cords together where they cross under the base, and hold them at all eight corners. If they can slide, the box can tip.
+  - **The cord cuts into bare foam.** At 186 lb it presses on each lower corner with about 1,170 N. Foam that gives way near 100 kPa [typical of light foam, ours is not known] would need about 120 cm² there. So every corner gets a stiff angle that spreads the load. Its size waits for the foam and the pull test.
+  - **Keep the base antenna, its plate and the port away from both diagonals.** On the walls the cords run along the edges, clear of the camera's window and the panels.
+- **Inside the box** 350 lb are about 60 times the weight of each part for a moment. Cells, camera and bays must stay in place.
+- **The maker gives no strength for the parachute's lines.** Ask before buying.
+- One [wind tunnel study](https://doi.org/10.5028/jatm.v10.752) of a 2 ft parachute measured 1 to 20% more pull than the manual's method gives, with the greatest difference at low speed.
+- No cord, swivel or mount is chosen, and nothing has been pulled.
 
 ### 1.4 Insulation and −80 °C thermal design
 
@@ -287,20 +329,22 @@ Currents **[estimated]** from component class/datasheet-typical behaviour unless
 
 | Run | From → To | Wire / connector | Notes |
 |---|---|---|---|
-| W1 | Main cells → distro board | 20 AWG silicone, JST-XH 2-pin keyed | Main feed; switch + fuse in-line (§3.1) |
+| W1 | Main cells → distro board | 20 AWG silicone, Molex Micro-Fit 3.0, 2 positions (candidate, OPEN) | Main feed; switch + fuse in-line (§3.1) |
 | W2 | Distro → iCEBreaker | JST-GH 4-pin (3V3, GND, PPS-in, UART-TX) | PPS run kept < 100 mm, twisted with GND — the timestamp experiment's critical net |
 | W3 | GPS → iCEBreaker + OpenLog | Qwiic (I2C) + separate PPS wire to FPGA | PPS does **not** ride I2C; it is its own wire to a dedicated FPGA pin |
 | W4 | iCEBreaker → OpenLog | UART, JST-GH 3-pin, from PMOD1A pin 2 | Packet stream mirrored to SD — onboard log = audit trail (MISSION_PLAN §4.1) |
 | W5 | OpenLog → LoRa module | SPI, short ribbon ≤ 80 mm | Supervisor formats/beacons; FPGA can also key the radio direct (W5b jumper option) |
-| W6 | Distro 5 V → RockBLOCK | JST-XH 2-pin + local 470 µF low-ESR cap at the modem | The cap eats the TX burst so the buck never sees it raw |
-| W7 | Distro 5 V → Bay A / Bay B | 2× JST-XH 2-pin + UART/I2C stub per bay, each via 600 mA polyfuse | Customer interface — keyed, labelled, photographed at integration |
+| W6 | Distro 5 V → RockBLOCK | 22 AWG, Micro-Fit 3.0 (candidate, OPEN) + local 470 µF low-ESR cap at the modem | The cap eats the TX burst so the buck never sees it raw |
+| W7 | Distro 5 V → Bay A / Bay B | 2× 22 AWG, Micro-Fit 3.0 (candidate, OPEN) + UART/I2C stub per bay, each via 600 mA polyfuse | Customer interface — keyed, labelled, photographed at integration |
 | W8 | BME280 + ICM-20948 → OpenLog | Qwiic daisy-chain | One bus, two addresses, no harness bulk |
 | W9 | LoRa module → base SMA bulkhead | RG316 pigtail, 200 mm [estimated] | Only RF coax in the box; routed away from W2/W3 |
 | W10 | Distro → service flap | USB-C breakout (OpenLog) + FPGA USB | Ground programming/debug access without opening the box |
-| W11 | Heater cells → switches → pads | 20 AWG silicone, keyed differently from W1 | The heater's own string, with its own switch. Shares no plus wire with W1. The cut-off works a second switch for each pad ([POWER_HEATING_BUDGET.md](POWER_HEATING_BUDGET.md) section 11) |
+| W11 | Heater cells → switches → pads | 20 AWG silicone, Micro-Fit 3.0 (candidate, OPEN), keyed differently from W1 | The heater's own string, with its own switch. Shares no plus wire with W1. The cut-off works a second switch for each pad ([POWER_HEATING_BUDGET.md](POWER_HEATING_BUDGET.md) section 11) |
 | W12 | Outside probe → its board in the inner box | Type K wire, through both walls | Seal both holes against draught. Never lengthen it with copper wire |
 
-**Connector doctrine:** everything keyed, everything locking (JST-GH/XH), **no Dupont/breadboard jumpers fly** — vibration + cold + a 30 km fall is not a breadboard environment. All connectors get a tape witness mark after final mate; the dress rehearsal (T10) includes a pull-check.
+**Connector doctrine:** everything keyed, everything locking (Micro-Fit 3.0 for power, JST-GH for signals), **no Dupont/breadboard jumpers fly** — vibration + cold + a 30 km fall is not a breadboard environment. All connectors get a tape witness mark after final mate; the dress rehearsal (T10) includes a pull-check.
+
+**No JST-XH any more (2026-12-27).** Its maker allows 22 AWG wire at most and rates it to −25 °C, and the inner box may reach −30 °C. JST-GH stands −40 °C but carries only 1 A on 26 AWG, so it is for signals. `PART_LIMITS.md` has the sources. Micro-Fit is a candidate, not bought. Give each power run its own number of positions, so that no plug fits into the wrong place, and try that on samples.
 
 ### 3.5 Watchdog / reset design
 
@@ -377,7 +421,7 @@ Gondola external faces: 300 × 250 mm per side = **750 cm² per face** [estimate
 
 | Surface | Dimensions / area | Seen by |
 |---|---|---|
-| **S1 — Boom plate** (printed plate on a 250 mm outrigger below the GoPro window, angled into the lens's lower frame) | 400 × 150 mm = 600 cm² total plate | **Outward GoPro at altitude** — the curvature frame, in-frame for the whole flight; divided into cells (200 × 75 mm and 200 × 150 mm) |
+| **S1 — Boom plate** (printed plate on a 250 mm outrigger below the GoPro window, angled into the lens's lower frame) | 400 × 150 mm = 600 cm² total plate | **Outward GoPro at altitude** — in frame for as long as the camera films, which is only part of the flight (`PART_LIMITS.md`, point 5); divided into cells (200 × 75 mm and 200 × 150 mm) |
 | **S2 — South face** (GoPro face) | 750 cm² | Ground launch/recovery cameras; chase-cam; the K1 Keepsake panel lives here |
 | **S3 — East face** | 750 cm² | Launch/recovery cameras; K2 Keepsake panel here |
 | **S4 — North + West faces** | 750 cm² each | Recovery photos, build-episode B-roll, 360° walk-around |
@@ -433,7 +477,7 @@ Filament: **ASA or PETG** — ASA preferred for UV/cold on external parts (boom 
 | South wall (GoPro window cut) | 300 × 250 | 1 | Window 60 × 60 centred 159 mm above the inside floor |
 | North wall (plain) | 300 × 250 | 1 | |
 | East wall (vent labyrinth + service flap cut) | 260 × 250 | 1 | Vent per §1.5 |
-| West wall (plain) | 260 × 250 | 1 | |
+| West wall (service flap for bay A cut) | 260 × 250 | 1 | Bay A per §1.2 |
 | Base (antenna bulkhead + downward port cut) | 300 × 300 | 1 | Port blanked Flight 1 (§1.2) |
 | Lid (2 antenna windows cut) | 300 × 300 | 1 | Windows per §4.1 positions |
 | Inner box (§1.2): two 220 × 170, two 220 × 70, two 130 × 70 | about 0.12 m² | 1 set | Cut from the rest of the sheet |

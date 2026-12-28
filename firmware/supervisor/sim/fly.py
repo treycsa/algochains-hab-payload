@@ -33,6 +33,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent), str(HERE.parents[2] / "analysis")]
 import flight_budget as budget  # noqa: E402
 import rig  # noqa: E402  it also makes ground/ known
+from number import number  # noqa: E402
 import beacon  # noqa: E402
 import motion  # noqa: E402
 import packets  # noqa: E402
@@ -64,14 +65,15 @@ class World(C.Structure):
 
 @functools.lru_cache
 def program(satellite):
-    """Compile the flight program. As build.sh and the Arduino builder do, this changes one line and adds one."""
+    """Compile the flight program. As build.sh and the Arduino builder do, this changes two lines and adds one."""
     to = pathlib.Path(folder.name, f"build{satellite:d}")
     to.mkdir()
     for name in ("Arduino", "SPI", "SdFat", "SparkFunBME280", "WDT", "Wire"):
         (to / f"{name}.h").write_text('#include "board.h"\n')
     text = (HERE.parent / "flight" / "flight.ino").read_text(encoding="utf-8")
-    assert "\n#define SATELLITE 0\n" in text
-    text = text.replace("\n#define SATELLITE 0\n", f"\n#define SATELLITE {satellite:d}\n")
+    for old, new in (("SATELLITE 0", f"SATELLITE {satellite:d}"), ('PROGRAM "00000000"', f'PROGRAM "{number(satellite)}"')):
+        assert f"\n#define {old}\n" in text
+        text = text.replace(f"\n#define {old}\n", f"\n#define {new}\n")
     (to / "flight.cpp").write_text("#include <Arduino.h>\n" + text)
     # The board's compiler takes a plain char as unsigned.
     same = ["-O2", "-fPIC", "-funsigned-char", "-fvisibility=hidden", "-fsanitize=undefined", "-fsanitize-trap=undefined",
@@ -324,7 +326,7 @@ class Flight:
         self.grabs, self.held_again, self.stops = None, False, None
         self.raw, self.beacons, self.restarts = [], [], []
         self.fpga_cuts, self.wire_cuts = {}, {}                              # when the program cut their power: for how long
-        self.card, self.unsaved, self.place, self.clock, self.saved = {}, {}, {}, {}, []
+        self.card, self.unsaved, self.place, self.clock, self.saved, self.most = {}, {}, {}, {}, [], math.inf
 
     t = property(lambda self: self.world.now / 1e6)
     messages = property(lambda self: [(ms / 1000, data) for ms, data in self.adapter.modem.received])
@@ -428,7 +430,8 @@ class Flight:
         self.beacons.append((self.t, b))
 
     def find(self, name):
-        return self.place.get(name.decode(), -1)
+        """Its place in the folder, or -1. A full folder refuses a new name as if it were taken."""
+        return self.place.get(name.decode(), -1 if len(self.card) < self.most else 0)
 
     def save(self, name, data, size, synced):
         name = name.decode()
@@ -530,7 +533,7 @@ def restarts(every):
     return lambda f: [f.at(t + 0.3, f.restart) for t in range(300, END, every)]
 
 
-def old_files(*sets, kinds=b"BFM"):
+def old_files(*sets, kinds=b"BFMP"):
     return lambda f: [f.save(b"%c%05d.BIN" % (kind, n), None, 0, 1) for n in sets for kind in kinds]
 
 
@@ -550,11 +553,14 @@ FAULTS = {
     "card-never": ("", lambda f: f.at(0, f.world, card=CARD_OUT)),
     "card-refuses": ("", lambda f: f.at(MID, f.world, card=CARD_REFUSES)),
     "card-full": ("", lambda f: f.at(0, f.world, room=0)),
+    "folder-full": ("", lambda f: setattr(f, "most", 3)),
     "card-slow": ("", lambda f: f.at(0, f.world, busy=250_000)),
     "card-pauses": ("", lambda f: f.at(MID, f.world, pause=400_000)),
     "5000-old-files": ("", old_files(*range(5000))),
     "old-files-with-gaps": ("", old_files(*(n for n in range(500) if n * n % 7 != 2))),
     "old-file-alone": ("", old_files(0, kinds=b"M")),
+    "old-beacons-alone": ("", old_files(0, kinds=b"B")),
+    "old-number-alone": ("", old_files(0, kinds=b"P")),
     "gps-hangs": ("", lambda f: f.at(reach(15000), f.gps, silent=True)),
     "gps-hangs-again": ("", lambda f: f.at(MID, f.gps, lasts=5)),
     "gps-stuck-15-minutes": ("", lambda f: (f.during(f.gps, 1000, there=False), f.at(MID + 1000, f.gps, silent=True))),
@@ -565,7 +571,8 @@ FAULTS = {
     "gps-noise": ("", lambda f: f.during(f.gps, noisy=True)),
     "wires-held": ("L2", lambda f: f.at(MID, f, grabs=0x42)),
     "wires-held-3-seconds": ("L2", lambda f: (f.at(MID, f, grabs=0x69), f.at(MID + 3, f.world, wires=GOOD))),
-    "wires-jammed": ("L2", lambda f: (f.at(0, f.world, jams=1), f.at(MID, f, grabs=0x69), f.at(MID + 3, f.world, wires=GOOD))),
+    # 0.4 s after the others. If it is just at MID, all parts are read right after the cut, and that throws the old bytes away too.
+    "wires-jammed": ("L2", lambda f: (f.at(0, f.world, jams=1), f.at(MID + 0.4, f, grabs=0x69), f.at(MID + 3, f.world, wires=GOOD))),
     "wires-data-held": ("L2", lambda f: f.at(MID, f.world, wires=DATA_HELD)),
     "wires-held-again": ("", lambda f: (f.at(MID, f.world, wires=CLOCK_HELD), f.at(MID, f, held_again=True))),
     "wires-dead": ("L2", lambda f: f.during(f.world, start=reach(15000), wires=DEAD)),

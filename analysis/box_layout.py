@@ -12,7 +12,7 @@ FOAM = 20
 SHELL_G, SHELL_M2 = 220, 0.46    # outer box, and the foam in it by the cut list in section 6.3
 INNER = (180, 130, 70)           # inside of the inner box, as in heat_model.py
 INNER_AT = (20, 35, 100)         # its outside corner. Its lid touches the outer lid, so the antennas face the sky
-HANG_MM = 150                    # the bridle's legs meet this far above the outer lid
+HANG_MM = 600                    # the bridle's legs meet this far above the outer lid
 TILT_LIMIT = 5.0                 # degrees, ruled 2026-12-27
 
 # name: (corner, size, grams), measured from the inside corner of the inner box

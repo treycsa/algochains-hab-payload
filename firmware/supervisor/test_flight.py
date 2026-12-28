@@ -48,6 +48,12 @@ class TestFlight(unittest.TestCase):
         """The times of the satellite messages that have a position."""
         return [t for t, data in f.messages if fly.beacon.decode(data)[0][0].valid & fly.beacon.FIX]
 
+    def stamped(self, f):
+        """Each motion record has the time at which it was read, to 2 ms. The simulated sensor says that time too."""
+        start = f.clock["M00000.BIN"] - 2
+        rows = fly.motion.decode(f.card["M00000.BIN"])[0]
+        self.assertEqual([ms for ms, _, turn in rows if (round(turn[2] * 16.4) - ms - start) % 1000 > 4], [])
+
     # The perfect flight
 
     def perfect(self, satellite):
@@ -58,15 +64,15 @@ class TestFlight(unittest.TestCase):
         self.assertLess(f.world.longest, 500_000)                                # us without feeding the watchdog, which waits for 8 s
         self.assertLess(f.world.dog, fly.NEVER)                                  # and it does run
         self.assertLess(f.world.waiting, 64)                                     # bytes: the serial buffer holds 256
-        self.assertEqual(sorted(f.card), ["B00000.BIN", "F00000.BIN", "M00000.BIN"])
+        self.assertEqual(sorted(f.card), ["B00000.BIN", "F00000.BIN", "M00000.BIN", "P00000.BIN"])
+        self.assertEqual(f.card["P00000.BIN"].decode(), fly.number(satellite))
         sent = b"".join(raw for _, raw in f.raw)
         self.assertEqual(f.card["B00000.BIN"], sent)
         kept, made = fly.packets.decode(f.card["F00000.BIN"])[0], [r for t, r in f.fpga.sent if t < f.end - 11]
         self.assertEqual(kept[:len(made)], made)
         rows, skipped = fly.motion.decode(f.card["M00000.BIN"])
         self.assertEqual((skipped, {b[0] - a[0] for a, b in zip(rows, rows[1:])} - set(range(90, 111))), (0, set()))
-        start = f.clock["M00000.BIN"] - 2                                        # what the sensor said just then, to 2 ms
-        self.assertTrue(all((round(turn[2] * 16.4) - ms - start) % 1000 <= 4 for ms, _, turn in rows))
+        self.stamped(f)
         return f
 
     def test_perfect(self):
@@ -142,7 +148,7 @@ class TestFlight(unittest.TestCase):
     def test_card_out(self):
         """L3. Out for 10 minutes, then back. Lost: that time, up to 10 s before and up to a minute until the next try."""
         f = self.fly("card-out", card=(600, 680), pulses=(600, 680), motion=(600, 680), **LATE)
-        self.assertEqual(len(f.card), 6)
+        self.assertEqual(len(f.card), 8)
 
     def test_card_never(self):
         """No card at all, and each try to start it takes 3 s. All goes on by radio, some beacons up to 3 s late."""
@@ -157,21 +163,27 @@ class TestFlight(unittest.TestCase):
         late = dict.fromkeys(("beacon", "position", *SENSORS), (9.9, 16))
         self.fly("card-full", card=ALL, pulses=ALL, motion=ALL, **late)
 
+    def test_folder_full(self):
+        """An old kind of format (FAT16) ends the main folder at 512 names. With three left, the program's number is the first thing that
+        fails. The beacon says from the start that the card takes no data, so nobody lets it fly like that."""
+        self.fly("folder-full", card=ALL, pulses=ALL, motion=ALL, **LATE)
+
     def test_card_slow(self):
         """Busy for 250 ms after each write, the longest that the SD standard allows an SDHC card. SdFat has one sector in memory for
         all three files, so a packet between motion records costs two writes a second. Half of the motion records are missed in that
         time. All packets are kept."""
-        self.fly("card-slow", motion=(5000, 8000), card=(9.9, 14), **LATE)
+        self.stamped(self.fly("card-slow", motion=(5000, 8000), card=(9.9, 14), **LATE))
 
     def test_card_pauses(self):
         """One pause of 400 ms. An SDXC card may take 500 ms, SdFat gives up after 300. Lost: one record, and new files begin."""
         f = self.fly("card-pauses", pulses=(0, 1), motion=(0, 1), card=(9.9, 21))
-        self.assertEqual(len(f.card), 6)
+        self.assertEqual(len(f.card), 8)
 
     def test_card_with_5000_old_files(self):
         """5000 sets of files from earlier starts, more than there will ever be. The search for a free name takes longer than the watchdog
         waits, so it is fed on the way."""
-        self.fly("5000-old-files", pulses=(0, 30), motion=(0, 30))
+        f = self.fly("5000-old-files", pulses=(0, 35), motion=(0, 35))
+        self.assertLess(f.world.longest, 2_000_000)                     # microseconds, for one look at 20,000 names. It waits for 8 s
 
     def test_card_with_gaps_in_its_numbers(self):
         """Somebody has deleted some of the old sets. A new one never takes the name of an old one, which would end its flight here."""
@@ -179,9 +191,13 @@ class TestFlight(unittest.TestCase):
         self.assertEqual([len(data) for name, data in f.card.items() if data and name[0] == "B"], [45 * len(f.beacons)])
 
     def test_card_with_an_old_file_alone(self):
-        """Somebody has deleted the first set but for its motion file. So the first try fails, and the next one comes after a minute."""
-        f = self.fly("old-file-alone", card=(9.9, 21), pulses=(0, 10), motion=(50, 60))
-        self.assertEqual(sorted(name for name, data in f.card.items() if data), ["B00001.BIN", "F00001.BIN", "M00001.BIN"])
+        """Somebody has deleted the first set but for one file. With its beacons or its program number the set counts as there, and
+        nothing is lost. With its motion file the first try fails, and the next one comes after a minute. What is old is never beside the
+        new data."""
+        minute = dict(card=(9.9, 21), pulses=(0, 10), motion=(50, 60))
+        for fault, lost in ("old-beacons-alone", {}), ("old-number-alone", {}), ("old-file-alone", minute):
+            f = self.fly(fault, **lost)
+            self.assertEqual(sorted(name for name, data in f.card.items() if data), [f"{kind}00001.BIN" for kind in "BFMP"])
 
     # The GPS receiver. Two rules of gps_read() have no case here: 0xFFFF is not a length, and a pass reads at most 512 bytes.
 

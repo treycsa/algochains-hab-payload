@@ -162,6 +162,32 @@ This table stops at the cut-downs. `PARTS_LIST.md` has the current total.
 - **Timer program:** `firmware/cutter/`, tested on a computer only. It starts when a pull pin comes out and carries on after a restart. The cut time has to be set for each flight.
 - **Unknown:** the wire current, whether the driver board can carry it, the cut time in thin cold air, the mass, and whether the pair counts as independent under 14 CFR 101.35.
 
+**How the home-made unit is tied (proposed 2026-12-27, OPEN until T9).** One cord runs through a ring under the balloon. The bought unit cuts one end of it, the home-made unit the other. Each unit hangs from the parachute on a line of its own, so neither leaves with the balloon.
+
+```
+   from the ring
+        |
+        |  cord
+     [ guide ]          smooth hole, much wider than the cord
+        |
+   =====+=====          hot wire between two screws
+        |  ))           soft spring, presses the cord on the wire
+        |
+      ( o )             post: the cord ends here, with its only knot
+   [ plate, cells, timer ]
+        o               second hole
+        |
+   own line to the parachute, never near the wire
+```
+
+- **The knot stays below.** The bought unit's guide ties the cord around the unit, so its knot has to run out through the ring. Here the cord crosses the wire first and is tied behind it. After the cut the knot stays on the post, and a bare end runs up through the guide and the ring.
+- **The spring is for the time after the burst.** Then the cord is slack and would lift off the wire. It must press without help from the load.
+- **The plate has to stand the heat**, for example bare glass-fibre board. No foam, tape or printed plastic within 10 mm of the wire (proposed). The wire's temperature is not known.
+- **The unit's own line and its cells' wires run on the other side of the plate**, so that a loose hot wire cannot reach them.
+- **Shared by both units:** the ring, the cord and the place at the parachute where both lines end. If a cut end jams in the ring, both fail (`FAILURE_MODES.md` S8).
+
+T9 decides, with the cord slack and pulled, warm and cold. Look at the cut end each time: if it melts into a drop that is wider than the cord, measure the drop and compare it with the guide and the ring.
+
 ### 3.7 What is still open for the two cut-downs
 
 - The pair in section 3.6 is chosen on paper. It has not been bought, built or tested.
@@ -176,6 +202,11 @@ This table stops at the cut-downs. `PARTS_LIST.md` has the current total.
 14 CFR 101.35(a)(2) asks for at least two methods that function independently of each other for terminating the flight of the balloon envelope. The operator must be able to activate those devices when further flight becomes hazardous.
 
 No pair of methods is chosen.
+
+**What "independently" means.** The FAA explained it when it made the rule ([32 FR 5254](https://www.govinfo.gov/content/pkg/FR-1967-03-29/pdf/FR-1967-03-29.pdf), 29 March 1967). Each system, besides working separately, "should have separate power sources, activators or similar components to function in the event of a total failure of the corresponding unit". So the test question is: one unit is completely dead, does the other still finish the job? The choice of method is left to the operator. The reason given is that several balloons could not be ended as planned and drifted over large parts of the country.
+
+- **For the two payload cut-downs:** cells, timer, wire and cut are separate. They share the ring, the cord and the place at the parachute, so T9 has to show that a dead unit does not hold the other's cord.
+- **For the balloon itself:** that text says nothing about latex or about a burst. One [university course](https://eclipse.montana.edu/education/engineering-course/eng-lesson10new.html) counts the burst as one way. That is the group's own reading, not a ruling by the FAA. The question belongs in writing to the FAA office, before the notice is due.
 
 | Candidate | What the public page says | Why it is not closed |
 |---|---|---|
