@@ -654,17 +654,19 @@ class Strangers(Case):
         a look makes every typed answer void. One beacon of the payload is not heard, and a row comes in its place with its
         count, dated so that it reads 50 s. A value over a minute stands alone only if each of the newest 31 beacons reads over a
         minute too: while that row is one of them, for 5 minutes, the check is no-go and no answer is made void. A row that reads
-        21 s lies more than 40 s from the value, so it is a beacon of another run and keeps nothing away."""
+        21 s lies more than 40 s from the value, so it is a beacon of another run. When it is older than 30 s it keeps nothing
+        away. While it is fresh the clock is not judged at all, so no clock, however fast, makes an answer void then: one such
+        row every 30 s does that for as long as it comes (the second look of the fourth review)."""
         def change(k, fields):
             return {"time": int(T - 4 - 10 * k) - 90}
         self.logs(change)
         found = self.read()
         self.assertEqual((found["clock"], countdown.fast(found["clock"][1])), ((False, "+90 s"), True))
-        held = "+90 s, +50 s in a beacon before"
-        for k, reads, value in (3, 50, held), (30, 50, held), (31, 50, "+90 s"), (3, 21, "+90 s"):
+        held, strange = "+90 s, +50 s in a beacon before", "not judged: a beacon of another run"
+        for k, reads, value in (3, 50, held), (30, 50, held), (31, 50, "+90 s"), (3, 21, "+90 s"), (1, 21, strange), (2, 21, strange):
             self.also((T - 4 - 10 * k, sample(500 - k, T - 4 - 10 * k, time=int(T - 4 - 10 * k) - reads)), lost=(k,), change=change)
             found = self.read()
-            self.assertEqual((found["clock"], countdown.fast(found["clock"][1])), ((False, value), value != held), (k, reads))
+            self.assertEqual((found["clock"], countdown.fast(found["clock"][1])), ((False, value), value == "+90 s"), (k, reads))
 
     def test_one_mail_turns_the_satellite_check_to_go(self):
         """What stays open, as in the third review. A message counts for the satellite check if its bytes were heard by radio in the

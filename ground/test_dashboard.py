@@ -1946,7 +1946,12 @@ class Strangers(Case):
         the payload, and said nothing. Now a beacon is such a repeat only if it carries the date of the earlier one too, as with
         a silent GPS: the date of a payload that lies still goes on. The page still follows the sender, but it says that there
         are two. One who gives his beacons the dates of ours and a place of his own is compared as well, also when the dates are
-        those that ours had 20 s before, so that his positions are not new: a date alone makes no repeat."""
+        those that ours had 20 s before, so that his positions are not new: a date alone makes no repeat. And only a beacon that
+        is compared itself makes a later one a repeat. Before, every earlier beacon did, also one without a fix or one from before
+        the 15 minutes: the sender had only to send, ahead of each beacon of ours, one with its date and its position, which
+        anybody can know while the payload lies still and repeats its position exactly. Then ours were left out once more, and
+        the page followed him and said nothing (the second look of the fourth review). Such beacons with a fix, heard in the 15
+        minutes, are compared themselves, at our place."""
         for n, t in enumerate(range(LAST + 10, 9501, 10)):
             self.flight.beacons[0][t] = simulate_flight.made(t, 900 + n)
         station = self.flight.stations[0]
@@ -1961,6 +1966,18 @@ class Strangers(Case):
             x = live.look(T0 + 9402, **files)
             said = f"89 of the {89 + 90 * each} positions of the last 15 minutes do not fit the other {90 * each}"
             self.assertEqual((x["place"], [w.split(":")[0] for w in x["warnings"]]), ((0.5, 1.0906), [said]), (each, off))
+        second = [(at, replace(b, time=b.time + 30)) for at, b in self.track(8350, 9400, 2, up=0)]
+        ours = [(t, self.flight.beacon(t)) for t in sorted(s for s in station.heard if 8350 <= s <= 9400)]
+        for fix, burst, most in (False, False, 89), (False, True, 89), (True, True, 89), (True, False, 90):
+            mask = ~0 if fix else ~beacon.FIX                                    # half a second before each of ours, or all at second 8300
+            ahead = [(8300 + 0.2 * k if burst else t + 0.75, replace(b, counter=b.counter + 2000, valid=b.valid & mask))
+                     for k, (t, b) in enumerate(ours)]
+            files["radio"].write_text(text)
+            self.also(files, second + ahead)
+            x = live.look(T0 + 9402, **files)
+            said = f"{most} of the {most + 180} positions of the last 15 minutes do not fit the other 180"
+            self.assertEqual((x["place"], [w.split(":")[0] for w in x["warnings"]]), ((0.5, 1.0906), [said]), (fix, burst))
+        # With our date (back 5) his positions are new by a hair: the log's clock goes by ours, and 5.0 s after its date is still new.
         theirs = self.track(8350, 9400, 1, up=0)                                 # 5 s after each of ours
         for back, some, said in ((5, theirs, "89 of the 179 positions of the last 15 minutes do not fit the other 90"),
                                  (25, theirs[::2], "45 of the 134 positions of the last 15 minutes do not fit the other 89")):
@@ -1972,8 +1989,9 @@ class Strangers(Case):
     def test_two_strange_beacons_show_a_false_fall(self):
         """What stays open, as in the fourth review. Fewer than six positions that fit each other bring no warning of a second track,
         and the page shows the newest position that fits the track, whoever sent it. Here two beacons come by radio, each half a
-        second after one of ours, dated right, with the place where the payload was 90 s before: 450 m lower. The page shows that
-        place and a fall, and warns of nothing. One such beacon changes nothing."""
+        second behind one of ours (the last of ours is not in this log, which ends before it is heard), dated right, with the
+        place where the payload was 90 s before: 450 m lower. The page shows that place and a fall, and warns of nothing. One such
+        beacon changes nothing."""
         files = self.files(1000)
         text, old, rising = files["radio"].read_text(), self.flight.beacon(900), ("rising", (0.0, 0.1386), 5250.0)
         for n, seen in (0, rising), (1, rising), (2, ("falling", (0.0, 0.126), 4800.0)):

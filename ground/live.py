@@ -190,14 +190,17 @@ def two(f, places, station):
     beacon carries: the date is the sender's word. Before, a second track with dates an hour ahead was followed, and this said
     nothing. So was one with more beacons than ours that were dated half a minute off: by the clock that they set, ours carried old
     positions, and only new ones were compared. One thing is left out: a beacon that carries both the date and the position of an
-    earlier one, if its date is not found wrong. That is what a silent GPS sends. Before, the position alone told such a beacon,
-    and a payload that lay still sent nothing else: where a second sender set the clock, only his positions were compared."""
+    earlier one that is compared here itself, if its date is not found wrong. That is what a silent GPS sends. Before, the
+    position alone told such a beacon, and a payload that lay still sent nothing else: where a second sender set the clock, only
+    his positions were compared. Then every earlier beacon made a repeat, also one without a fix or from before the 15 minutes,
+    which is not compared: whoever sent the date and the position of our next beacon ahead of it kept ours out again, and while
+    the payload lies still and repeats its position exactly, anybody can know both."""
     odd, known, recent = {b for log in f.logs for b in log.misdated}, set(), {}
     for m in f.track:                                                  # in the order of their times
-        again = (m.b.time, m.place) in known
-        known.add((m.b.time, m.place))
-        if m.t > f.now - 900 and (m.new or m.heard and m.b.valid & beacon.FIX and (m.b in odd or not again)):
+        pair = m.b.time, m.place
+        if m.t > f.now - 900 and (m.new or m.heard and m.b.valid & beacon.FIX and (m.b in odd or pair not in known)):
             recent[m.t, *m.place] = m
+            known.add(pair)
     apart = {(t + i / 1e4, *p): (t, *p) for i, (t, *p) in enumerate(sorted(recent))}       # tidy() takes only one for each time
     row = [apart[p] for p in predict.tidy(apart, 0)]
     left = set(recent) - set(row)
