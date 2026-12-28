@@ -3,7 +3,7 @@ B1,Energizer L91 cells,-40,60,part,inner,,https://batteryguy.com/media/files/tec
 B2,5 V converters (MPM3610 board),-40,125,chip,inner,,https://www.digikey.ca/en/products/detail/monolithic-power-systems-inc/MPM3610GQV-P/5299007
 B3,Heater switch (AO3406 board),,,none,inner,,https://www.adafruit.com/product/5648
 F1,FPGA on the iCEBreaker (iCE40UP5K-SG48I),-40,100,chip,inner,,https://pages.hmc.edu/brake/class/e155/fa23/assets/doc/FPGA-DS-02008-2-0-iCE40-UltraPlus-Family-Data-Sheet.pdf
-F2,12 MHz oscillator on the iCEBreaker,,,none,inner,,https://docs.icebreaker-fpga.org/hardware/icebreaker
+F2,12 MHz clock on the iCEBreaker (SiT2001 in the maker's first drawing),-40,85,similar part,inner,,https://www.sitime.com/datasheet/SiT2001
 L1,Logger (chip of the OpenLog Artemis),-40,85,chip,inner,,https://contentportal.ambiq.com/documents/20123/388385/Apollo3-Blue-SoC-Product-Brief.pdf
 L2,Memory card in the logger,-25,85,similar part,inner,,https://katalog.atcomp.cz/katalog/205002200717/Datasheet.pdf
 G1,GPS (MAX-M10S),-40,85,chip,inner,80000,https://content.u-blox.com/sites/default/files/MAX-M10S_DataSheet_UBX-20035208.pdf
