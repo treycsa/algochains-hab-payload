@@ -171,12 +171,29 @@ class Crystal(unittest.TestCase):
         self.assertAlmostEqual(m.steepest(-40), 1.70, delta=0.005)
 
 
+    def test_measured_slope(self):
+        """A clock that gains 0.5 ppm for each degree: at 12 MHz that is 6 ticks a second."""
+        board = lambda t: 20 - t / 100
+        make = lambda n, flags=0: [packets.Record(flags, i, m.HZ * (1 + i), m.HZ + round(6 * board(i))) for i in range(n)]
+
+        def slope(records):
+            f, b = card(records, board=board)
+            _, run, beacons = m.read_clock([f], [b])
+            return m.measured_slope(run, m.board_history(run, beacons))
+        self.assertAlmostEqual(slope(make(4000)), 0.5, delta=0.01)
+        self.assertIsNone(slope(make(4000, packets.NO_PPS | packets.NO_INTERVAL)))         # no GPS in the cold box
+        self.assertIsNone(slope(make(300)))                                                # 3 degrees are one step
+
+
 class Sheet(unittest.TestCase):
     def test_limits_are_those_of_the_bench_sheet(self):
         sheet = (ROOT / "docs" / "BENCH_TESTS.md").read_text(encoding="utf-8")
         self.assertIn(f"No reading more than {m.SCATTER_C:.0f} °C from the line", sheet)
         self.assertIn(f"at least {m.READINGS} readings over at least {m.SPAN_C} °C", sheet)
         self.assertIn(f"up to {m.SCATTER_C * m.steepest(-40):.1f} ppm", sheet)
+        even = 2 * m.SILICON_PPM / (m.HOT - m.COLD)                                        # 50 ppm over 125 C
+        self.assertIn(f"2 °C would be {m.SCATTER_C * even:.1f} ppm", sheet)
+        self.assertIn(f"at most ±{m.SILICON_PPM} ppm", (ROOT / "docs" / "PART_LIMITS.md").read_text(encoding="utf-8"))
 
     def test_program(self):
         with tempfile.TemporaryDirectory() as folder:

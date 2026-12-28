@@ -11,12 +11,16 @@ was lost just before it stays unknown.
 
 READINGS.csv has a line "minutes,celsius" and then one line for each reading of a thermometer on the FPGA's crystal: minutes since
 the payload was switched on, and degrees. A straight line is laid through crystal against logger, because the logger's chip may
-be a steady amount off. What counts is how far a reading still lies from that line.
+be a steady amount off. What counts is how far a reading still lies from that line. "Crystal" stands for the part that makes the
+FPGA's clock. On the iCEBreaker that is U7, most likely a silicon clock and not a quartz crystal (docs/PART_LIMITS.md).
+
+With GPS pulses in the same run it also says how fast the clock really changed with the temperature.
 
 Tested on files from the simulated flight program and on made-up readings only. Nothing here has met a real board.
 """
 import argparse
 import csv
+import math
 import pathlib
 import sys
 from bisect import bisect_left
@@ -25,7 +29,7 @@ from dataclasses import dataclass
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "ground"))
 import beacon  # noqa: E402
 import packets  # noqa: E402
-from stats import HZ  # noqa: E402
+from stats import HZ, ppm  # noqa: E402
 
 NEAR_S = 30                     # a logger reading at most this far from the thermometer's
 
@@ -33,8 +37,13 @@ NEAR_S = 30                     # a logger reading at most this far from the the
 SCATTER_C = 2.0                 # no reading further from the line
 READINGS, SPAN_C = 10, 30       # fewer readings, or a smaller range at the crystal, show nothing about the cold
 
-# An AT-cut crystal is off by A1 x + A3 x^3 ppm, with x in C from 25 C. A3 is typical: https://rfengineer.net/rf-oscillators/tcxo-vs-ocxo/
-# A1 depends on the cut. Assumed for ours: any value that keeps it within RATED ppm over COLD to HOT. Its maker's mark is still unread.
+# The iCEBreaker's clock is most likely a SiT2001 of +-25 ppm. Nobody publishes how steep its curve is, so T2 has to measure it.
+SILICON_PPM = 25
+STEP_C, STEP_READINGS = 5, 60   # the clock's error is averaged over steps of so many degrees, each with at least a minute of pulses
+
+# The UPduino's is taken for an AT-cut quartz crystal of +-50 ppm (docs/UPDUINO_PORT.md). Such a crystal is off by A1 x + A3 x^3 ppm,
+# with x in C from 25 C. A3 is typical: https://rfengineer.net/rf-oscillators/tcxo-vs-ocxo/
+# A1 depends on the cut. Assumed: any value that keeps it within RATED ppm over COLD to HOT.
 A3, REFERENCE, RATED, COLD, HOT = 1.1e-4, 25, 50, -40, 85
 
 
@@ -156,7 +165,19 @@ def judge_crystal(pairs):
     return ("PASS" if worst <= SCATTER_C else "FAIL"), how
 
 
-def show(c, crystal=None):
+def measured_slope(run, history):
+    """The most ppm per C by which the clock's error changed from one step of the logger's temperature to the next, or None."""
+    times, steps = [t for t, _ in history], {}
+    for r in run:
+        error, i = ppm(r), bisect_left(times, r.ticks / HZ)
+        if error is not None and i < len(times) and times[i] - r.ticks / HZ <= NEAR_S:
+            steps.setdefault(math.floor(history[i][1] / STEP_C), []).append((history[i][1], error))
+    means = {k: [sum(p[n] for p in v) / len(v) for n in (0, 1)] for k, v in steps.items() if len(v) >= STEP_READINGS}
+    slopes = [abs((means[k + 1][1] - e) / (means[k + 1][0] - c)) for k, (c, e) in means.items() if k + 1 in means]
+    return max(slopes, default=None)
+
+
+def show(c, crystal=None, slope=None):
     state, why = judge_clock(c)
     out = [f"Clock packets on the card   {c.packets:,}, the first has number {c.first}",
            f"Missing between them        {c.missing:,}",
@@ -168,6 +189,8 @@ def show(c, crystal=None):
            f"Clock packets: {state}. {why}"] if c.packets else [f"Clock packets: {state}. {why}"]
     if crystal is not None:
         out.append("Temperature: {}. {}".format(*judge_crystal(crystal)))
+        out.append("Clock against temperature: no steady GPS pulses over two steps, so its steepness is not known." if slope is None else
+                   f"Clock against temperature: at most {slope:.2f} ppm for each C, so {SCATTER_C:.0f} C are up to {SCATTER_C * slope:.1f} ppm.")
     return "\n".join(out)
 
 
@@ -180,8 +203,9 @@ def main():
     if not clock_files and not beacon_files:
         sys.exit(f"There are no F or B files in {a.folder}.")
     c, run, beacons = read_clock(clock_files, beacon_files)
-    crystal = pair(board_history(run, beacons), read_thermometer(a.crystal)) if a.crystal else None
-    print(show(c, crystal))
+    history = board_history(run, beacons)
+    crystal = pair(history, read_thermometer(a.crystal)) if a.crystal else None
+    print(show(c, crystal, measured_slope(run, history)))
     sys.exit(judge_clock(c)[0] != "PASS" or crystal is not None and judge_crystal(crystal)[0] != "PASS")
 
 
