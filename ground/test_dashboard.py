@@ -1986,6 +1986,35 @@ class Strangers(Case):
             x = live.look(T0 + 9402, **files)
             self.assertEqual((x["place"], [w.split(":")[0] for w in x["warnings"]]), ((0.0, 1.0906), [said]), back)
 
+    def test_beacons_sent_ahead_at_one_moment_stand_for_ours(self):
+        """What stays open, as in the third look of the fourth review. The payload lies still and repeats its position exactly. Since
+        second 8350 a sender has sent two beacons after each of ours, dated 30 s ahead: until second 8530 they say 30 m north of
+        our place, then that place flies north at 100 m/s. Alone he is warned of. Here he also sends beacons with a fix that carry
+        the dates and the position of our beacons from second 8510 on, all of them from that second on, five in a second. They
+        are compared, at the time at which they were heard, and each of ours is a repeat of one of them and is left out. So the
+        page has no position at our place after second 8530, his track leaves that place as one track, and while that second lies
+        in the 15 minutes the page follows him and says nothing: at second 9402 it shows his place, 87 km from the payload. At
+        second 9442 the warning is there. Without a fix such beacons are not compared and ours are: that was the repair."""
+        for n, t in enumerate(range(LAST + 10, 9501, 10)):
+            self.flight.beacons[0][t] = simulate_flight.made(t, 900 + n)
+        station = self.flight.stations[0]
+        station.heard |= set(range(LAST + 10, 9501, 10))
+        station.rows[-1] = (9600, "stop", b"")
+        his = [(at, replace(b, time=b.time + 30, lat_e7=b.lat_e7 + 2700 + max(0, round((at - 8530) * 100 * 89.93))))
+               for at, b in self.track(8350, 9500, 2, north=0, up=0)]
+        ours = [self.flight.beacon(t) for t in sorted(s for s in station.heard if 8510 <= s <= 9500)]
+        alone = "86 of the 269 positions of the last 15 minutes do not fit the other 183"
+        late = "89 of the 269 positions of the last 15 minutes do not fit the other 180"
+        cases = ((None, 9402, 0.7807875, [alone]), (True, 9402, 0.7807875, []), (True, 9442, 0.8167595, [late]),
+                 (False, 9402, 0.7807875, [alone]))
+        for fix, at, north, said in cases:                                       # None: he sends nothing ahead
+            ahead = [(8510 + 0.2 * k, replace(b, counter=b.counter + 2000, valid=b.valid if fix else b.valid & ~beacon.FIX))
+                     for k, b in enumerate(ours)] * (fix is not None)
+            files = self.files(at - 2)
+            self.also(files, [(t, b) for t, b in his + ahead if t <= at - 0.75])
+            x = live.look(T0 + at, **files)
+            self.assertEqual((x["place"], [w.split(":")[0] for w in x["warnings"]]), ((north, 1.0906), said), (fix, at))
+
     def test_two_strange_beacons_show_a_false_fall(self):
         """What stays open, as in the fourth review. Fewer than six positions that fit each other bring no warning of a second track,
         and the page shows the newest position that fits the track, whoever sent it. Here two beacons come by radio, each half a

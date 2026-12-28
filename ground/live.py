@@ -194,7 +194,10 @@ def two(f, places, station):
     position alone told such a beacon, and a payload that lay still sent nothing else: where a second sender set the clock, only
     his positions were compared. Then every earlier beacon made a repeat, also one without a fix or from before the 15 minutes,
     which is not compared: whoever sent the date and the position of our next beacon ahead of it kept ours out again, and while
-    the payload lies still and repeats its position exactly, anybody can know both."""
+    the payload lies still and repeats its position exactly, anybody can know both. What stays open: such beacons with a fix,
+    heard in the 15 minutes, are compared themselves, at the time at which they were heard, and ours that follow with the same
+    date and position are their repeats. All sent at one moment, they stand for ours for as long as that moment lies in the 15
+    minutes: a track that leaves our place meanwhile forms one track with them, and this says nothing."""
     odd, known, recent = {b for log in f.logs for b in log.misdated}, set(), {}
     for m in f.track:                                                  # in the order of their times
         pair = m.b.time, m.place
