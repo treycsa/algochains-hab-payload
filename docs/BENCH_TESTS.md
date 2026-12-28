@@ -242,9 +242,24 @@ No chamber: write down that the test was not done. A paper review is not a pass,
 |---|---|
 | Structure and batteries | Intact, nothing has moved. After the flat drop look at the floor under the bays |
 | Camera's plate and its rods, on the box in every drop (proposed) | They may break, but the wall behind them stays whole and no piece comes loose |
-| Height for the real electronics (proposed) | At least 1.3 m, which hits at 5 m/s |
+| Height for the real electronics (proposed) | At least 1.08 m, which hits at 4.60 m/s |
 | Afterwards | One hour of T1 passes, and the cut-down's pin wire is whole |
 | Backup tracker (proposed) | Reports its place outdoors afterwards, with the box as it fell, on each side and upside down |
+
+**Where the height comes from.** A drop from rest with no drag [assumed] hits at √(2gh), so the height is v² / (2g). g is 9.80665 m/s² (`analysis/flight_budget.py`). The 1.3 m figure was 5 m/s, the landing *limit* of section 6.5, which is 1.27 m. This drop puts 450 g in the bays, as flight 1 does. The paper landing of that case on a 35 °C day at 1,500 m, with the heavier cut-downs and the reflector, is 4.60 m/s [estimated, FLIGHT_BUDGET.md section 2, the landing that decides]. That is 1.08 m. Drag over a metre is left out: the box without a parachute falls at about 21 m/s [estimated], so at 4.6 m/s drag is a few percent of its weight [assumed]. Reproduce with `python analysis/drop_height.py`.
+
+<!-- table: python analysis/drop_height.py --write -->
+
+| Case | Landing speed | Drop from rest |
+|---|---|---:|
+| Design, full bays, sea level | 4.2 m/s | 0.90 m |
+| Design, full bays, 1,500 m | 4.5 m/s | 1.03 m |
+| Flight 1, 35 °C at 1,500 m | 4.60 m/s | 1.08 m |
+| 5 m/s limit | 5.0 m/s | 1.27 m |
+
+<!-- end of table -->
+
+Every speed in that table is [estimated] except the 5 m/s limit, which is the mission target. The first two rows are FLIGHT_BUDGET.md section 1, rounded as that table is. The third is the landing that decides. The real electronics drop uses the third row. If T4 should instead cover a landing at the 5 m/s limit, the height is 1.27 m.
 
 **The flat drop may be the hardest one (proposed, [estimated]).** The base is large and stiff for so light a box. Without feet the foam would hardly give way, and the bays on that floor could feel up to about 920 times their weight for an instant. So the box has four foam feet (`DESIGN_BLUEPRINTS.md` section 1.2). By calculation they bring it down to about 100 times at 5 m/s. From 3 m they may be crushed flat, so use new feet for each drop from that height and measure how far the old ones were crushed. Look at the inner box too: it stands on two short strips and must still be level. Look also at the slit in the south strip that holds the converter's plate.
 
