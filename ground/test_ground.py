@@ -15,7 +15,7 @@ from dashboard import Source, make_server
 from packets import DROPPED, NO_INTERVAL, NO_PPS, Record, decode, encode
 from simulate import capture, demo
 from record import open_port, record
-from stats import HZ, summarise, summarise_beacons, write_csv
+from stats import HZ, joined, summarise, summarise_beacons, write_csv
 
 
 def stream(*records):
@@ -68,6 +68,15 @@ class Ground(unittest.TestCase):
                                                                (NO_PPS | NO_INTERVAL, 2, 3 * HZ + HZ // 2, 0)], 2)):
             s = summarise(stream(*rows))
             self.assertEqual((s["odd_intervals"], len(s["series"])), (0, readings), name)
+
+    def test_joined_stops_at_the_heartbeat_limit(self):
+        earlier = Record(0, 0, 0, 0)
+        self.assertTrue(joined(earlier, Record(0, 1, 18_000_000 - 1, 18_000_000 - 1)))
+        self.assertFalse(joined(earlier, Record(0, 1, 18_000_000, 18_000_000)))
+
+    def test_a_dropped_earlier_pulse_is_still_compared(self):
+        summary = summarise(stream((DROPPED, 0, HZ, HZ), (0, 1, 2 * HZ, HZ + 12)))
+        self.assertEqual((summary["odd_intervals"], summary["series"]), (2, []))
 
     def test_a_flipped_bit_in_the_number_of_a_record(self):
         """The FPGA numbers its records. One flipped bit in that number looked like a million lost packets, or like a restart

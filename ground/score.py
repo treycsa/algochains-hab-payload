@@ -28,6 +28,8 @@ How the plan is read. This was settled before the first flight:
   "Log intact" means that the card holds every beacon of the flight, and one from after the landing: it did not end in the air.
   A start of the logger that nothing dates counts only where it fills the time between two others. It can be from the bench.
   The flight record is taken to have the clock of the first receive log: both programs run on the station's computer.
+  If consecutive FPGA records have consecutive numbers, the earlier has a pulse and the later is unflagged, their count and
+  interval must fit or neither reading is a clock reading.
   A launch or landing that is given by hand counts only where no record shows it, and only if the payload can have been there.
 """
 from __future__ import annotations
@@ -955,7 +957,7 @@ def covered(f):
     seconds, n = need(f.landing, NO_LANDING) - need(f.launch, NO_LAUNCH), len(f.drift)
     good = 100 * n >= 90 * seconds
     how = (f"{n:,} of {seconds:,.0f} s of flight have a pulse from the GPS and a real count since the one before, which the FPGA's "
-           "running count confirms.")
+           "running count does not contradict.")
     state = FAIL if not good else NOT if f.cut else PASS
     return state, figure(100 * n / seconds, lambda v: v >= 90) + "%", how + CUT * (state == NOT)
 
