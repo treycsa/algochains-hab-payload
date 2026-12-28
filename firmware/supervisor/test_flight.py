@@ -418,19 +418,46 @@ class TestFlight(unittest.TestCase):
         self.assertEqual(len(f.fpga_cuts), 10)
 
     def test_a_flipped_bit_in_the_count_of_its_bytes(self):
-        """The serial library counts the bytes that wait on its wire. Each bit of that count in turn is wrong once, as radiation could do
-        it. With a high one the program reads until the watchdog starts the logger again. After a minute the packets are on the card and
-        in the beacons as before."""
-        for bit in range(32):
-            f = fly.Flight(False)
-            f.end = 240
-            f.at(100.3, f.world, flip=1 << bit)
-            f.run()
-            self.assertLessEqual(len(f.restarts), bit > 9, bit)                  # a low one costs nothing but old bytes
+        """The serial library counts the bytes that wait on its wire. Each of the upper 24 bits of that count in turn is wrong once, as
+        radiation could do it. With one of the highest eleven the program reads until the watchdog starts the logger again. After a
+        minute the packets are on the card and in the beacons as before."""
+        for bit in range(8, 32):
+            f = self.flipped(bit)
+            self.assertEqual(len(f.restarts), bit > 20, bit)
             made = {r for t, r in f.fpga.sent if 160 < t < f.end - 11}
-            kept = {r for name, data in f.card.items() if name[0] == "F" for r in fly.packets.decode(data)[0]}
-            self.assertEqual((len(made) > 60, made - kept), (True, set()), bit)
+            self.assertEqual((len(made) > 60, made - self.on_card(f)), (True, set()), bit)
             self.assertEqual({b.valid & fly.beacon.FPGA for t, b in f.beacons if t > 160}, {fly.beacon.FPGA}, bit)
+
+    def test_a_flipped_low_bit_in_that_count(self):
+        """One of its lowest eight bits does lasting harm. The library also keeps where it reads and where it writes, and these no longer
+        fit the count, so it hands over every byte late: by 256 bytes less the value of the bit. With bits 0 to 4 the bytes of a new
+        packet overwrite some that are not read yet. No packet is whole again, the beacons say that the FPGA's data is missing, and its
+        power is cut in vain. With bits 5 to 7 every packet arrives, 8 to 13 s late. Only a restart of the logger ends this, and nothing
+        here causes one. All else goes on: every beacon comes, with its position."""
+        for bit in range(8):
+            f = self.flipped(bit)
+            late = [(t, b) for t, b in f.beacons if t > 160]
+            self.assertEqual((len(f.restarts), len(late), {b.valid & fly.beacon.FIX for _, b in late}), (0, 8, {fly.beacon.FIX}), bit)
+            made = [(t, r) for t, r in f.fpga.sent if 160 < t < f.end - 11]
+            kept, with_data = self.on_card(f), [(t, b) for t, b in late if b.valid & fly.beacon.FPGA]
+            if bit < 5:
+                self.assertEqual((len(made) > 60, [r for _, r in made if r in kept], with_data, len(f.fpga_cuts)), (True, [], [], 4), bit)
+                continue
+            sent = {r.seq: t for t, r in f.fpga.sent}
+            age = max(t - sent[b.fpga_seq] for t, b in with_data)
+            self.assertEqual((len(with_data), len(f.fpga_cuts)), (8, 0), bit)
+            self.assertAlmostEqual(age, {5: 12.7, 6: 10.7, 7: 7.7}[bit], delta=0.3, msg=bit)
+            self.assertEqual([r for t, r in made if t < f.end - 11 - age and r not in kept], [], bit)
+
+    def flipped(self, bit):
+        f = fly.Flight(False)
+        f.end = 240
+        f.at(100.3, f.world, flip=1 << bit)
+        f.run()
+        return f
+
+    def on_card(self, f):
+        return {r for name, data in f.card.items() if name[0] == "F" for r in fly.packets.decode(data)[0]}
 
     # Satellite messages
 
