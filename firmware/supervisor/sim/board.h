@@ -8,7 +8,7 @@
 
 enum { LOW, HIGH, OUTPUT, SHARED_SPI, WDT_16HZ };
 typedef int PinName;
-// Two of the twelve settings of one pin in the chip maker's library: which part of the chip the pin serves, and a resistor that
+// Two of the eleven settings of one pin in the chip maker's library: which part of the chip the pin serves, and a resistor that
 // pulls it up. The numbers are that library's (am_hal_pin.h, am_hal_gpio.h).
 struct am_hal_gpio_pincfg_t { int uFuncSel, ePullup; };
 enum { AM_HAL_PIN_13_UART1RX = 7, AM_HAL_GPIO_PIN_PULLUP_WEAK = 1 };

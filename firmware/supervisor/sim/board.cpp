@@ -19,7 +19,9 @@
 //             it before setup() runs (variants/SFE_ARTEMIS_ATP/variant.cpp, and PinNames.h of that board in mbed). This
 //             board's RX pin is 13. It hears the FPGA only after pin_config() has given pin 13 to that port: begin() sets no
 //             pin. SparkFun's own program for this board does it by hand, in configureSerial1TxRx(). Of all pins of the two
-//             ports the imitation knows this one, and of its settings only which part of the chip it serves.
+//             ports the imitation knows this one, and of its settings only which part of the chip it serves. pinMode(),
+//             digitalWrite() and analogRead() give a pin another function (CommonDigital.cpp and CommonAnalog.cpp of the same
+//             library), so after one of them on pin 13 it hears nothing.
 //   Serial    keeps 256 bytes and drops what comes when it is full. Where it reads, where it writes and how many bytes wait are
 //             three numbers of their own (RingBuffer.h), so a count damaged in its lowest eight bits stays out of step. write()
 //             returns when all is sent.
@@ -190,16 +192,20 @@ size_t HardwareSerial::write(const uint8_t *data, size_t size) {
 static bool card_on;
 static int resolution = 10;
 const am_hal_gpio_pincfg_t g_AM_HAL_GPIO_OUTPUT = {3, 0}, g_AM_BSP_GPIO_COM_UART_RX = {0, 0};      // RX of the first port, on its pin 49
-void pinMode(uint8_t, int) {}
+void pinMode(uint8_t pin, int) { if (pin == 13) pin13 = false; }
 void pin_config(PinName pin, am_hal_gpio_pincfg_t config) {
     if (pin == 13) pin13 = config.uFuncSel == AM_HAL_PIN_13_UART1RX;
 }
 void digitalWrite(uint8_t pin, uint8_t level) {
+    if (pin == 13) pin13 = false;
     if (pin == 15) card_on = !level;
     w->pin(pin, level);
 }
 void analogReadResolution(int bits) { resolution = bits; }
-int analogRead(uint8_t pin) { return pin == 11 ? w->battery >> (14 - resolution) : 0; }
+int analogRead(uint8_t pin) {
+    if (pin == 13) pin13 = false;
+    return pin == 11 ? w->battery >> (14 - resolution) : 0;
+}
 float getTempDegC() { return w->board; }
 SPIClass SPI;
 

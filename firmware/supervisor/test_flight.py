@@ -417,14 +417,19 @@ class TestFlight(unittest.TestCase):
         board. One that gives it the pin and leaves out which part of the chip the pin serves hears as little. No flight here
         could show it, because the imitation of the board had no pins for its serial ports. Whether pin 13 and its setting are
         right, only a real board can show. The whole program, on the same board, hears the FPGA in every beacon after the first
-        half minute."""
-        for without in "  fpga_wire();\n", "  rx.uFuncSel = AM_HAL_PIN_13_UART1RX;\n", "":
-            f = fly.Flight(False, without=without)
+        half minute. A program that gives pin 13 to the port and then uses it as a plain pin, with pinMode(), digitalWrite() or
+        analogRead(), hears nothing again: by the library's source each of them gives the pin another function. Read there, and
+        not seen on a board."""
+        opened = "  Serial1.begin(115200);\n"
+        plain = [(opened, opened + f"  {call};\n") for call in (
+            "pinMode(PIN_FPGA_DATA, OUTPUT)", "digitalWrite(PIN_FPGA_DATA, HIGH)", "analogRead(PIN_FPGA_DATA)")]
+        for without, instead in ("  fpga_wire();\n", ""), ("  rx.uFuncSel = AM_HAL_PIN_13_UART1RX;\n", ""), *plain, ("", ""):
+            f = fly.Flight(False, without=without, instead=instead)
             f.end = 1000
             f.run()
             heard = [t for t, b in f.beacons if b.valid & fly.beacon.FPGA], [n for n, data in f.card.items() if n[0] == "F" and data]
             if without:
-                self.assertEqual((heard, len(f.fpga_cuts), f.fpga.on, len(f.restarts)), (([], []), 10, True, 0), without)
+                self.assertEqual((heard, len(f.fpga_cuts), f.fpga.on, len(f.restarts)), (([], []), 10, True, 0), (without, instead))
             else:
                 late = [t in heard[0] for t, _ in f.beacons if t > 30]
                 self.assertEqual((all(late), len(f.fpga_cuts), len(f.restarts), bool(heard[1]), f.fpga.on), (True, 0, 0, True, True))

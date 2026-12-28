@@ -64,16 +64,16 @@ class World(C.Structure):
 
 
 @functools.lru_cache
-def program(satellite, without=""):
+def program(satellite, without="", instead=""):
     """Compile the flight program. As build.sh and the Arduino builder do, this changes two lines and adds one. `without` is a piece
-    of the program that is left out, for a test of what that piece is for."""
+    of the program that is left out, for a test of what that piece is for. `instead` is what stands in its place then."""
     to = pathlib.Path(tempfile.mkdtemp(dir=folder.name))
     for name in ("Arduino", "SPI", "SdFat", "SparkFunBME280", "WDT", "Wire"):
         (to / f"{name}.h").write_text('#include "board.h"\n')
     text = (HERE.parent / "flight" / "flight.ino").read_text(encoding="utf-8")
     if without:
         assert text.count(without) == 1, without
-        text = text.replace(without, "")
+        text = text.replace(without, instead)
     for old, new in (("SATELLITE 0", f"SATELLITE {satellite:d}"), ('PROGRAM "00000000"', f'PROGRAM "{number(satellite)}"')):
         assert f"\n#define {old}\n" in text
         text = text.replace(f"\n#define {old}\n", f"\n#define {new}\n")
@@ -312,8 +312,8 @@ class Adapter:
 
 
 class Flight:
-    def __init__(self, satellite, without=""):
-        self.satellite, self.program = satellite, str(program(satellite, without))
+    def __init__(self, satellite, without="", instead=""):
+        self.satellite, self.program = satellite, str(program(satellite, without, instead))
         self.random, self.end, self.events, self.order = random.Random(1), END, [], itertools.count()
         self.world, self.error, self.why = World(byte_at=NEVER, busy=2000, room=10**6), None, None           # 2 ms a write: assumed
         for name in ("tick", "transfer", "pin", "said", "find", "save"):
