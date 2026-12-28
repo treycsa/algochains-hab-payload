@@ -149,6 +149,7 @@ The first five are mistakes that the simulated board found in the flight program
 | Timer, home-made unit (proposed) | Cuts within 5% of the time set |
 | Settings, bought unit (proposed) | The copy in its log is the file that was meant, and the log has no error |
 | Arming, bought unit (proposed) | With the flight file, and minutes short enough to run out, it does not cut on the ground |
+| Cut after the burst, bought unit (proposed) | In the chamber of T3, with the flight file and a lamp or resistor in place of its wires: nothing while the air is pumped out, and it fires while the air comes back in at more than 5 Pa per second |
 
 **The bought unit's clock starts at its first GPS fix.** Indoors it may never start. So let it get its fix outdoors, wait for the tune that means "GPS fix, ready", and only then put it into the cold box. The cuts here need a test file without the arming pressure. Afterwards put the flight file back and check it in the log again. It has no off switch: take a cell out.
 
