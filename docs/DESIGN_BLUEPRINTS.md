@@ -104,7 +104,7 @@ Sizes from makers or sellers: [modem](https://docs.groundcontrol.com/iot/rockblo
 
 - **Camera:** a foam post under it, 57 × 20 × 135 mm. **Backup tracker:** a foam post, 69 × 40 × 188 mm. Each part is also strapped, because the post only holds it from below.
 - **Rods of the plate S1:** 20 mm of foam alone cannot hold them. Even hanging still, each rod loads the foam to about its limit (0.066 N m against 0.060). So a 40 × 60 mm piece of 1.5 mm plywood is glued to each face of the wall around each rod, four pieces in all. They hold about 2.4 N m for each rod and pass panel K1 with 4 mm to spare. Use a glue that does not dissolve foam, and try it on a scrap first.
-- **Four foam feet under the base,** 50 × 50 mm and 40 mm high. The flat base alone hardly gives way on hard ground: the bays on it could feel about 920 times their weight for an instant in foam of 25 psi. By calculation the feet bring that to about 100 in a normal landing at 5 m/s, for about 10 g. Test T4 has to show it.
+- **Four foam feet under the base,** 50 × 50 mm (the south one 64 × 38) and 40 mm high. The flat base alone hardly gives way on hard ground: the bays on it could feel about 920 times their weight for an instant in foam of 25 psi. By calculation the feet bring that to about 100 in a normal landing at 5 m/s, for about 10 g. Test T4 has to show it.
 - **Bays:** they stand on the floor now, so the printed rails are gone. Foam offcuts hold each bay at its sides, and one strap goes over it.
 - **Weight:** some of these parts are in no weight table yet. [FLIGHT_BUDGET.md](FLIGHT_BUDGET.md) section 2 has the list and what it costs.
 
@@ -489,12 +489,13 @@ The walls stand between the base and the lid, so they are 210 mm high: 210 + 20 
 | North wall (plain) | 300 × 210 | 1 | |
 | East wall (vent labyrinth + service flap for bay B cut) | 260 × 210 | 1 | Vent per §1.5 |
 | West wall (service flap for bay A cut) | 260 × 210 | 1 | Bay A per §1.2 |
-| Base (antenna bulkhead + downward port cut) | 300 × 300 | 1 | Port blanked Flight 1 (§1.2) |
+| Base (hole for the antenna's plate) | 300 × 300 | 1 | No downward port: flight 1 does not use one, and it has no place yet. It gets one before a base is cut with it |
 | Lid (plain) | 300 × 300 | 1 | No windows: the antennas look through the foam (§1.2) |
 | Inner box (§1.2): two 220 × 170, two 220 × 70, two 130 × 70 | about 0.12 m² | 1 set | Cut from the rest of the sheet |
 | Plate for the camera (S1) | 400 × 150 | 1 | Two holes for the 6 mm rods |
 | Strips under the inner box | 130 × 100 | 2 | On edge, §1.2 |
-| Feet under the base (proposed) | 50 × 50 | 8 | Glued in pairs, four feet of 40 mm, one at the middle of each side, clear of the sling and the antenna |
+| Feet under the base, north, east and west (proposed) | 50 × 50 | 6 | Glued in pairs to 40 mm height, at the middle of each side |
+| Foot under the base, south (proposed) | 64 × 38 | 2 | The same, narrower, so that it clears the antenna's 40 × 40 mm plate by 2 mm in the 3D model. Check again when the antenna is chosen |
 | Post under the camera | 135 × 57 | 1 | |
 | Post under the backup tracker | 188 × 69 | 2 | Glued together, 40 mm thick |
 | Internal insulation baffles / keepsake pocket dividers | offcuts | — | Cut from sheet waste |
