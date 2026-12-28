@@ -6,6 +6,7 @@ import math
 import random
 import struct
 import unittest
+from dataclasses import replace
 
 from rig import Rig, beacon, lib, nav_pvt, ubx
 from packets import Record, encode
@@ -176,6 +177,47 @@ class Supervisor(unittest.TestCase):
             r.bytes("fpga", encode(Record(0, 1, 2, 3))[:-1] + b"\x00")
             hits += r.poll(1000)[1]
         self.assertEqual(hits, 1)
+
+    def test_a_flipped_bit_is_soon_forgotten(self):
+        """Each bit of the supervisor's memory in turn is wrong at a moment when both frames are half received. Nothing outside that memory
+        may change, the power of the wires may be cut once at most, and from half a minute later on the beacons come every 10 s with the
+        right readings."""
+        packet, report = encode(Record(0, 77, 5, 12_000_024)), nav_pvt()
+        r, fill = Rig(), b"\xaa" * 1024
+        C.memmove(r.s, fill, 1024)
+        lib.supervisor_init(r.s, C.c_uint32(0))
+        size = r.s.raw.index(b"\xaa" * 16)                 # it clears all of its own memory
+
+        def run(seconds):
+            got = {}
+            for s in range(1, seconds + 1):
+                lib.supervisor_wires(r.s, C.c_uint32(r.t))
+                lib.supervisor_card(r.s, C.c_uint8(1))
+                for name, v in (("outside", -50), ("board", 10), ("pressure", 50_000), ("battery", 12)):
+                    r.set(name, v)
+                if s % 3 == 0:
+                    r.bytes("fpga", packet)
+                    r.bytes("gps", report)
+                b, reset = r.poll(1000)
+                if b:
+                    got[s] = replace(b, counter=0, fpga_resets=0), reset
+            return got
+        right = [*run(25).values()][-1]
+        self.assertEqual((right[0].valid, right[1]), (127, False))
+        r.bytes("fpga", packet[:9])
+        r.bytes("gps", report[:70])
+        t, before = r.t, int.from_bytes(r.s.raw[:size], "little")
+        for bit in range(8 * size):
+            r.t = t
+            C.memmove(r.s, (before ^ 1 << bit).to_bytes(size, "little") + fill, 1024)
+            cuts = sum(bool(lib.supervisor_poll(r.s, C.c_uint32(t), r.out) & 8) for _ in range(5))      # before the next report
+            self.assertLessEqual(cuts, 1, f"byte {bit // 8}, bit {bit % 8}")
+            r.bytes("fpga", packet[9:])
+            r.bytes("gps", report[70:])
+            late = {s: b for s, b in run(55).items() if s > 30}
+            self.assertEqual(r.s.raw[size:], fill[size:], f"byte {bit // 8}, bit {bit % 8}")
+            self.assertEqual([*late.values()], [right] * len(late), f"byte {bit // 8}, bit {bit % 8}")
+            self.assertEqual({b - a for a, b in zip(late, [*late][1:])}, {10}, f"byte {bit // 8}, bit {bit % 8}")
 
     def test_gps_setup_message(self):
         out = C.create_string_buffer(32)

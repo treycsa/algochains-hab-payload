@@ -243,7 +243,7 @@ void loop() {
   wdt.restart();
   uint32_t now = millis();
 
-  while (Serial1.available()) {
+  for (int waiting = Serial1.available(); waiting > 0; waiting--) {     // what comes meanwhile is read on the next pass
     uint8_t byte = Serial1.read();
     if (fpga_off) continue;                    // noise from an unpowered board
     supervisor_fpga_byte(&sup, byte, now);
