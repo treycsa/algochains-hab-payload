@@ -315,7 +315,7 @@ class Refusals(Case):
         for options in ({}, {"burst": 31000}, {"land": 4.5}):
             self.refuses("Give the planned burst height with --burst and the planned landing speed with --land",
                          until(fixes, 21000, False), **options)
-        self.refuses("lower than the ground at 2500 m. Give the height of the landing area", until(fixes, 2400), ground=2500)
+        self.refuses("and the ground is at 2500 m. If the landing area is lower, give its height", until(fixes, 2400), ground=2500)
 
     def test_it_has_landed(self):
         fixes, real = fly(ground=900)
@@ -532,6 +532,15 @@ class Troubles(Case):
         fixes, real = fly(ground=2800)
         self.refuses("It has landed", fixes + [(real[0] + 10 * i, *real[1:]) for i in range(1, 20)])
 
+    def test_what_drifts_at_one_height_has_not_landed(self):
+        """It sank from 3,000 to 1,500 m, and the balloon still carries it there."""
+        rise = [(T0 + 10 * i, 0, 1e-4 * max(i, 0), 300 + 50 * max(i, 0)) for i in range(-30, 55)]
+        sink = [(T0 + 540 + 10 * i, 0, 0.0054 + 1e-4 * i, max(3000 - 25 * i, 1500)) for i in range(1, 160)]            # with 1.1 m/s
+        for east, text in (5e-4, "At 1.5 km it comes down so slowly that the balloon must still carry it"), (0, "It has landed"):
+            for rough in 0, 1e-4:                                       # a GPS that lies still says places some 10 m apart
+                drift = [(t, a + rough * (i % 4), 0.0114 + east * (i - 60) if i > 60 else o, z) for i, (t, a, o, z) in enumerate(sink, 1)]
+                self.refuses(text, rise + drift)
+
     def test_slowly_down_near_the_ground_is_no_landing(self):
         fixes, _ = fly()
         t, lat, lon, z = until(fixes, 2500)[-1]
@@ -670,7 +679,7 @@ class Words(unittest.TestCase):
         lines = self.say(how="planned", moment="burst").splitlines()
         self.assertEqual((lines[1], *lines[4:]), (
             "It is falling. By the plan it lands at 4.5 m/s.",
-            "How fast it really falls is not measured yet. Ask again in two minutes.",
+            "How fast it really falls is not measured yet. In two minutes it is.",
             "At least half of 63 real flights on 48 days landed within 3 km of such an estimate, nine in ten within 9.9 km."))
         self.assertIn("lands at 4.5 m/s.\nIt should", self.say(plan_m_s=None))
         with mock.patch.object(predict, "MISS", self.miss):              # read 10 minutes later: they still count from the position
@@ -688,15 +697,15 @@ class Words(unittest.TestCase):
                 ({"land_m_s": 3.4}, "It falls much more slowly than planned. If the balloon still holds it, it lands somewhere else.",
                  True),
                 ({"land_m_s": 2.9}, "That is slow for a parachute. If the balloon still holds it, it lands somewhere else.", False),
-                (planned, "How fast it really falls is not measured yet. Ask again in two minutes.", True),
-                (planned | {"fall_m_s": 3}, "How fast it really falls is not measured yet. Ask again in two minutes.", True),
+                (planned, "How fast it really falls is not measured yet. In two minutes it is.", True),
+                (planned | {"fall_m_s": 3}, "How fast it really falls is not measured yet. In two minutes it is.", True),
                 (planned | {"fall_m_s": 2.9}, "It comes down slowly. The balloon can still hold it, and then it lands somewhere else.",
                  False),
-                (planned | {"fall_m_s": 9}, "How fast it really falls is not measured yet. Ask again in two minutes.", True),
+                (planned | {"fall_m_s": 9}, "How fast it really falls is not measured yet. In two minutes it is.", True),
                 (planned | {"fall_m_s": 9.1}, "IT FALLS TOO FAST so far. If that goes on for another minute, "
                                               "the parachute does not hold it.", False),
                 ({"fall_m_s": 2.9}, "", True), ({"fall_m_s": 9.1}, "", True),              # not once the fall is measured
-                (planned | {"land_m_s": 9.1}, "How fast it really falls is not measured yet. Ask again in two minutes.", False),
+                (planned | {"land_m_s": 9.1}, "How fast it really falls is not measured yet. In two minutes it is.", False),
                 (self.rises | {"land_m_s": 9.1}, "", False), (self.rises | {"land_m_s": 2.9}, "", False),   # a hard and a soft plan
                 (planned | {"fall_m_s": None}, "Only this one position shows a fall. If its height is wrong, so is all of this.", True),
                 (self.rises | {"climb_m_s": 3.5}, "", True),
@@ -767,7 +776,7 @@ class Program(unittest.TestCase):
         a = self.run_it([rising])
         self.assertEqual(a.returncode, 1)
         self.assertRegex(a.stdout, r"\ANewest position: -?\d.\d{5}, \d.\d{5}, 25.0 km high, at 09:22:20 UTC, \d+ minutes ago\.\n\Z")
-        self.assertTrue(a.stderr.startswith("No estimate. It is still rising. Give the planned burst height"), a.stderr)
+        self.assertTrue(a.stderr.startswith("No estimate. It is still rising, and its plan is not known. Give the planned burst"), a.stderr)
         a = self.run_it([[]])
         self.assertEqual((a.returncode, a.stdout, a.stderr), (1, "", "No estimate. Fewer than four positions were heard.\n"))
         a = self.start("no such file.bin")

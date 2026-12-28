@@ -2,8 +2,8 @@
 
     python receiver.py --hz FREQUENCY NAME
 
-Adds the bytes of each good beacon to NAME.bin, which dashboard.py --beacons NAME.bin shows live, and every
-packet heard to NAME.csv. Listens only: see Radio.write. Stop with Ctrl-C. It also ends when its terminal
+Adds every packet heard to NAME.csv, which dashboard.py --radio NAME.csv shows live, and the bytes of each good
+beacon to NAME.bin. Listens only: see Radio.write. Stop with Ctrl-C. It also ends when its terminal
 closes: over ssh, start it with nohup, and stop it with kill -INT.
 
 The bonnet's radio chip is a Semtech SX1276. Sections and tables are those of its datasheet, revision 7, and

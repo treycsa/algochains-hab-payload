@@ -4,51 +4,79 @@
 <style>
 :root{--bg:#f6f6f6;--card:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--sky:#257de0;--twin:#f47230;--good:#0aac23;--bad:#dc3c3d}
 @media(prefers-color-scheme:dark){:root{--bg:#0f0f0f;--card:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--sky:#338ced;--twin:#e76624}}
-*{box-sizing:border-box}body{margin:0;padding:20px;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
-main{max-width:1080px;margin:auto}h1{font-size:24px;margin:0}h2{font-size:17px;margin:0 0 4px}p{margin:0;color:var(--ink2)}
-#demo{background:#fbb315;color:#0b0b0b;font-weight:700;padding:10px 14px;border-radius:8px;margin-bottom:16px}
-#tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:18px 0}
-#pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-bottom:12px}#pair section[hidden],#now[hidden]{display:none}.card{background:var(--card);border-radius:10px;padding:16px}.v{font-size:30px;font-weight:650;margin:2px 0}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;padding:20px;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:1180px;margin:auto}h1{font-size:24px;margin:0}h2{font-size:17px;margin:0 0 4px}p{margin:0;color:var(--ink2)}
+#land b{color:var(--ink);font-size:20px}#demo{background:#fbb315;color:#0b0b0b;font-weight:700;padding:10px 14px;border-radius:8px;margin-bottom:16px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:18px 0 12px}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-bottom:12px}.wide{margin-bottom:12px}.card{background:var(--card);border-radius:10px;padding:16px}.v{font-size:30px;font-weight:650;margin:2px 0}
 .s{font-size:14px;color:var(--ink)}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 #legend{display:flex;gap:18px;margin:8px 0;font-size:14px}#plot{position:relative}svg{display:block;width:100%;height:300px}
-svg text{fill:var(--ink2);font-size:12px}#tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--grid);border-radius:6px;padding:6px 10px;font-size:13px;display:none}
+svg text{fill:var(--ink2);font-size:12px}#error,#warnings p{background:#b3261e;color:#fff;font-size:18px;font-weight:600;padding:10px 14px;border-radius:8px;margin-top:12px}#warnings .calm{background:none;border:2px solid var(--twin);color:var(--ink);font-size:16px;font-weight:400}.do{border:4px solid var(--ink)}.old{border:2px solid var(--twin)}
+@media(min-width:760px){.pair .card{display:flex;flex-direction:column}#way{height:auto;flex:1 0 410px}}#map svg{height:auto}#map text{fill:var(--ink);font-size:18px;paint-order:stroke;stroke:var(--card);stroke-width:5px}@media(max-width:600px){#map text{font-size:25px}}#map .ring{fill:none;stroke:var(--ink2);stroke-opacity:.45}
+#map .track,#map .gap{fill:none;stroke:var(--sky);stroke-width:4;stroke-linecap:round}#map .gap{stroke-dasharray:1 8}#map .north{fill:none;stroke:var(--ink);stroke-width:2}
+#map .aim{fill:none;stroke:var(--twin);stroke-width:3}#map .about{stroke-width:2;stroke-dasharray:7 7}#map .station,#map .event{fill:var(--ink)}#map .ground,#map .rising,#map .falling,#map .landed{fill:var(--twin);stroke:var(--card);stroke-width:2}#marks th,#marks td{text-align:left}#tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--grid);border-radius:6px;padding:6px 10px;font-size:13px;display:none}
 table{width:100%;border-collapse:collapse;font-size:15px}td,th{text-align:right;padding:7px 4px;border-top:1px solid var(--grid)}td:first-child,th:first-child{text-align:left}a{color:var(--sky)}
 </style>
 <main><div id="demo" hidden>SIMULATED DATA. Nothing on this page was measured.</div>
-<h1>Ground station</h1><p id="when">Waiting for the first packet</p>
-<section id="tiles"></section><section id="now" class="card" style="margin-bottom:12px" hidden><h2>Last beacon</h2><table id="last"></table></section>
-<div id="pair"><section class="card" id="altbox" hidden><h2>Altitude</h2><p>Kilometres, from the radio beacons.</p><svg id="alt" role="img" aria-label="Altitude over time"></svg></section>
+<h1>Ground station</h1><p id="when">Waiting for the first packet</p><p id="error" hidden></p><div id="warnings"></div>
+<section id="flight" hidden><div class="tiles" id="facts"></div>
+<div class="pair"><section class="card" id="mapbox"><h2>Map</h2><p id="land"></p><div id="map"></div><p id="away"></p></section>
+<section class="card"><h2>Altitude</h2><p id="since"></p><svg id="way" role="img" aria-label="Altitude over time, and the plan"></svg></section></div>
+<section class="card wide"><h2>Section 3 of the mission plan</h2><table id="marks"></table><p id="notes" style="margin-top:8px"></p></section></section>
+<section class="tiles" id="tiles"></section><section id="now" class="card wide" hidden><h2>Newest beacon</h2><table id="last"></table></section>
+<div class="pair"><section class="card" id="altbox" hidden><h2>Altitude</h2><p>Kilometres, from the radio beacons.</p><svg id="alt" role="img" aria-label="Altitude over time"></svg></section>
 <section class="card" id="driftbox" hidden><h2>Clock error by board temperature</h2><p>Parts per million against °C. One dot per beacon.</p><svg id="drift" role="img" aria-label="Clock error against board temperature"></svg></section></div>
-<section class="card"><h2>Clock error against GPS</h2><p>Parts per million. Each line starts at that board's first packet.</p>
+<div id="boards"><section class="card"><h2>Clock error against GPS</h2><p>Parts per million. Each line starts at that board's first packet.</p>
 <div id="legend"><span><i class="dot" style="background:var(--sky)"></i>Flight board</span><span><i class="dot" style="background:var(--twin)"></i>Ground twin</span></div>
 <div id="plot"><svg id="svg" role="img" aria-label="Clock error of both boards over time"></svg><div id="tip"></div></div></section>
 <section class="card" style="margin-top:12px"><h2>Both boards</h2><table id="table"></table>
-<p style="margin-top:10px">Raw records: <a href="/sky.csv">flight board</a>, <a href="/twin.csv">ground twin</a></p></section></main>
+<p style="margin-top:10px">Raw records: <a href="/sky.csv">flight board</a>, <a href="/twin.csv">ground twin</a></p></section></div></main>
 <script>
-const $=id=>document.getElementById(id),f=(x,d=1)=>x==null?"–":x.toFixed(d);
+const $=id=>document.getElementById(id),f=(x,d=1)=>x==null?"–":x.toFixed(d).replace("-","\u2212");
 const dur=s=>s==null?"–":s<120?f(s)+" s":s<7200?f(s/60)+" min":f(s/3600)+" h";
-let last;
+const about=s=>(s=Math.round(s/60))<120?s+" min":Math.floor(s/60)+" h "+s%60+" min",hms=s=>{s=Math.floor(Math.abs(s));return[Math.floor(s/3600),...[s/60,s].map(x=>String(Math.floor(x)%60).padStart(2,"0"))].join(":")};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>`&#${c.charCodeAt()};`);
+let last,at=0;
+function fact(name,value,note,mark){return `<div class="card${mark?" "+mark:""}"><p>${name}${mark=="do"?`. <b>${value.startsWith("In ")?"Get ready":"Do this now"}</b>`:""}</p><div class="v">${value}</div><p>${note}</p></div>`}
+function flight(x){const c=x.clock,km=x.height_m==null?null:x.height_m/1000,v=x.rate_m_s,old=x.height_s==null?"":`Position ${dur(x.height_s)} old.`;
+ $("when").textContent=c.flies?(x.phase=="landed"?"Landed":"In flight")+". Nobody typed the release, so T+ is not known":c.hold!=null?`Hold: ${c.hold}`:c.s==null?"No release and no planned release yet":`T${c.s<0?"\u2212":"+"}${hms(c.s)} ${c.release?"since the release":"to the planned release"}`;
+ $("warnings").innerHTML=x.warnings.map(w=>`<p>${esc(w)}</p>`).join("")+x.cautions.map(w=>`<p class="calm">${esc(w)}</p>`).join("");
+ $("since").textContent=`Kilometres by the time since the ${c.flies?"first position":"release"}.`+(x.plan.length?" The dotted line is the plan.":"");
+ const late=x.height_s>120&&x.phase!="landed"&&x.quiet==null;
+ $("facts").innerHTML=(x.phase=="landed"&&x.place?fact("Where it lies",x.place.map(v=>f(v,5)).join(", "),`North, east. Position ${dur(x.place_s)} old.`):x.aim?fact("Point the antenna",`${f(x.aim.bearing,0)}° ${x.aim.point}, ${f(Math.max(x.aim.up,0),0)}° up`,`From true north. ${old}`,late&&"old"):fact("Point the antenna","–",!x.station?"Start this program with --station to see where to.":x.map?"The payload is beside the station.":"No position yet."))
+ +fact("Radio-off window",x.receiver[0],x.receiver[1],x.receiver[2]&&"do")+fact("Altitude",km==null?"–":f(km,2)+" km",[v==null?"":v>.5?`Rising at ${f(v)} m/s.`:v<-.5?`Falling at ${f(-v)} m/s.`:"Not rising or falling.",x.climb_m_s==null?"":`On average ${f(x.climb_m_s)}`+(x.plan.length>1?`, planned ${f((x.plan[1][1]-x.plan[0][1])/x.plan[1][0])}.`:"."),old].join(" "))
+ +fact("Heard",x.radio_s==null?"Not yet":dur(x.radio_s)+" ago",(x.snr_db==null?"":`Signal to noise ${f(x.snr_db)} dB. The limit is about \u221220 dB. `)+(x.satellite_s==null?"No satellite message yet.":`Satellite ${dur(x.satellite_s)} ago.`));
+ $("map").innerHTML=x.crew_map||x.map||"";$("mapbox").hidden=!x.map;const l=x.landing,here=x.station?"the station":"the first position";
+ $("land").innerHTML=!l?"":!l.place?`No landing estimate yet. ${esc(l.why)}`:`It should land near <b>${l.place.map(v=>f(v,4)).join(", ")}</b> ${l.in_s>60?"in about "+about(l.in_s)+", at":"by now. The time was"} ${l.at}. That is ${f(l.away_km,0)} km ${l.point} of ${here}. ${esc(l.text)}`;
+$("away").textContent=x.station?`${f(x.away_km)} km from the station, in a straight line. Dotted where nothing was heard.`:"";
+ small("way",x.height.filter(p=>p[0]>=0).map(p=>[p[0],p[1]/1000]),true,hms," km",x.plan.map(p=>[p[0],p[1]/1000]));
+ const say={met:"✓ Met",missed:"✕ Missed",open:"○ Not yet"};
+ $("marks").innerHTML="<tr><th></th><th>So far</th><th>Needed</th><th></th></tr>"+Object.values(x.marks).flat().map(([n,s,v,g])=>`<tr><td>${n}</td><td><b>${v||"No data"}</b></td><td>${g}</td><td>${say[s]||"–"}</td></tr>`).join("");
+ $("notes").textContent=x.notes.join(" ")}
 function tile(name,value,ok,note){const state=ok==null?"No data":ok?"✓ Meets target":"✕ Misses target";
  return `<div class="card"><p>${name}</p><div class="v">${value}</div><div class="s"><i class="dot" style="background:var(--${ok==null?"ink2":ok?"good":"bad"})"></i>${state}</div><p style="font-size:14px">${note}</p></div>`}
-function draw(d){last=d;const s=d.sky,t=d.twin,b=d.radio,air=b.received>0,l=air?b:s,have=l.received>0;$("demo").hidden=!d.demo;
+function draw(d){last=d;const x=d.flight&&d.flight.marks&&d.flight,s=d.sky,t=d.twin,b=x?x.beacons:d.radio,air=b.received>0,l=air?b:s,have=l.received>0;$("demo").hidden=!d.demo;
+ const old=d.flight&&d.flight.old_s;trouble([d.flight&&d.flight.error&&`The logs cannot be read (${d.flight.error}).`+(old==null?"":` The figures are ${dur(old)} old, and only their ages and T+ go on.`),
+  ...[["sky","flight board's file"],["twin","ground twin's file"],["radio","file of raw beacons"]].map(([k,n])=>d[k].error&&`The ${n} cannot be read (${d[k].error}). Its figures are from before.`)]);
  $("when").textContent=!have?"Waiting for the first packet":`${dur(l.elapsed_s)} of ${air?"radio beacons":"flight board data"}`+(l.silent_s==null?"":`, file last grew ${dur(l.silent_s)} ago`);
- $("tiles").innerHTML=tile(air?"Beacons received":"Packets received",f(l.delivery_pct)+(have?"%":""),have?l.delivery_pct>=80:null,"Target: 80% over the whole flight")
+ $("tiles").innerHTML=tile(air?"Beacons received":"Packets received",f(l.delivery_pct)+(have?"%":""),have?l.delivery_pct>=80:null,"Between the first one and the last. The target, 80%, is for the whole flight.")
  +tile("Longest silence",have?dur(l.longest_gap_s):"–",have?l.longest_gap_s<=300:null,"Target: 5 min at most")
  +tile("GPS pulse coverage",f(s.pps_pct)+(s.received?"%":""),s.received?s.pps_pct>=90:null,"Target: 90% of the time");
  const rows=[["Packets received",x=>x.received],["Packets lost",x=>x.lost],["Rejected bytes",x=>x.bad_bytes],["Restarts",x=>x.restarts],["Odd GPS intervals",x=>x.odd_intervals],["Clock error now, ppm",x=>f(x.ppm_now,2)]];
- $("table").innerHTML="<tr><th></th><th>Flight board</th><th>Ground twin</th></tr>"+rows.map(([n,g])=>`<tr><td>${n}</td><td>${g(s)}</td><td>${g(t)}</td></tr>`).join("");chart(s.series,t.series);radio(b)}
-function radio(b){const L=b.last,rows=[["Altitude",L.altitude_m,x=>f(x/1000,2)+" km"],["Highest so far",b.peak_m,x=>f(x/1000,2)+" km"],["Position",L.position,x=>x.map(v=>v.toFixed(5)).join(", ")],["Outside temperature",L.outside_c,x=>f(x)+" °C"],["Board temperature",L.board_c,x=>f(x)+" °C"],["Air pressure",L.pressure_hpa,x=>f(x)+" hPa"],["Battery",L.battery_v,x=>f(x,2)+" V"],["Memory card",L.card_ok,x=>x?"Working":"Not working"],["FPGA resets",L.fpga_resets,x=>x>14?"15 or more":x],["Beacons lost",b.received?b.lost:null,x=>x],["Radio bytes rejected",b.received?b.bad_bytes:null,x=>x]];
- $("now").hidden=!b.received;$("altbox").hidden=!b.altitude.length;$("driftbox").hidden=!b.drift.length;
+ $("table").innerHTML="<tr><th></th><th>Flight board</th><th>Ground twin</th></tr>"+rows.map(([n,g])=>`<tr><td>${n}</td><td>${g(s)}</td><td>${g(t)}</td></tr>`).join("");$("flight").hidden=!x;$("tiles").hidden=!!x;$("boards").hidden=x&&!s.received&&!t.received;chart(s.series,t.series);radio(b,!!x);if(x)flight(x)}
+function radio(b,flight){const L=b.last,rows=[["Altitude",L.altitude_m,x=>f(x/1000,2)+" km"],["Highest so far",b.peak_m,x=>f(x/1000,2)+" km"],["Position",L.position,x=>x.map(v=>v.toFixed(5)).join(", ")],["Outside temperature",L.outside_c,x=>f(x)+" °C"],["Board temperature",L.board_c,x=>f(x)+" °C"],["Air pressure",L.pressure_hpa,x=>f(x)+" hPa"],["Battery",L.battery_v,x=>f(x,2)+" V"],["Memory card",L.card_ok,x=>x?"Working":"Not working"],["FPGA resets",L.fpga_resets,x=>x>14?"15 or more":x],["Beacons lost",b.received?b.lost:null,x=>x],["Radio bytes rejected",b.received?b.bad_bytes:null,x=>x]];
+ $("now").hidden=!b.received;$("altbox").hidden=flight||!b.altitude.length;$("driftbox").hidden=!b.drift.length;
  $("last").innerHTML=rows.map(([n,v,g])=>`<tr><td>${n}</td><td>${v==null?"Not reported":g(v)}</td></tr>`).join("");
  small("alt",b.altitude.map(p=>[p[0],p[1]/1000]),true,dur," km");small("drift",b.drift,false,x=>f(x,0)+" °C"," ppm")}
-function small(id,p,line,xf,unit){const v=$(id),W=v.clientWidth,H=300,L=44,R=14,T=10,B=28;if(!p.length||!W)return;
- const span=k=>{const a=Math.min(...p.map(q=>q[k])),b=Math.max(...p.map(q=>q[k]));const s=[.1,.2,.5,1,2,5,10,20,50].find(s=>(b-a)/s<=6)||100;return[Math.floor(a/s)*s,Math.max(Math.ceil(b/s)*s,Math.floor(a/s)*s+s),s]};
- const[y0,y1,ys]=span(1),[x0,x1]=line?[p[0][0],Math.max(p[p.length-1][0],p[0][0]+1)]:span(0),X=x=>L+(x-x0)/(x1-x0)*(W-L-R),Y=y=>T+(y1-y)/(y1-y0)*(H-T-B);let g="";
+function small(id,p,line,xf,unit,plan=[]){const v=$(id),W=v.clientWidth,H=v.clientHeight,L=44,R=14,T=10,B=28,all=p.concat(plan);if(!all.length||!W)return;
+ const span=k=>{const a=Math.min(...all.map(q=>q[k])),b=Math.max(...all.map(q=>q[k]));const s=[.1,.2,.5,1,2,5,10,20,50].find(s=>(b-a)/s<=6)||100;return[Math.floor(a/s)*s,Math.max(Math.ceil(b/s)*s,Math.floor(a/s)*s+s),s]};
+ const[y0,y1,ys]=span(1),times=all.map(q=>q[0]),[x0,x1]=line?[Math.min(...times),Math.max(...times,Math.min(...times)+1)]:span(0),path=p=>p.map((q,i)=>(i?"L":"M")+X(q[0]).toFixed(1)+" "+Y(q[1]).toFixed(1)).join(""),X=x=>L+(x-x0)/(x1-x0)*(W-L-R),Y=y=>T+(y1-y)/(y1-y0)*(H-T-B);let g="";
  for(let y=y0;y<=y1+ys/2;y+=ys)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--grid)"/><text x="${L-8}" y="${Y(y)+4}" text-anchor="end">${+y.toFixed(1)}</text>`;
- for(let i=0;i<=2;i++){const x=x0+(x1-x0)*i/2;g+=`<text x="${X(x)}" y="${H-6}" text-anchor="${["start","middle","end"][i]}">${xf(x)}</text>`}
- g+=line?`<path d="${p.map((q,i)=>(i?"L":"M")+X(q[0]).toFixed(1)+" "+Y(q[1]).toFixed(1)).join("")}" fill="none" stroke="var(--sky)" stroke-width="2"/>`:p.map(q=>`<circle cx="${X(q[0]).toFixed(1)}" cy="${Y(q[1]).toFixed(1)}" r="4" fill="var(--sky)" fill-opacity=".6"><title>${xf(q[0])}, ${f(q[1],2)}${unit}</title></circle>`).join("");
+ const xs=line?[60,300,600,1800,3600,7200].find(s=>(x1-x0)/s<=(W<460?3:5))||14400:(x1-x0)/2;
+ for(let x=line?Math.ceil(x0/xs)*xs:x0;x<=x1;x+=xs)g+=`<text x="${X(x)}" y="${H-6}" text-anchor="${X(x)<L+20?"start":X(x)>W-R-20?"end":"middle"}">${xf(x)}</text>`;
+ g+=line?`<path d="${path(plan)}" fill="none" stroke="var(--ink2)" stroke-width="2" stroke-dasharray="2 6"/><path d="${path(p)}" fill="none" stroke="var(--sky)" stroke-width="3"/>`:p.map(q=>`<circle cx="${X(q[0]).toFixed(1)}" cy="${Y(q[1]).toFixed(1)}" r="4" fill="var(--sky)" fill-opacity=".6"><title>${xf(q[0])}, ${f(q[1],2)}${unit}</title></circle>`).join("");
  v.innerHTML=g+(line?`<circle id="${id}dot" r="5" fill="var(--sky)" visibility="hidden"/><text id="${id}t" y="22" text-anchor="end" x="${W-R}"></text>`:"");
- if(line){v.onpointermove=e=>{const x=x0+(e.clientX-v.getBoundingClientRect().left-L)/(W-L-R)*(x1-x0),q=p.reduce((m,c)=>Math.abs(c[0]-x)<Math.abs(m[0]-x)?c:m),d=$(id+"dot");d.setAttribute("cx",X(q[0]));d.setAttribute("cy",Y(q[1]));d.setAttribute("visibility","visible");$(id+"t").textContent=xf(q[0])+": "+f(q[1],2)+unit};v.onpointerleave=()=>{$(id+"dot").setAttribute("visibility","hidden");$(id+"t").textContent=""}}}
+ if(line&&p.length){v.onpointermove=e=>{const x=x0+(e.clientX-v.getBoundingClientRect().left-L)/(W-L-R)*(x1-x0),q=p.reduce((m,c)=>Math.abs(c[0]-x)<Math.abs(m[0]-x)?c:m),d=$(id+"dot");d.setAttribute("cx",X(q[0]));d.setAttribute("cy",Y(q[1]));d.setAttribute("visibility","visible");$(id+"t").textContent=xf(q[0])+": "+f(q[1],2)+unit};v.onpointerleave=()=>{$(id+"dot").setAttribute("visibility","hidden");$(id+"t").textContent=""}}}
 function chart(a,b){const svg=$("svg"),W=svg.clientWidth,H=300,L=44,R=10,T=10,B=28,all=a.concat(b);if(!all.length){svg.innerHTML="";return}
  const xm=Math.max(...all.map(p=>p[0]),1);let lo=Math.min(0,...all.map(p=>p[1])),hi=Math.max(0,...all.map(p=>p[1]));
  const step=[.1,.2,.5,1,2,5,10,20,50,100,200].find(s=>(hi-lo)/s<=6)||500;lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;if(hi===lo)hi=lo+step;
@@ -63,6 +91,10 @@ function chart(a,b){const svg=$("svg"),W=svg.clientWidth,H=300,L=44,R=10,T=10,B=
   c.setAttribute("x1",X(x));c.setAttribute("x2",X(x));c.setAttribute("visibility","visible");
   tip.innerHTML=`${dur(x)}<br>Flight board ${s?f(s[1],2):"–"} ppm<br>Ground twin ${t?f(t[1],2):"–"} ppm`;tip.style.display="block";tip.style.left=Math.min(px+12,W-190)+"px";tip.style.top="20px"};
  svg.onpointerleave=()=>{$("tip").style.display="none";$("cross").setAttribute("visibility","hidden")}}
-async function tick(){try{draw(await(await fetch("/data")).json())}catch{$("when").textContent="The dashboard program is not answering. These figures are old."}setTimeout(tick,2000)}
+function trouble(all){const t=all.filter(Boolean).join(" ");$("error").hidden=!t;$("error").textContent=t}
+async function tick(){const stop=new AbortController(),t=setTimeout(()=>stop.abort(),5000);let d;
+ try{d=await(await fetch("/data",{signal:stop.signal})).json()}catch{const s=dur((performance.now()-at)/1000);
+  trouble(["The dashboard program does not answer. Start it again."+(last?` Everything on this page is ${s} old.`:"")]);if(last)$("when").textContent=`Nothing new for ${s}`}
+ clearTimeout(t);setTimeout(tick,2000);if(d){at=performance.now();try{draw(d)}catch(e){trouble([`This page has a mistake (${e.message}), so do not trust it.`])}}}
 onresize=()=>last&&draw(last);tick();
 </script></html>

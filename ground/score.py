@@ -229,13 +229,18 @@ class Flight:
     """What the inputs say, before anything is judged. All times are GPS time, a ground clock's error is taken out.
 
     stations: the place of the station of each receive log, or None.
-    now, by the station's clock: the flight goes on. An end that nobody has seen yet is taken to be now."""
+    now, by the station's clock: the flight goes on. An end that nobody has seen yet is taken to be now.
+    fast: by so many seconds that clock is ahead, or behind if it is negative, if no beacon by radio shows it.
+    jumps: [(lines, seconds)]. It was set by so many seconds when the flight record had so many lines, and no beacon by radio shows it."""
 
-    def __init__(self, card=None, radio=(), stations=(), inbox=None, record=None, launch=None, landing=None, now=None):
-        self.notes, self.stations = [], [*stations, *[None] * (len(radio) - len(stations))]
+    def __init__(self, card=None, radio=(), stations=(), inbox=None, record=None, launch=None, landing=None, now=None, fast=0, jumps=()):
+        self.notes, self.stations, self.fast = [], [*stations, *[None] * (len(radio) - len(stations))], fast
+        self.jumps = jumps
         self.logs = [Log(p) for p in radio]
         self.other_clocks()
         self.messages, bad, added = read_inbox(inbox, self.logs[0] if self.logs else None) if inbox else (None, 0, 0)
+        if fast and self.messages:                                    # our own computer dated what came over the web
+            self.messages = {b: (t - fast * (route == "web"), sent, route) for b, (t, sent, route) in self.messages.items()}
         self.files, undated = read_card(pathlib.Path(card), {b: t for log in self.logs for t, b in log.heard},
                                         {b: sent for b, (_, sent, _) in (self.messages or {}).items()}) if card else ([], 0)
         self.record = flight_record.read(pathlib.Path(record).read_bytes()) if record else None
@@ -254,7 +259,7 @@ class Flight:
         if added >= 1:
             self.notes.append("Our own computer dated what came over the web. By receive log 1 its clock was behind, so up to "
                               f"{added:,.0f} s are added to those arrivals.")
-        self.now = None if now is None else self.gps(now)
+        self.now = self.told = None if now is None else now - fast - self.late()                         # told: by the clock
         self.merge()
         self.phases(launch, landing)
         self.slots = self.fill()
@@ -277,9 +282,13 @@ class Flight:
             self.notes.append(f"Receive log {n} has no beacon with a date, so nothing shows whether its clock was right. " + (
                 "Its times go by the other log from the same place." if near else "Its times are used as they are."))
 
+    def late(self):
+        """How far the clock of the station's computer is ahead now, by its receive log. 0 if that does not show it."""
+        return self.logs and self.logs[0].newest() or 0
+
     def gps(self, t):
         """GPS time when the clock of the station's computer showed t."""
-        return t - (self.logs[0].shift(t) if self.logs else 0)
+        return t - self.fast - (self.logs[0].shift(t) if self.logs else 0)
 
     def merge(self):
         """All beacons that are known, in the order in which they were made."""
@@ -320,10 +329,14 @@ class Flight:
         for n, (e, _, _) in enumerate(self.record or ()):
             try:
                 if e["kind"] == "release":
-                    found.append((n, self.gps(moment(e["time"]))))
+                    found.append((n, self.typed(n)))
             except (TypeError, KeyError, ValueError):
                 pass
         return found
+
+    def typed(self, n):
+        """GPS time at which line n of the flight record was written."""
+        return self.gps(moment(self.record[n][0]["time"])) + sum(by for lines, by in self.jumps if n < lines)
 
     def released(self):
         """(line of the first release entry in the flight record, line of the newest one, its time), or three times None.
@@ -343,6 +356,7 @@ class Flight:
         self.site = None                                              # height of the launch site
         self.blank = None                                             # (start, end) of a time around the top that nothing tells about
         self.cut = False                                              # is the landing only the end of the altitude record?
+        self.down = None                                              # time of the first position on the ground. It can have landed before
         self.exact = True                                             # do positions show each of these moments to a few seconds?
         if self.now is not None and h:
             self.now = max(self.now, h[-1][0])
@@ -371,7 +385,7 @@ class Flight:
             self.notes.append("There is no flight in the altitude record.")
         self.by_hand("launch", launch, up)
         self.by_hand("landing", landing, down)
-        if self.landing is None:
+        if self.landing is None and not self.down:
             self.landing = self.now
 
     def summit(self):
@@ -436,6 +450,7 @@ class Flight:
             k = self.last(p, i, deep)
         if k is None:
             return None
+        self.down = h[k][0] if way > 0 else None
         (t, z), (u, y) = h[k], h[k - way]                             # on the ground, and the next one towards the top
         x = median(v for s, v in h if 0 <= way * (s - t) <= 60)       # the ground. At t it can be up to 30 m above that
         if way < 0:

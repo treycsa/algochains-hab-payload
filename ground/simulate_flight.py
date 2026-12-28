@@ -9,6 +9,7 @@ Its numbers are round, so that a score can be worked out by hand. Seconds count 
 It starts at 0 N 0 E and drifts east along the equator until it lands. The board cools from 20 to -20 C at the burst and
 warms again.
 The station hears everything but is off on purpose from 6300 to 7260 s, which is 16 minutes and 96 beacons.
+demo() is another flight, one that looks like a real one.
 """
 import hashlib
 import json
@@ -19,6 +20,7 @@ from dataclasses import replace
 from functools import lru_cache
 
 import beacon
+import countdown
 import packets
 from packets import NO_INTERVAL, Record
 from stats import HZ
@@ -38,31 +40,31 @@ def height(t):
     return 30250 - 50 * (t - BURST) if t <= 6290 else max(250, 15250 - 10 * (t - 6290))
 
 
-def board(t):
-    return 20 - 40 * min(max(t, 0), BURST) / BURST + 40 * min(max(t - BURST, 0), 1800) / 1800
+def board(t, burst=BURST):
+    return 20 - 40 * min(max(t, 0), burst) / burst + 40 * min(max(t - burst, 0), 1800) / 1800
 
 
-def outside(t):
-    """Celsius, as in the standard atmosphere."""
-    return 15 - 0.0065 * height(t) if height(t) < 11000 else -56.5 + 0.001 * max(0, height(t) - 20000)
+def outside(z):
+    """Celsius, as in the standard atmosphere at z metres."""
+    return 15 - 0.0065 * z if z < 11000 else -56.5 + 0.001 * max(0, z - 20000)
 
 
-def drift(t):
+def drift(t, burst=BURST):
     """Clock error in ppm: a curve over the temperature, and a lag that sets climb and fall apart."""
-    return 2.5 - 0.0035 * (board(t) - 25) ** 2 + (0.8 if t > BURST else 0)
+    return 2.5 - 0.0035 * (board(t, burst) - 25) ** 2 + (0.8 if t > burst else 0)
 
 
-def record(t, start=FIRST - 60):
+def record(t, start=FIRST - 60, burst=BURST):
     """What the FPGA sends for the pulse at second t if it was switched on just before `start`."""
     if t == start:
         return Record(NO_INTERVAL, 0, HZ // 3, 0)
-    return Record(0, t - start, HZ // 3 + (t - start) * HZ, round(HZ * (1 + drift(t) / 1e6)))
+    return Record(0, t - start, HZ // 3 + (t - start) * HZ, round(HZ * (1 + drift(t, burst) / 1e6)))
 
 
 def made(t, number, fpga=FIRST - 60):
     """The beacon made at second t."""
     r = record(t, fpga)
-    return beacon.Beacon(ALL, number, T0 + t, 0, min(max(t, 0), LANDING) * 1400, height(t) * 100, round(outside(t) * 100),
+    return beacon.Beacon(ALL, number, T0 + t, 0, min(max(t, 0), LANDING) * 1400, height(t) * 100, round(outside(height(t)) * 100),
                          round(board(t) * 100), 0, 6200, r.flags, r.seq, r.interval)
 
 
@@ -86,6 +88,8 @@ class Flight:
         self.unsaved = set()                                              # beacons that the card misses
         self.stations = [Station()]
         self.sent = {t: 40 for t in range(30, LAST, 300)}                 # satellite: {second: delivery time}
+        self.route = "mail"                                               # or "web". Those are dated by the clock of our own computer
+        self.last = LAST
         self.entries = [(-7200, "plan", {"climb_m_s": 5, "burst_m": 30250, "land_m_s": 10, "ground_m": 300}),
                         (-7100, "window", {"start_s": WINDOW[0], "end_s": WINDOW[1], "from_m": 15150, "to_m": 5550}),
                         (0, "release", {}), (LAST, "note", {"text": "found"})]
@@ -114,9 +118,9 @@ class Flight:
                 text += f"{T0 + t + s.clock:.3f},{result}," + (f"{len(x)},{db - 114.0},{db},300,{x.hex()}\n" if x else ",,,,\n")
             logs.append(folder / f"radio{n}.csv")
             logs[-1].write_text(text)
-        text = "received,route,momsn,transmitted,result,data\n"
+        text, clock = "received,route,momsn,transmitted,result,data\n", self.stations[0].clock * (self.route == "web")
         for n, (t, late) in enumerate((t, late) for t, late in self.sent.items() if t + late <= until):
-            text += f"{T0 + t + late:.3f},mail,{n},{T0 + t + late // 2},good,{data(self.beacon(t)).hex()}\n"
+            text += f"{T0 + t + late + clock:.3f},{self.route},{n},{T0 + t + late // 2},good,{data(self.beacon(t)).hex()}\n"
         (folder / "inbox.csv").write_text(text)
         lines, seal = [], "0" * 64
         for t, kind, fields in (e for e in self.entries if e[0] <= until):
@@ -127,16 +131,48 @@ class Flight:
                 "record": folder / "record.jsonl"}
 
 
+def wind(z):
+    """Metres per second to the east and to the north at z metres."""
+    return 4 + 24 * math.exp(-((z - 11000) / 5000) ** 2) + max(0, z - 20000) / 1500, 6 * math.sin(z / 5000)
+
+
 def demo():
-    """The same flight with some of the disorder of a real one."""
-    f, rng = Flight(), random.Random(3)
-    noise = {t: rng.choice((-2, -1, 0, 0, 1, 2)) for t in f.packets[0]}
-    f.packets = [{t: replace(r, interval=r.interval + noise[t]) for t, r in f.packets[0].items()}]
-    for t, b in f.beacons[0].items():
-        f.beacons[0][t] = replace(b, fpga_interval=b.fpga_interval + noise[t], board_cc=b.board_cc + rng.randrange(-60, 61),
-                                  lat_e7=round(3e6 * math.sin(max(b.lon_e7, 0) / 3.4e6)))
-    f.stations[0].heard = {t for t in f.stations[0].heard if t < 0 or height(t) > 1500 and rng.random() > 0.03}
-    f.stations[0].rows += [(t, "bad_crc", rng.randbytes(45)) for t in (5003, 5404, 6095)]
-    f.sent = {t: rng.randrange(20, 90) for t in f.sent if rng.random() > 0.1}
-    f.entries.insert(2, (-7000, "t0", {"at": T0 - 20}))
+    """A flight close to our plan, with some of the disorder of a real one. It climbs a little too slowly and bursts a little too low.
+    The parachute brakes as the air gets thicker, and the wind is not quite the same on the way down."""
+    f, rng, plan = Flight(), random.Random(3), {"climb_m_s": 5, "burst_m": 32000, "land_m_s": 4.5, "ground_m": 300}
+    fall = countdown.fall(4.8, 31500, 4.7, 300)
+    burst, landing = round(fall[0][0]), round(fall[-1][0])
+    f.last, way, k, east, north = landing + 900, {}, 0, 0.0, 0.0
+    for t in range(FIRST, f.last + 1):                                    # {second: (metres up, east and north)}
+        while k + 1 < len(fall) and fall[k + 1][0] <= t:
+            k += 1
+        z = 300 + 4.8 * max(t, 0) if t <= burst else fall[k][1]
+        if 0 < t < landing:
+            e, n = wind(z)
+            east, north = east + e, north + n * (1 if t <= burst else 0.7)
+        way[t] = z, east, north
+    times = range(FIRST, f.last + 1, 10)
+    f.packets = [{t: record(t, burst=burst) for t in way}]
+    f.packets = [{t: replace(r, interval=r.interval + rng.choice((-2, -1, 0, 0, 1, 2))) for t, r in f.packets[0].items()}]
+    f.beacons = [{}]
+    for number, t in enumerate(times):
+        r, (z, e, n) = f.packets[0][t], way[t]
+        f.beacons[0][t] = beacon.Beacon(ALL, number, T0 + t, round(n * 89.93), round(e * 89.93), round(z * 100), round(outside(z) * 100),
+                                        round(board(t, burst) * 100) + rng.randrange(-60, 61), 0, 6200, r.flags, r.seq, r.interval)
+    start = countdown.propose(countdown.cases(*plan.values()))
+    off = start + 4, start + countdown.WINDOW + 36                        # the crew's hands need a moment
+    s = f.stations[0]
+    s.rows = [(FIRST - 100, "start", b""), (off[0], "stop", b""), (off[1], "start", b""), (f.last + 50, "stop", b""),
+              *((t, "bad_crc", rng.randbytes(45)) for t in (5003, 5404, 6095))]
+    s.heard = {t for t in times if (t < burst or way[t][0] > 1500) and not off[0] <= t < off[1] and (t < 0 or rng.random() > 0.03)}
+    hiss = random.Random(4)                                               # link budget: -4.3 dB at 100 km. The chip reads up to about 10
+    s.snr = {t: round(4 * min(-4.3 - 20 * math.log10(max(math.dist(way[t], (300, 0, 0)), 100) / 1e5) + hiss.gauss(0, 2), 10)) / 4
+             for t in sorted(s.heard)}
+    f.sent, t = {}, 30
+    while t < f.last:                                                     # as firmware/supervisor/satellite.h sends them
+        if rng.random() > 0.1:
+            f.sent[t] = rng.randrange(20, 90)
+        t += 120 if way[t][0] >= 25000 else 300
+    f.entries = [(-7200, "plan", plan), (-7100, "window", {"start_s": start, "end_s": start + countdown.WINDOW}),
+                 (-7000, "t0", {"at": T0 - 20}), (0, "release", {}), (f.last, "note", {"text": "found"})]
     return f

@@ -27,6 +27,7 @@ GAP, START = 4000, 1000                # metres of the climb that may go unheard
 RECENT = 300                           # seconds back over which the climb and the fall are measured
 CLIMB = 20000                          # metres: a rising balloon below this has not met the winds that matter yet
 SLOW, HARD = 3, 9                      # m/s: what a good parachute can land at. Hardly a minute of the real falls above 1 km was outside
+HELD = 2                               # m/s: what comes down more slowly than that still hangs on the balloon, or lies on the ground
 RISE, OLD = 3.5, 3                     # m/s and hours: one real flight rose more slowly before its last kilometre, and none took longer
 AHEAD = 300                            # seconds by which a position can be later than the clock of this computer
 HIGH = 31000                           # metres: few real flights went higher, and until their fall was measured they were farther off
@@ -51,7 +52,10 @@ MISS = {
 
 
 class NoEstimate(Exception):
-    """Says why there is none."""
+    """Says why there is none, and with a second argument what to do about it here."""
+
+    def __str__(self):
+        return " ".join(self.args)
 
 
 def faster(z):
@@ -113,6 +117,25 @@ def newest(track):
     return track
 
 
+def falls(track, ground):
+    """How fast it falls after track[0], the last fix near the top, by the heights alone and in m/s at 1,500 m: at first sight, and
+    measured without the first minute after the burst. None for what is not known yet."""
+    top, *down = track
+    first = None
+    if len(down) > 1:
+        first = fall(before(down, len(down) - 1, 20) or down[0], down[-1])
+    elif down and down[-1][0] - top[0] >= 60 and fall(top, down[-1]) > HARD:
+        first = fall(top, down[-1])                                    # at least that fast, because it burst later
+    return first, measured([f for f in track if f[0] >= top[0] + 60], ground)
+
+
+def too_fast(first, real):
+    """The sentence for the crew if the parachute does not hold it, or an empty one."""
+    if real is None and first is not None and first > HARD:
+        return "IT FALLS TOO FAST so far. If that goes on for another minute, the parachute does not hold it."
+    return "IT FALLS TOO FAST. The parachute does not hold it. Keep people away." if real is not None and real > HARD else ""
+
+
 def before(track, i, seconds):
     """The newest fix that is at least so much older than track[i], or None."""
     return next((track[j] for j in range(i - 1, -1, -1) if track[i][0] - track[j][0] >= seconds), None)
@@ -160,37 +183,36 @@ def landing(fixes, ground=None, burst=None, land=None):
     start = release(track[: top + 1], low + (high - low) / 4)
     site = before(track, start, 60)[3] if start else None
     if ground is None and site is None:
-        raise NoEstimate("It was in the air already when the first beacon came. Give the height of the ground with --ground.")
+        raise NoEstimate("It was in the air already when the first beacon came.", "Give the height of the ground with --ground.")
     if ground is None and site > low + 500:
         raise NoEstimate(f"It was heard at {low:.0f} m, and later it stayed at {site:.0f} m. Was that the launch site, or did it hang in "
-                         "the air there? Give the height of the ground with --ground.")
+                         "the air there?", "Give the height of the ground with --ground.")
     ground = site if ground is None else ground
     if site is not None and site > low + 500 and ground - low < site - ground:
         site = None                                                    # it only hung in the air there
     up = track[start or 0 : top + 1]
     falling, old = now[3] < high - 500, before(track, len(track) - 1, 60)
-    if falling and old and now[3] < ground + 3000 and abs(old[3] - now[3]) < 0.5 * (now[0] - old[0]):
+    dt = now[0] - old[0] if old else 0
+    drifts = dt < 900 and old and math.hypot(*step(old, now)) > 100 + dt                             # something still carries it
+    if falling and old and now[3] < ground + 3000 and abs(old[3] - now[3]) < 0.5 * dt and not drifts:
         raise NoEstimate(f"It has landed. Its newest position is {now[1]:.5f}, {now[2]:.5f}.")
     if now[3] <= ground:
-        raise NoEstimate(f"It is at {now[3]:.0f} m, lower than the ground at {ground:.0f} m. "
-                         "Give the height of the landing area with --ground.")
+        raise NoEstimate(f"It is at {now[3]:.0f} m, and the ground is at {ground:.0f} m.",
+                         "If the landing area is lower, give its height with --ground.")
 
     speed, how, climb = land, "planned", None
-    down, first = track[top + 1 :], None                               # first: how it falls at first sight
-    if falling and len(down) > 1:
-        first = fall(before(down, len(down) - 1, 20) or down[0], now)
-    elif falling and now[0] - track[top][0] >= 60 and fall(track[top], now) > HARD:
-        first = fall(track[top], now)                                  # at least that fast, because it burst later
-    if falling and (real := measured([f for f in track[top:] if f[0] >= track[top][0] + 60], ground)) is not None:
-        speed, how = real, "measured"                                  # not in the first minute after the burst
+    first, real = falls(track[top:], ground) if falling else (None, None)
+    if real is not None:
+        speed, how = real, "measured"
     if not falling and now[3] < CLIMB:
-        raise NoEstimate(f"It is still rising at {now[3] / 1000:.1f} km, and the wind above it is not measured yet. "
+        raise NoEstimate(f"It is still rising at {now[3] / 1000:.1f} km, and the wind above it is not measured yet.",
                          f"Ask again above {CLIMB / 1000:g} km.")
     if speed is None or burst is None and not falling:
-        raise NoEstimate("How fast it falls is not clear yet. Ask again in a minute, or give the planned landing speed with --land."
-                         if falling else
-                         "It is still rising. Give the planned burst height with --burst and the planned landing speed with --land.")
-    if speed < 2:
+        raise NoEstimate(*("How fast it falls is not clear yet.",
+                           "Ask again in a minute, or give the planned landing speed with --land.") if falling else
+                         ("It is still rising, and its plan is not known.",
+                          "Give the planned burst height with --burst and the planned landing speed with --land."))
+    if speed < HELD:
         raise NoEstimate(f"At {now[3] / 1000:.1f} km it comes down so slowly that the balloon must still carry it, or it has landed.")
     wind, unheard = winds(up, ground, now[3])
     if sum(b - a for a, b in unheard) > (now[3] - ground) / 2:
@@ -288,6 +310,46 @@ def timely(fixes, clock):
         f"If it is slow, set it. The last of them: {place(later[-1], '%d %b %Y %H:%M:%S')}." if later else "")
 
 
+def doubts(x):
+    """What is odd about this flight, or not known yet, as sentences."""
+    speed, plan, falling, real, out = x["land_m_s"], x["plan_m_s"], x["falling"], x["how"] == "measured", []
+    if fast := too_fast(x["fall_m_s"], speed if real else None):
+        out.append(fast)
+    elif real and plan and speed > 1.3 * plan:
+        out.append("It falls much faster than planned.")
+    elif real and (speed < SLOW or plan and speed < plan / 1.3):
+        out.append(("That is slow for a parachute." if speed < SLOW else "It falls much more slowly than planned.") +
+                   " If the balloon still holds it, it lands somewhere else.")
+    elif falling and not real:
+        seen = x["fall_m_s"]
+        out.append("Only this one position shows a fall. If its height is wrong, so is all of this." if seen is None else
+                   "It comes down slowly. The balloon can still hold it, and then it lands somewhere else." if seen < SLOW else
+                   "How fast it really falls is not measured yet. In two minutes it is.")
+    if not falling and x["climb_m_s"] < RISE:
+        out.append("It rises slowly. It can stay up for much longer than this assumes.")
+    if not falling and x["from"][3] >= x["burst"]:
+        out.append("It is higher than that already. This is where it lands if it bursts now.")
+    for low, high in x["unheard"]:
+        out.append(f"The wind between {low / 1000:.1f} and {high / 1000:.1f} km is a guess, because that part of the climb was not heard, "
+                   "or came before a long stop. It can land much farther off.")
+    if x["hours"] > OLD:
+        out.append(f"It was released {'at least ' * (x['site'] is None)}{x['hours']:.1f} hours ago. "
+                   "The wind that it met then can have changed.")
+    if x["site"] is not None and abs(x["ground"] - x["site"]) > 1500:
+        out.append(f"It was released at {x['site']:.0f} m. Is the ground where it lands really at {x['ground']:.0f} METRES?")
+    return out
+
+
+def proof(x):
+    """How far off such an estimate was for the real flights."""
+    if known := figures(x):
+        half, nine, flights, days = known
+        return (f"Only {flights} real flights on {days} days burst above {HIGH / 1000:g} km. Half of them" if "high" in x["moment"] else
+                f"At least half of {flights} real flights on {days} days") + \
+            f" landed within {half:g} km of such an estimate, nine in ten within {nine:g} km."
+    return "The real flights that this was tested with were not like this one, so nobody knows how far off it can be."
+
+
 def words(x, clock):
     """The estimate in a few lines."""
     now, speed, plan, falling = x["from"], x["land_m_s"], x["plan_m_s"], x["falling"]
@@ -305,39 +367,7 @@ def words(x, clock):
     out.append(f"It should land near {x['lat']:.4f}, {x['lon']:.4f} at about {to:%H:%M} UTC, on ground at {x['ground']:.0f} m.")
     out.append(f"That is {x['away_km']:.1f} km {point} of the newest position ({x['bearing']:.0f} degrees) and "
                f"{(x['time'] - now[0]) / 60:.0f} minutes after it.")
-    if real and speed > HARD:
-        out.append("IT FALLS TOO FAST. The parachute does not hold it. Keep people away.")
-    elif real and plan and speed > 1.3 * plan:
-        out.append("It falls much faster than planned.")
-    elif real and (speed < SLOW or plan and speed < plan / 1.3):
-        out.append(("That is slow for a parachute." if speed < SLOW else "It falls much more slowly than planned.") +
-                   " If the balloon still holds it, it lands somewhere else.")
-    elif falling and not real:
-        seen = x["fall_m_s"]
-        out.append("Only this one position shows a fall. If its height is wrong, so is all of this." if seen is None else
-                   "It comes down slowly. The balloon can still hold it, and then it lands somewhere else." if seen < SLOW else
-                   "IT FALLS TOO FAST so far. If that goes on for another minute, the parachute does not hold it." if seen > HARD else
-                   "How fast it really falls is not measured yet. Ask again in two minutes.")
-    if not falling and x["climb_m_s"] < RISE:
-        out.append("It rises slowly. It can stay up for much longer than this assumes.")
-    if not falling and now[3] >= x["burst"]:
-        out.append("It is higher than that already. This is where it lands if it bursts now.")
-    for low, high in x["unheard"]:
-        out.append(f"The wind between {low / 1000:.1f} and {high / 1000:.1f} km is a guess, because that part of the climb was not heard, "
-                   "or came before a long stop. It can land much farther off.")
-    if x["hours"] > OLD:
-        out.append(f"It was released {'at least ' * (x['site'] is None)}{x['hours']:.1f} hours ago. "
-                   "The wind that it met then can have changed.")
-    if x["site"] is not None and abs(x["ground"] - x["site"]) > 1500:
-        out.append(f"It was released at {x['site']:.0f} m. Is the ground where it lands really at {x['ground']:.0f} METRES?")
-    if known := figures(x):
-        half, nine, flights, days = known
-        out.append((f"Only {flights} real flights on {days} days burst above {HIGH / 1000:g} km. Half of them" if "high" in x["moment"] else
-                    f"At least half of {flights} real flights on {days} days") +
-                   f" landed within {half:g} km of such an estimate, nine in ten within {nine:g} km.")
-    else:
-        out.append("The real flights that this was tested with were not like this one, so nobody knows how far off it can be.")
-    return "\n".join(out)
+    return "\n".join(out + doubts(x) + [proof(x)])
 
 
 def between(low, high):

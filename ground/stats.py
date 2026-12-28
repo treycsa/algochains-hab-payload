@@ -66,8 +66,12 @@ def summarise(data: bytes, points: int = 400) -> dict:
 
 
 def summarise_beacons(data: bytes, points: int = 400) -> dict:
-    """Radio link figures and the flight's state. Loss comes from the beacon counter."""
-    beacons, bad_bytes = beacon.decode(data)
+    """Radio link figures and the flight's state. Loss comes from the beacon counter, so only what was lost between the first beacon
+    heard and the last one is in it. score.py has the figures for the whole flight."""
+    return beacon_figures(*beacon.decode(data), points)
+
+
+def beacon_figures(beacons, bad_bytes=0, points=400):
     out = {"received": len(beacons), "bad_bytes": bad_bytes, "lost": 0, "restarts": 0,
            "longest_gap_s": 0, "elapsed_s": 0, "delivery_pct": None, "peak_m": None,
            "last": {}, "altitude": [], "drift": []}

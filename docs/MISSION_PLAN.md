@@ -77,7 +77,7 @@ The link is "proved" only if the criteria below are met with logged data, not an
 
 ### 3.4 Mission-level success / failure definitions
 
-- **Full success:** Flight 1 reaches ≥ 30 km, all of §3.1 (except stretch), §3.2, and §3.3 met, payload recovered with onboard log intact.
+- **Full success:** Flight 1 reaches ≥ 30 km, all of §3.1 (except stretch), §3.2, and §3.3 met, payload recovered with onboard log intact. The log is intact when the beacon file and the FPGA packet file can be read from launch to landing.
 - **Partial success:** Payload recovered and at least one link (LoRa *or* Iridium) meets its criteria — link proof achieved on one path, the other path's failure is documented data.
 - **Failure (must be published as such):** Payload lost, or no link meets criteria. The video series documents the failure and the diagnosis; sponsor deliverables are still owed an honest flight report. A second flight attempt uses the reserve named in §7 only if the funding gate (§5, Phase 0) is re-cleared for it.
 
