@@ -343,7 +343,7 @@ Currents **[estimated]** from component class/datasheet-typical behaviour unless
 | W2 | Distro → iCEBreaker | JST-GH 4-pin (3V3, GND, PPS-in, UART-TX) | PPS run kept < 100 mm, twisted with GND — the timestamp experiment's critical net |
 | W3 | GPS → iCEBreaker + OpenLog | Qwiic (I2C) + separate PPS wire to FPGA | PPS does **not** ride I2C; it is its own wire to a dedicated FPGA pin |
 | W4 | iCEBreaker → OpenLog | UART, JST-GH 3-pin, from PMOD1A pin 2 | Packet stream mirrored to SD — onboard log = audit trail (MISSION_PLAN §4.1) |
-| W5 | OpenLog → LoRa module | SPI, short ribbon ≤ 80 mm | Supervisor formats/beacons; FPGA can also key the radio direct (W5b jumper option) |
+| W5 | OpenLog → LoRa module | **Open.** Not SPI: the logger board has no SPI header, and only its pin 12 is free, which can only send | The supervisor makes the beacons. Three ways to connect a radio are compared in [RADIO_CONNECTION.md](RADIO_CONNECTION.md), and none is chosen |
 | W6 | Distro 5 V → RockBLOCK | 22 AWG, Micro-Fit 3.0 (candidate, OPEN) + local 470 µF low-ESR cap at the modem | The cap eats the TX burst so the buck never sees it raw |
 | W7 | Distro 5 V → Bay A / Bay B | 2× 22 AWG, Micro-Fit 3.0 (candidate, OPEN) + UART/I2C stub per bay, each via 600 mA polyfuse | Customer interface — keyed, labelled, photographed at integration |
 | W8 | BME280 + ICM-20948 → OpenLog | Qwiic daisy-chain | One bus, two addresses, no harness bulk |
