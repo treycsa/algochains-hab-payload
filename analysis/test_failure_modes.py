@@ -40,9 +40,31 @@ class FailureModes(unittest.TestCase):
         start, below = m.cold_minutes("cold")
         self.assertAlmostEqual(start, 67, delta=1)
         self.assertAlmostEqual(below, 101, delta=1)
-        # 23.1 / (6 + 0.52 / 0.85) = 3.49 h
-        self.assertAlmostEqual(m.heater_stuck_hours(), 3.49, delta=0.01)
+        # 4 x 3.5 Ah x 1.5 V x 0.55 = 11.55 Wh, written 11.5 in section 11. 11.5 / 8 W = 1.44 h
+        self.assertAlmostEqual(4 * 3.5 * 1.5 * 0.55, 11.55)
+        self.assertAlmostEqual(m.heater_stuck_hours(), 1.44, delta=0.01)
+        self.assertAlmostEqual(m.HEATER_USABLE_WH / m.STUCK_W, 1.4, delta=0.05)
         self.assertGreater(m.warmers(12)[0], 60)
+
+    def test_heater_stuck_empties_its_own_string(self):
+        """POWER_HEATING_BUDGET.md section 11: empty in about 1.4 h, about 46 to 49 C on the ground, then
+        -40 C for 79 min cold / 37 min middle, 1.5 to 2 h after launch. [estimated]"""
+        starts, hots = [], []
+        for case, minutes, floor in (("cold", 79, -58), ("middle", 37, -45)):
+            start, below, r = m.heater_stuck_minutes(case)
+            self.assertAlmostEqual(below, minutes, delta=1)
+            self.assertAlmostEqual(r["cells"], floor, delta=1)
+            self.assertAlmostEqual(r["wh"], m.HEATER_USABLE_WH, delta=0.05)
+            starts.append(start)
+            hots.append(max(t[3] for t in r["trace"] if t[0] < m.h.GROUND_MIN))
+        self.assertGreaterEqual(min(starts), 85)
+        self.assertLessEqual(max(starts), 120)
+        self.assertTrue(45 <= min(hots) <= max(hots) <= 49)
+
+    def test_open_canopy_pulls_about_the_box_weight(self):
+        # 10 mph is 4.4704 m/s. 1.225 x 4.4704^2 / 2 x 2.199 m2 = 26.9 N. The 2.714 kg box is 26.6 N.
+        self.assertAlmostEqual(m.drag_on_ground(), 27, delta=0.2)
+        self.assertAlmostEqual(m.load() * m.f.G, 27, delta=0.5)
 
 
 if __name__ == "__main__":

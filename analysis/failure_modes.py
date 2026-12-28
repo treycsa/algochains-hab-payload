@@ -10,13 +10,15 @@ import sys
 
 import flight_budget as f
 import heat_model as h
-import power_budget as p
 
 HERE = pathlib.Path(__file__).resolve().parent
 DOC = HERE.parent / "docs" / "FAILURE_MODES.md"
 START, END = "<!-- table: python analysis/failure_modes.py --write -->", "<!-- end of table -->"
 STATES = ("none", "software gap", "paper", "compiled", "software")  # least to most evidence
 HEATER_W, USABLE_WH = 6.0, 23.1  # POWER_HEATING_BUDGET.md sections 2 and 5 [estimated]
+STUCK_W = 8.0  # two pads at about 5 to 6 V, section 11 [estimated]
+HEATER_USABLE_WH = 11.5  # four cells at the 55% guess, section 11 [estimated]
+WIND_MPH = 10  # MISSION_PLAN.md section 4.3 [estimated]
 CUTDOWNS_KG, REFLECTOR_KG = 0.115, 0.170  # heavier cut-downs and the reflector, CUTDOWN_PART101_STUDY.md [estimated]
 BOX_M2, BOX_DRAG = 0.30 * 0.30, 1.05  # box falling flat, cube drag coefficient [typical]
 
@@ -64,7 +66,21 @@ def cold_minutes(case):
 
 
 def heater_stuck_hours():
-    return USABLE_WH / (HEATER_W + p.CORE_W / h.EFFICIENCY)
+    """Hours until the heater's own four cells are empty, stuck on from switch-on."""
+    return HEATER_USABLE_WH / STUCK_W
+
+
+def drag_on_ground(mph=WIND_MPH):
+    """Pull (N) of an open 6 ft canopy in this wind at sea level."""
+    speed = mph * 0.44704
+    return f.air(0) * speed ** 2 / 2 * f.drag_area(f.DESIGN_CHUTE)
+
+
+def heater_stuck_minutes(case):
+    """Minutes after launch when inner-box cells pass -40 C after a stuck heater empties, and minutes spent below it."""
+    r = h.run(case, nested="core", force_heater=True, heater_max=STUCK_W, heater_wh=HEATER_USABLE_WH)
+    below = [t[0] for t in r["trace"] if t[3] < -40]
+    return below[0] - h.GROUND_MIN, len(below) / 2, r
 
 
 def warmers(watts, **options):
