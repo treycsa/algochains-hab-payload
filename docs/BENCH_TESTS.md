@@ -191,7 +191,7 @@ This finds loose plugs and cells. It proves no level of vibration: NASA's [stand
 | Energy until empty, heater string of 4 cells at −30 °C | At least 11.3 Wh, measured. Below 7.5 Wh it cannot fly |
 | Hottest air in the closed inner box, ground hold | Written down. It has no limit yet |
 | Lowest pack voltage while a radio sends (proposed) | At least 5.9 V, on the meter. The logger misses short dips |
-| Camera | Films for at least 2.6 hours plus the wait before launch. Its own battery cannot do that even when warm (`PART_LIMITS.md`, point 5) |
+| Camera | Runs at 1080p from a full battery until it stops by itself. Write down for how long. At least 60 minutes without a gap (proposed). The filming plan is written from this figure (`PART_LIMITS.md`, point 5) |
 | Backup tracker | Reports its place outdoors afterwards, once upright and once on its side |
 
 **Heater control on trial:** the alarm output of the outside-probe board may switch the heater here, if its idle state has been measured first and a separate cut-off is fitted. The board senses its own temperature, so it has to sit against the pack while its wire still measures the outside air. It gets the job only if the cells stay at −30 °C or above.

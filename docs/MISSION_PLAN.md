@@ -291,7 +291,7 @@ Every checkpoint names the shot that *proves* something, not just content for co
 | Pre-flight (W7–W8) | Checklist run, NOTAM confirmation, trajectory prediction on screen, tracker live-check — filmed as the "no shortcuts" sequence |
 | Launch | Multi-angle launch; ground dashboard in frame from T+0; a crew member calls altitude/link milestones aloud for the edit |
 | Flight | Continuous ground-station screen recording (the §3 data being born); chase-cam with Starlink backhaul live — the "ground station in the desert" sequence |
-| Burst / descent / landing | Payload camera footage (curvature + burst); chase arrival; first-touch of the recovered gondola filmed before anything is opened |
+| Burst / descent / landing | Payload camera footage as far as its battery lasts, most likely without the burst (`PART_LIMITS.md`, point 5); chase arrival; first-touch of the recovered gondola filmed before anything is opened |
 | Post-flight | On-camera opening of the payload and reading of the onboard log; the §3 verdict — full / partial / failure — delivered with the charts on screen, whichever verdict it is; sponsor thank-you with their logo's flight footage |
 | Phase 2 (if it proceeds) | Partner introduction and *their* safety organisation on camera; same proof-shot discipline as Flight 1 |
 

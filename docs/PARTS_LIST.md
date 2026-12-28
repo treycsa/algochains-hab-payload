@@ -117,16 +117,16 @@
 - three holders for four cells each, two for the main string and one for the heater: [Adafruit 3859](https://www.adafruit.com/products/3859), $2.95 each, $8.85 together, OPEN
 - the cells that T2 empties: up to two more 8-packs, $34.98, OPEN. The payload packs above cover only the flights
 - a converter for the experiment bays, $6.95, OPEN. Each bay keeps its 500 mA (`PART_LIMITS.md`)
-- two memory cards in place of the one listed: V30 for the camera, rated to −40 °C for the logger, OPEN. Camera candidate: SanDisk Extreme 128 GB, SDSQXH9-128G-GZ6MA, A2 and V30, [$42.99 at B&H](https://www.bhphotovideo.com/c/buy/Memory-Cards/ci/1097/N/4093113320). The 64 GB one ($27.99) holds only 2.8 hours. Cold-rated candidate: Transcend TS8GUSDC10I, $12.99, on backorder (`PART_LIMITS.md`)
+- two memory cards in place of the one listed: V30 for the camera, rated to −40 °C for the logger, OPEN. Camera candidate: SanDisk Extreme 64 GB, A2 and V30, [$27.99 at B&H](https://www.bhphotovideo.com/c/buy/Memory-Cards/ci/1097/N/4093113320). It holds 2.8 hours of 4K, more than the battery lasts. The 128 GB one costs $42.99 and is not needed, since only part of flight 1 is filmed. Cold-rated candidate: Transcend TS8GUSDC10I, $12.99, on backorder (`PART_LIMITS.md`)
 - a thermostat for the heater. None found
-- power for the camera. Its own battery does not last the flight (`PART_LIMITS.md`, point 5)
+- a way to start the camera in the closed box, for example the maker's remote control (`PART_LIMITS.md`, point 5)
 - a thermal cut-off for the heater: Sensata Airpax 67L045, candidate $10.95, with two more switch boards at $3.95 each, OPEN (`POWER_HEATING_BUDGET.md` section 11)
 - two resistors, a stacking header for the Raspberry Pi, a programming cable, wire and connectors
 - a low-pressure sensor, if pressure is wanted above 9 km
 
-**Priced candidates together: $239.69.** That is **$218.96 over the $3,000**, before their shipping and tax and before everything in the list that has no price. Nothing is ordered. Before any order, the overage has to be found inside the list or come from a sponsor. The outside-air probe and the safety lines may not be cut for it.
+**Priced candidates together: $224.69.** That is **$203.96 over the $3,000**, before their shipping and tax and before everything in the list that has no price. Nothing is ordered. Before any order, the overage has to be found inside the list or come from a sponsor. The outside-air probe and the safety lines may not be cut for it.
 
-**Going over the $3,000 by $123.32** is reported as accepted by the project owner on 2026-12-27, for the candidates of that day only. **It does not cover the $95.64 added since:** the Raspberry Pi with its supply, the three holders and the camera's card. The owner still has to confirm it before the first order. Nothing is ordered before sponsor money has arrived.
+**Going over the $3,000 by $123.32** is reported as accepted by the project owner on 2026-12-27, for the candidates of that day only. **It does not cover the $80.64 added since:** the Raspberry Pi with its supply, the three holders and the camera's card. The owner still has to confirm it before the first order. Nothing is ordered before sponsor money has arrived.
 
 **Assumption:** both cut-downs come back from Flight 1. If the Bounder is lost, Flight 2 needs another $315 plus the buffer. That breaks the $3,000 limit, so Flight 2 would wait for more sponsor money.
 

@@ -86,7 +86,7 @@ The table comes from `analysis/requirements.csv`, which also names the software 
 | RQ18 | 4.1 | Two independent cut-downs, and either one can end the flight | T9 | software | - | - |
 | RQ19 | 4.1 | A cut-down releases the torn balloon after burst | T9 | paper | - | - |
 | RQ20 | 4.1 | Batteries last the flight with at least 50% to spare | T2 | paper | The logger measures no current. T2 needs a meter on the main string and on the heater string, and none is owned or bought. ground/meter.py records both, tested against simulated meters only. On paper the heater string has 54% to spare | Fund the two INA228 candidates and a Raspberry Pi to read them |
-| RQ22 | 4.1 | The camera films the flight | T2 | none | It is rated to -10 C. Its own battery lasts 1 to 1.7 hours when warm, and 3.6 are needed | Decide: a supply of its own, or film only part of the flight |
+| RQ22 | 4.1 | The camera films the flight | T2 | none | Ruled: part of flight 1 is filmed. The camera is rated to -10 C, and its battery lasts 1 to 1.7 hours when warm. The burst comes after about 1.8 | Measure in T2 how long it films, then finish the filming plan |
 | RQ23 | 4.1 | A backup tracker reports the landing place by itself | T2 | none | It is rated to -30 C and 6 500 m | - |
 | RQ24 | 4.1 | GPS, both radio links and the tracker work at the same time | T6 | none | Waits for an approved long-range radio | - |
 | RQ26 | 4.3 | Flight Director and a helper on site, inside the wind limits | T10 | paper | - | - |

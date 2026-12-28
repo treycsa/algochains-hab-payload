@@ -17,9 +17,11 @@ The points as they were put:
    - Setting the heater to −25 °C instead would take 9.1 Wh in place of 7.5 Wh, and still leave the card nothing to spare.
 3. **One 5 V converter cannot feed two full experiment bays.** Each converter gives 1.2 A. The one that feeds everything but the FPGA would need 1.68 A at the worst moment: 0.68 A for our own parts and 0.5 A for each bay. With one bay it is 1.18 A. **Proposed:** give the bays a converter of their own ($6.95), or lower their cap to 250 mA each.
 4. **Everything electronic goes in the inner box.** The plans do not say where the converters, heater switch, serial adapter, box sensor and motion sensor sit. The chips with a rating are rated to −40 °C, and the deck outside the box may reach −70 °C.
-5. **The camera's own battery does not last the flight. Found later on 2026-12-27, needs a decision.** It has to film for 2.6 hours plus the wait before launch, 3.6 hours in all. The battery is built in and lasts [about 1 hour at the highest setting](https://www.bhphotovideo.com/c/product/1845689-REG/gopro_chdhf_131_af_hero.html), and [1 hour 40 minutes at 1080p by the maker's claim](https://actioncamlist.com/cameras/gopro-hero-2024). Both are shop or review pages, and both are for a warm camera.
+5. **The camera's own battery does not last the flight. Ruled 2026-12-27: flight 1 films only part of it.** From the launch to the landing takes about 2.6 hours. The battery is built in and lasts [about 1 hour at the highest setting](https://www.bhphotovideo.com/c/product/1845689-REG/gopro_chdhf_131_af_hero.html), and [1 hour 40 minutes at 1080p by the maker's claim](https://actioncamlist.com/cameras/gopro-hero-2024). Both are shop or review pages, and both are for a warm camera.
    - The same shop page says that the camera runs on USB power while it films. At 1,255 mAh and about 3.85 V (assumed) it draws roughly 3 to 5 W, so 3.6 hours take 10 to 17 Wh [estimated]. That is more than the 7.2 Wh the main string needs for everything else, so it cannot simply join that string.
-   - **Options:** a power supply of its own, which adds weight that the landing speed has little room for, or filming only the launch, the climb and as much as the battery gives. The second is free, and would lose the burst and the view from the top.
+   - **What that shows, at 5 m/s [estimated]:** 60 minutes end at about 18 km, 100 minutes at about 30 km. The burst comes after about 108 minutes. So the burst, the descent and the landing are most likely not on film, and in the cold perhaps not even the view from the top. Nobody may promise them.
+   - **Filming plan, to be finished with the time measured in T2:** 1080p instead of 4K. Start as late as possible, because every minute of waiting costs 300 m of height. First the launch and the climb, then the view from the top, then the burst if the time reaches it. The [manual](https://www.manualslib.com/manual/3740586/Gopro-Hero.html) names a remote control that is sold separately, and voice control. It names no timer and no time-lapse. How to start the camera in the closed box is OPEN.
+   - A supply of its own was not chosen, because it adds weight that the landing speed has little room for.
    - Its memory card: 4K is listed at 50 Mb/s, so 64 GB hold 2.8 hours and 128 GB hold 5.7.
 
 ## Cold
@@ -66,7 +68,9 @@ The makers' own sheets, read 2026-12-27. The inner box may reach −30 °C.
 |---|---|---:|---|---|---|
 | [JST XH](https://www.jst-mfg.com/product/pdf/eng/eXH.pdf) | −25 to 85 °C | 3 A | AWG 30 to 22 | none named | short by 5 °C, and too small for the 20 AWG main wire. Taken out |
 | [JST GH](https://www.jst-mfg.com/product/pdf/eng/eGH.pdf) | −40 to 105 °C | 1 A | AWG 30 to 26 | yes | covered, for signals only |
-| [Molex Micro-Fit 3.0](https://www.farnell.com/datasheets/2794787.pdf) | −40 to 105 °C (a 20-way header) | 5 A | AWG 24 to 20, [terminal 43030-0001](https://www.newark.com/molex/43030-0001/contact-socket-20awg-crimp/dp/56H9410) by a shop's page | yes | candidate for power. The sheets of the exact parts are still to be read, and no price is known |
+| [Molex Micro-Fit 3.0](https://www.farnell.com/datasheets/2794787.pdf) | −40 to 105 °C (a 20-way header) | 5 A | AWG 24 to 20, [terminal 43030-0001](https://www.newark.com/molex/43030-0001/contact-socket-20awg-crimp/dp/56H9410) by a shop's page | yes | candidate for power. No price is known |
+
+**Still owed for the Micro-Fit, before it is chosen:** the temperature range of the exact plug and contact, their current against the largest load on that plug, and proof that the latch holds in the parachute's opening shock.
 
 ## Height
 

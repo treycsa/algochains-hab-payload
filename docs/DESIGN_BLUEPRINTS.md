@@ -420,7 +420,7 @@ Gondola external faces: 300 × 250 mm per side = **750 cm² per face** [estimate
 
 | Surface | Dimensions / area | Seen by |
 |---|---|---|
-| **S1 — Boom plate** (printed plate on a 250 mm outrigger below the GoPro window, angled into the lens's lower frame) | 400 × 150 mm = 600 cm² total plate | **Outward GoPro at altitude** — the curvature frame, in-frame for the whole flight; divided into cells (200 × 75 mm and 200 × 150 mm) |
+| **S1 — Boom plate** (printed plate on a 250 mm outrigger below the GoPro window, angled into the lens's lower frame) | 400 × 150 mm = 600 cm² total plate | **Outward GoPro at altitude** — in frame for as long as the camera films, which is only part of the flight (`PART_LIMITS.md`, point 5); divided into cells (200 × 75 mm and 200 × 150 mm) |
 | **S2 — South face** (GoPro face) | 750 cm² | Ground launch/recovery cameras; chase-cam; the K1 Keepsake panel lives here |
 | **S3 — East face** | 750 cm² | Launch/recovery cameras; K2 Keepsake panel here |
 | **S4 — North + West faces** | 750 cm² each | Recovery photos, build-episode B-roll, 360° walk-around |
