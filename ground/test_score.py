@@ -895,6 +895,8 @@ class Moments(unittest.TestCase):
         self.assertEqual((score.alone(f)[:2]), (FAIL, "2 in 6.7 min"))
         f = live(8390)
         self.assertEqual((f.landing, f.off[-1][1] < f.landing), (T0 + 7790, True))
+        f = live(8390, deaf(range(6500, 7990, 10)), sent([]))            # it lies there, but nobody knows since when
+        self.assertEqual((f.landing, f.down), (None, T0 + 7990))
 
         def dates(f):                                                    # the last six have a wrong date, but their positions are right
             for t in range(2950, 3010, 10):
@@ -1937,6 +1939,30 @@ class Window(unittest.TestCase):
                                                                            "Its times are corrected by that."]))
 
 
+class OurClock(unittest.TestCase):
+    """What the live screen tells the scorer about it, if no beacon by radio shows it."""
+
+    def read(self, route="mail", **given):
+        f = Flight()
+        f.stations[0].clock, f.route = 300.0, route
+        f.entries += [(t, "note", {"text": "all is well"}) for t in (600, 1200)]
+        with tempfile.TemporaryDirectory() as folder:
+            files = f.save(folder, 3003)
+            return score.Flight(inbox=files["inbox"], record=files["record"], now=T0 + 3303, **given)
+
+    def test_it_is_ahead(self):
+        """By 300 s. It dated the flight record and what came over the web, but not what came by mail."""
+        for route in "web", "mail":
+            f = self.read(route, fast=300)
+            self.assertEqual((f.now, f.released()[2]), (T0 + 3003, T0))
+            self.assertEqual({arrived - sent for arrived, sent, _ in f.messages.values()}, {20}, route)
+
+    def test_it_was_set(self):
+        """By 100 s when the flight record had two lines, and by -30 s when it had four. What was written before is moved by as much."""
+        f, moved = self.read(), self.read(jumps=[(2, 100), (4, -30)])
+        self.assertEqual([moved.typed(n) - f.typed(n) for n in range(len(f.record))], [70, 70, -30, -30, 0])
+
+
 class ReceiveLog(unittest.TestCase):
     """The reader alone. Seconds are GPS time, and ahead(t) is how far the computer's clock was ahead then."""
 
@@ -1957,6 +1983,19 @@ class ReceiveLog(unittest.TestCase):
         self.assertEqual([(t - T0, b.counter) for t, b in log.heard if not b.valid & beacon.FIX], [(500, 50), (1500, 150)])
         self.assertEqual([(run.start - T0, run.end - T0) for run in log.runs], [(-5, 2005)])
         self.assertEqual([log.shift(T0 + t) for t in (-5, 700, 1700, 2035)], [0, 0, 30, 30])
+
+    def test_what_the_clock_shows_now(self):
+        """The middle one of the last three beacons with a new date. When the GPS falls silent the payload repeats its last date, and that
+        says nothing about our clock."""
+        log = self.read((-5, 305, range(0, 300, 10)), ahead=lambda t: {250: 5, 260: 7, 270: 90}.get(t, 0),
+                        change={t: {"time": T0 + 270} for t in (280, 290)})
+        self.assertEqual((log.newest(), [b.counter for _, b in log.heard if not log.new(b)]), (7, [28, 29]))
+
+    def test_clock_that_is_set_after_the_gps_fell_silent(self):
+        """Three beacons repeat the date of the one before. Then the clock is set by 100 s, and only two more beacons come."""
+        log = self.read((-5, 305, range(0, 300, 10)), ahead=lambda t: 100 * (t >= 280),
+                        change={t: {"time": T0 + 200} for t in (210, 220, 230)})
+        self.assertEqual([t - T0 for t, _ in log.heard], list(range(0, 300, 10)))
 
     def test_run_without_a_position(self):
         """It goes by the rest of the log."""
