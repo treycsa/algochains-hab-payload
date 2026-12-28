@@ -426,6 +426,21 @@ class TestFlight(unittest.TestCase):
         f = self.fly("fpga-wire-loose", fpga=(570, 620), pulses=(590, 640))
         self.assertEqual(len(f.fpga_cuts), 10)
 
+    def test_fpga_wire_never_pauses(self):
+        """Noise without any pause for 10 minutes, and a board that takes 100 us to read a byte, while the wire brings one every 87 us.
+        A pass of loop() reads 512 bytes at most, so the beacons go on. Without that limit it reads until the watchdog starts the
+        logger again, over and over, and no beacon comes. Nobody has measured how long the real board takes for a byte. It is
+        probably much faster, so the limit is a precaution. Bench test 14 does this with the real board. What the reading costs here
+        is a second or two of motion records: if it cost nothing, this test would show nothing."""
+        f = fly.Flight(False)
+        f.end = 1000
+        f.at(0, f.world, reading=100)
+        f.during(f.fpga, 600, 300, loose=11600)
+        f.run()
+        self.assertEqual(len(f.restarts), 0)
+        self.assertLess(max(f.lost["beacon"], f.lost["position"]), 10.2)
+        self.assertTrue(0.5 < f.lost["motion"] < 5, f.lost["motion"])
+
     def test_a_flipped_bit_in_the_count_of_its_bytes(self):
         """The serial library counts the bytes that wait on its wire. Each of the upper 24 bits of that count in turn is wrong once, as
         radiation could do it. With one of the highest eleven the program reads until the watchdog starts the logger again. After a

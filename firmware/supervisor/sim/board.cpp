@@ -26,8 +26,8 @@
 // A restart of the chip ends the work of all pins. Until setup() sets them again, after 0.2 s in the boot loader, a resistor to
 // ground (R3 in SparkFun's drawing of the board, v10) switches the power of the Qwiic wires off.
 // Left out:
-//   time      of the processor (a pass of loop() counts as 1 ms more than its calls) and of a card that finds a sector, and the
-//             error of the watchdog's clock
+//   time      of the processor (a pass of loop() counts as 1 ms more than its calls, and each Serial1.read() as `reading` us) and
+//             of a card that finds a sector, and the error of the watchdog's clock
 //   pins      the few us for which pinMode() pulls one low at each start, and the built-in motion sensor behind pin 44
 //   Wire      what a stuck write leaves in the driver's other buffer, and the 10 clock pulses with which it tries to free the data
 //             wire at each start. Only a held clock wire begins in the middle of a transfer, all other faults between two
@@ -58,6 +58,7 @@ struct World {
     int32_t battery;                    // of 16384
     float board;                        // C
     uint32_t flip;                      // bits that are to turn over, once, in the count of the bytes on the FPGA's wire
+    uint32_t reading;                   // us that Serial1.read() takes for a byte. Nobody has measured it: 0 unless a test sets it
     uint32_t longest, waiting, lost;    // the longest time that nobody fed the watchdog, the most serial bytes waiting, those dropped
     uint8_t data[256];                  // sent or received
     void (*tick)();
@@ -166,7 +167,10 @@ int HardwareSerial::available() {
     w->flip = 0;
     return serial.count;
 }
-int HardwareSerial::read() { return serial.get(-1); }
+int HardwareSerial::read() {
+    pass(w->reading);
+    return serial.get(-1);
+}
 size_t HardwareSerial::write(const uint8_t *data, size_t size) {
     memcpy(w->data, data, size);
     if (ready) w->said((int)size);
