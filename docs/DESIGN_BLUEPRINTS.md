@@ -90,12 +90,13 @@ Sizes from makers or sellers: [modem](https://docs.groundcontrol.com/iot/rockblo
 
 | Load | Box | Centre of mass off the middle | Hangs crooked by |
 |---|---:|---:|---:|
-| All empty | 1,258 g | 9 mm | 0.7° |
-| Flight 1, 225 g in each bay | 1,708 g | 6 mm | 0.5° |
-| Flight 1, 250 g in one bay | 1,508 g | 13 mm | 1.0° |
-| Flight 1, 250 g in bay B and both outside panels | 1,708 g | 21 mm | 1.7° |
-| All full, 900 g | 2,158 g | 7 mm | 0.5° |
+| All empty | 1,258 g | 21 mm | 1.7° |
+| Flight 1, 225 g in each bay | 1,708 g | 15 mm | 1.2° |
+| Flight 1, 250 g in one bay | 1,508 g | 20 mm | 1.6° |
+| Flight 1, 250 g in bay B and both outside panels | 1,708 g | 28 mm | 2.3° |
+| All full, 900 g | 2,158 g | 12 mm | 1.0° |
 
+- **The camera's plate (S1) is counted out on its 250 mm arms**, 270 mm south of the inside wall. It pulls the box toward the camera, so every number here is larger than in the first version of this table. Its 38 g looks low: 400 × 150 mm of printed plastic weighs about 76 g at 1 mm thickness, without arms. With 100 g the worst load hangs 3.2° crooked, still inside the limit. Weigh the plate before the balance check.
 - **Put 225 g in each bay on flight 1**, or keep the bay on the side away from K2 the heavier one. No load in the table comes near the limit now that the bridle is longer.
 - **The weight split is 1,026 g of parts from the mass table plus 238 g that the table leaves out** ([FLIGHT_BUDGET.md](FLIGHT_BUDGET.md) section 2).
 
@@ -147,7 +148,7 @@ Sizes from makers or sellers: [modem](https://docs.groundcontrol.com/iot/rockblo
                       LoRa whip points DOWN from base (§4)
 ```
 
-Total train length below the balloon neck: **≈ 6.3 m** [estimated — sum of the segments above, with 6 ft shroud lines]. Train order is balloon → weak link → cut-downs → parachute → gondola. The cut-downs sit *above* the parachute so a termination, including the cut after burst, drops the balloon or its latex away and the payload descends under the canopy.
+Length from the balloon neck to the lid: **≈ 7.2 m** [estimated]: the segments above add up to 6.3 m with 6 ft shroud lines, and the closed parachute adds about 0.9 m. The box and the whip hang below that. Train order is balloon → weak link → cut-downs → parachute → gondola. The cut-downs sit *above* the parachute so a termination, including the cut after burst, drops the balloon or its latex away and the payload descends under the canopy.
 
 **Weak link.** A piece of cord of its own between the balloon's neck and the upper cut-down. It has to part below 50 lb of pull (14 CFR 101.1(a)(4)(iv)) and to hold at least 25 lb (proposed), about twice the strongest pull of a normal flight. Knots and cold change the strength of a cord, so aim for 35 to 40 lb and pull one sample cold. Whatever tears the link, the payload keeps its parachute, because the link sits above the parachute. Below it a late opening could tear the link and drop the box. Above both cut-downs is best, because then they come down on the parachute too.
 
@@ -201,7 +202,8 @@ Design cold case: payload exterior −80 °C [estimated design case]. Two SondeH
 
 - One **6 mm vent hole** [estimated] in the east wall at avionics-deck height, baffled with an internal foam labyrinth: the box must equalise pressure on ascent (trapped sea-level air at 1 kPa ambient will otherwise stress seams and pop tape) — but a straight hole is a cold-air jet, hence the labyrinth.
 - The BME280 may sample box or vent air for pressure only down to 300 hPa, about 9 km. It cannot measure pressure at balloon altitude. Flight altitude comes from GPS and is labelled GPS altitude.
-- No other penetrations except: lid antenna windows (§4, sealed with clear tape/film — RF-transparent, air-resistant), the GoPro window (camera body seals it), and the base antenna bulkhead (sealed with tape after torque check).
+- Keep the vent hole clear of the K2 panel, which covers the east wall from 54 to 156 mm above the inside floor.
+- No other penetrations except: the two bay flaps, the GoPro window (camera body seals it), and the base antenna bulkhead (sealed with tape after torque check).
 
 ---
 
@@ -241,7 +243,7 @@ Placement follows the internal slot spec (2 × 250 g + 4 × 100 g = **900 g**):
 |---|---|---:|---|
 | EXP-A | Experiment — 100 × 100 × 50 mm bay, 5 V ≤ 500 mA + UART/I2C feed | 250 g | Outer box, under the inner box, west side (§1.2) |
 | EXP-B | Experiment — identical bay | 250 g | Outer box, under the inner box, east side (§1.2) |
-| K1 | Keepsake — exterior flat panel ≤ 4 × 6 in | 100 g | **South exterior face** (GoPro face — in the altitude money-shot frame, §5) |
+| K1 | Keepsake — exterior flat panel ≤ 4 × 6 in | 100 g | **South exterior face**, below the GoPro window, centre 72 mm above the inside floor and long side level. The arms of the boom plate pass beside it. The flight camera cannot see this face (§5) |
 | K2 | Keepsake — exterior flat panel ≤ 4 × 6 in | 100 g | **East exterior face** (launch/recovery camera face) |
 | K3 | Keepsake — internal keepsake ≤ 100 g | 100 g | Foam pocket on the floor, north-west corner (§1.2) |
 | K4 | Keepsake — internal keepsake ≤ 100 g | 100 g | Foam pocket on the floor, north-east corner (§1.2) |
@@ -373,7 +375,7 @@ From MISSION_PLAN §2.1/O6: the Nexys A7-100T **never flies**; it is the ground 
 
 | Antenna | Placement | Orientation / rule | Why |
 |---|---|---|---|
-| **GPS patch** (MAX-M10S) | Top layer of the inner box, through both lids | Faces **zenith**, unobstructed hemisphere; ≥ 50 mm from any battery/metal mass | GPS needs the sky; the lid foam is RF-transparent, the window film keeps weather out |
+| **GPS patch** (MAX-M10S) | Top layer of the inner box, through both lids | Faces **zenith**, unobstructed hemisphere; ≥ 50 mm from any battery/metal mass | GPS needs the sky; the lid foam is RF-transparent, so no window is cut |
 | **Iridium patch** (RockBLOCK integrated) | Top layer of the inner box, through both lids | Faces **zenith**, **≥ 100 mm from GPS patch** [target separation] | Iridium satellites are overhead; two patches too close detune each other and couple TX noise into the GPS front end |
 | **LoRa 915 MHz whip** | Base bulkhead (W9) | Points **down** (earth-facing), vertical when the gondola hangs plumb; ≥ 150 mm from GPS patch, on the opposite face of the box from both sky patches | The ground station is *below* the payload for the whole flight — the antenna points at the customer. Down-whip also keeps 915 MHz TX energy out of the GPS L-band front end |
 | SPOT Trace antenna | Outer box, against the lid (§1.2) | Faces up, per its own design | Fully independent system — flown as-is, unmodified (its certification is part of its reliability) |
@@ -443,7 +445,6 @@ Gondola external faces: 300 × 250 mm per side = **750 cm² per face** [estimate
 | Cell holders | Bought, three for four cells each. Straps for T4 drop survival | §3.1 |
 | Experiment bay cassette ×2 + rails | 100 × 100 × 50 mm cassette, service-stub cutouts | Internal slot spec |
 | GoPro window frame + boom plate (S1) | Window seal/retention; sponsor plate with cell grid (§5) engraved as placement guides | §1.2, §5 |
-| RockBLOCK/GPS lid window frames | Patch-antenna sky windows with film retention | §4.1 |
 | Antenna bulkhead plate (base) | SMA pass-through + whip strain relief | §4.1 |
 | Ground-station mast clamp + Yagi handle | Mast mount for the 9 dBi Yagi + tracking handle | §4.2 |
 | Cutdown housing | Mechanical cutdown enclosure (partner-reviewed at T9) | §1.3 |
@@ -459,10 +460,9 @@ Filament: **ASA or PETG** — ASA preferred for UV/cold on external parts (boom 
 | Bay rack rails | 1 set | 20 g | 1.5 h |
 | GoPro window frame | 1 | 12 g | 1.0 h |
 | Boom plate (S1) + outriggers | 1 | 38 g | 3.0 h |
-| Lid antenna window frames | 2 | 8 g ea | 0.5 h ea |
 | Base bulkhead plate | 1 | 10 g | 0.75 h |
 | Mast clamp + Yagi handle (ground) | 1 set | 30 g | 2.0 h |
-| **Total** | | **≈ 201 g, of which 171 g flies** | **≈ 14 h** |
+| **Total** | | **≈ 185 g, of which 155 g flies** | **≈ 13 h** |
 | Spares/reprints allowance (×1.5 on small parts) | | ≈ 80 g | ≈ 6 h |
 
 [All filament/time figures estimated — consumer FDM rates.] The mass table in §2 counts 85 g of it, and FLIGHT_BUDGET.md section 2 adds the rest of the parts that fly. Every part is weighed at W2.
@@ -471,14 +471,16 @@ Filament: **ASA or PETG** — ASA preferred for UV/cold on external parts (boom 
 
 20 mm EPS/XPS sheet, one 1,200 × 600 mm sheet suffices [estimated]:
 
+The walls stand between the base and the lid, so they are 210 mm high: 210 + 20 + 20 = 250 mm outside.
+
 | Panel | Size (mm) | Qty | Notes |
 |---|---|---:|---|
-| South wall (GoPro window cut) | 300 × 250 | 1 | Window 60 × 60 centred 159 mm above the inside floor |
-| North wall (plain) | 300 × 250 | 1 | |
-| East wall (vent labyrinth + service flap cut) | 260 × 250 | 1 | Vent per §1.5 |
-| West wall (service flap for bay A cut) | 260 × 250 | 1 | Bay A per §1.2 |
+| South wall (GoPro window cut) | 300 × 210 | 1 | Window 60 × 60 centred 159 mm above the inside floor |
+| North wall (plain) | 300 × 210 | 1 | |
+| East wall (vent labyrinth + service flap for bay B cut) | 260 × 210 | 1 | Vent per §1.5 |
+| West wall (service flap for bay A cut) | 260 × 210 | 1 | Bay A per §1.2 |
 | Base (antenna bulkhead + downward port cut) | 300 × 300 | 1 | Port blanked Flight 1 (§1.2) |
-| Lid (2 antenna windows cut) | 300 × 300 | 1 | Windows per §4.1 positions |
+| Lid (plain) | 300 × 300 | 1 | No windows: the antennas look through the foam (§1.2) |
 | Inner box (§1.2): two 220 × 170, two 220 × 70, two 130 × 70 | about 0.12 m² | 1 set | Cut from the rest of the sheet |
 | Internal insulation baffles / keepsake pocket dividers / strips under the inner box | offcuts | — | Cut from sheet waste |
 

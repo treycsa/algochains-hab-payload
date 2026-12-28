@@ -26,6 +26,18 @@ class Layout(unittest.TestCase):
         # 2 x (0.22 x 0.17 + 0.22 x 0.07 + 0.13 x 0.07) = 0.1238 m2, times 220 g / 0.46 m2
         self.assertAlmostEqual(b.inner_foam_g(), 59.2, delta=0.1)
 
+    def test_south_panel_clears_the_camera_window(self):
+        # a 4 x 6 inch panel lying flat is 102 mm high. The window is 60 mm high, centred 159 mm above the floor
+        self.assertLessEqual(b.KEEPSAKES["K1, south face"][2] + 102 / 2, 159 - 60 / 2)
+
+    def test_a_heavier_plate_still_hangs_within_the_limit(self):
+        old = b.BOOM_G
+        try:
+            b.BOOM_G = 100
+            self.assertLess(max(b.balance(load)[3] for load in b.LOADS.values()), b.TILT_LIMIT)
+        finally:
+            b.BOOM_G = old
+
     def test_hangs_straight(self):
         for name, load in b.LOADS.items():
             self.assertLess(b.balance(load)[3], b.TILT_LIMIT, name)
