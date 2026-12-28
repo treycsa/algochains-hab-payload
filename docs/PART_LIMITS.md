@@ -17,6 +17,10 @@ The points as they were put:
    - Setting the heater to −25 °C instead would take 9.1 Wh in place of 7.5 Wh, and still leave the card nothing to spare.
 3. **One 5 V converter cannot feed two full experiment bays.** Each converter gives 1.2 A. The one that feeds everything but the FPGA would need 1.68 A at the worst moment: 0.68 A for our own parts and 0.5 A for each bay. With one bay it is 1.18 A. **Proposed:** give the bays a converter of their own ($6.95), or lower their cap to 250 mA each.
 4. **Everything electronic goes in the inner box.** The plans do not say where the converters, heater switch, serial adapter, box sensor and motion sensor sit. The chips with a rating are rated to −40 °C, and the deck outside the box may reach −70 °C.
+5. **The camera's own battery does not last the flight. Found later on 2026-12-27, needs a decision.** It has to film for 2.6 hours plus the wait before launch, 3.6 hours in all. The battery is built in and lasts [about 1 hour at the highest setting](https://www.bhphotovideo.com/c/product/1845689-REG/gopro_chdhf_131_af_hero.html), and [1 hour 40 minutes at 1080p by the maker's claim](https://actioncamlist.com/cameras/gopro-hero-2024). Both are shop or review pages, and both are for a warm camera.
+   - The same shop page says that the camera runs on USB power while it films. At 1,255 mAh and about 3.85 V (assumed) it draws roughly 3 to 5 W, so 3.6 hours take 10 to 17 Wh [estimated]. That is more than the 7.2 Wh the main string needs for everything else, so it cannot simply join that string.
+   - **Options:** a power supply of its own, which adds weight that the landing speed has little room for, or filming only the launch, the climb and as much as the battery gives. The second is free, and would lose the burst and the view from the top.
+   - Its memory card: 4K is listed at 50 Mb/s, so 64 GB hold 2.8 hours and 128 GB hold 5.7.
 
 ## Cold
 

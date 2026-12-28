@@ -21,7 +21,17 @@ Written 2026-12-27. **None of these tests has been run, and nothing for them has
 **The project owns no multimeter and no power meter that we can count on** (2026-12-27). Three checks need one: B rows 9 and 10, and T2.
 
 - **The two INA228 candidates can serve all three.** Each measures voltage as well as current and energy. Until they are here, those checks do not count as passed, and nobody guesses the result.
-- **An INA228 has no display.** A second small board has to read it and write the values down. That is never the flight logger, because it is part of what is tested. The reading program is not written, and the reading board is not chosen.
+- **An INA228 has no display.** The ground station's Raspberry Pi reads both and writes the values down (`python ground/meter.py NAME`). It is never the flight logger, because that is part of what is tested. The Pi was missing from the parts list and is a candidate there now. The program has only seen simulated meters.
+
+**Wiring for T2:**
+
+- Pi pins 1, 3, 5 and 6 (3.3 V, SDA, SCL, ground) go to both meters. `receiver.py` can run at the same time, because the radio bonnet uses other pins. But the bonnet covers all of them, so a stacking header has to go between the two. It has no price yet.
+- Main string: address 0x40, as delivered. Heater's string: bridge jumper A0 for 0x41. On both, bridge the VBUS jumper, so that the meter sees the pack's voltage.
+- Each meter goes into the plus wire, right after the pack: pack to VIN+, payload to VIN−. The pack's minus also goes to the meter's ground, by a thin wire of its own that carries no load.
+- **This joins the minus sides of the two strings, which flight wiring may not do.** So the stuck-heater runs are repeated once without the meters.
+- Meters and Pi stay outside the cold box. Only the pack wires go in. Keep them short and thick: what they lose is counted as missing energy.
+- Check each meter first against a load that is known, for example a resistor of known size on fresh cells for 10 minutes. Without that, its numbers are the maker's word.
+- The count for a string ends when its voltage stays below 5.9 V (main) or 3.2 V (heater, 0.8 V a cell, proposed) for a second. A dip shorter than about 18 ms is smoothed and looks smaller than it is.
 - **What needs no meter can go first:** W, and the other B rows with the logger on USB power. T1 uses the whole payload, so it waits for row 9. A run to empty with a clock shows how long a pack lasts, and it does not show the energy. It cannot pass T2.
 
 ## Stop at once
@@ -151,7 +161,7 @@ The first five are mistakes that the simulated board found in the flight program
 | Energy until empty, heater string of 4 cells at −30 °C | At least 11.3 Wh, measured. Below 7.5 Wh it cannot fly |
 | Hottest air in the closed inner box, ground hold | Written down. It has no limit yet |
 | Lowest pack voltage while a radio sends (proposed) | At least 5.9 V, on the meter. The logger misses short dips |
-| Camera | Films for at least 2.6 hours plus the wait before launch |
+| Camera | Films for at least 2.6 hours plus the wait before launch. Its own battery cannot do that even when warm (`PART_LIMITS.md`, point 5) |
 | Backup tracker | Reports its place outdoors afterwards, once upright and once on its side |
 
 **Heater control on trial:** the alarm output of the outside-probe board may switch the heater here, if its idle state has been measured first and a separate cut-off is fitted. The board senses its own temperature, so it has to sit against the pack while its wire still measures the outside air. It gets the job only if the cells stay at −30 °C or above.
