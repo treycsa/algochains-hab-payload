@@ -47,9 +47,11 @@ def any_beacon():
 
 
 def closed(k, raw):
-    """What seal_beacon() makes of a beacon in a buffer of 50 bytes: (the bytes to send, the buffer afterwards)."""
-    buffer = C.create_string_buffer(raw + b"\xee" * (50 - len(raw)), 50)
-    return lib.seal_beacon(C.byref(k), buffer), buffer.raw
+    """What seal_beacon() makes of these 45 bytes: (the bytes to send, what it wrote to a buffer of 50 bytes)."""
+    given, out = C.create_string_buffer(raw, 45), C.create_string_buffer(b"\xee" * 50, 50)
+    n = lib.seal_beacon(C.byref(k), given, out)
+    assert given.raw == raw
+    return n, out.raw
 
 
 def sha256(data):
@@ -151,7 +153,7 @@ class Seal(unittest.TestCase):
 class Beacons(unittest.TestCase):
     def test_a_sealed_beacon_as_the_ground_makes_it(self):
         """The 45 bytes of version 01 become the 50 of seal.close(): version 02, the seal after what the beacon says, the checksum
-        of both. Done once more, the same 50 come out."""
+        of both."""
         for _ in range(300):
             key, b = some(16), any_beacon()
             k = load(seal.line(key).encode())[1]
@@ -159,7 +161,6 @@ class Beacons(unittest.TestCase):
             self.assertEqual((n, out), (50, seal.close(key, b)))
             self.assertEqual(beacon.read(out), ([(b, out, out[43:48])], 0))
             self.assertTrue(seal.proven(key, out))
-            self.assertEqual(closed(k, out), (50, out))
 
     def test_without_a_key_the_beacon_goes_out_as_it_was(self):
         """45 bytes, version 01, and not a byte after them is touched. Also with a key or a CRC in which one bit has flipped: each
@@ -179,10 +180,10 @@ class Beacons(unittest.TestCase):
             other = raw[: bit // 8] + bytes([raw[bit // 8] ^ 1 << bit % 8]) + raw[bit // 8 + 1 :]
             self.assertEqual(closed(k, other), (45, other + b"\xee" * 5), bit)
             self.assertEqual(beacon.read(other)[0], [], bit)
-        for version in (0, 3, 255):                                     # with a right checksum, but no beacon that the ground knows
+        for version in (0, 2, 3, 255):                                  # not 01. With the checksum that it had, and with a right one
             other = raw[:2] + bytes([version]) + raw[3:43]
-            other += crc16(other).to_bytes(2, "big")
-            self.assertEqual(closed(k, other), (45, other + b"\xee" * 5), version)
+            for check in raw[43:], crc16(other).to_bytes(2, "big"):
+                self.assertEqual(closed(k, other + check), (45, other + check + b"\xee" * 5), version)
 
 
 class KeyFile(unittest.TestCase):

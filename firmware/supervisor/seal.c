@@ -128,20 +128,18 @@ int seal_make(const seal_t *s, const uint8_t *data, uint32_t size, uint8_t out[S
     return 1;
 }
 
-int seal_beacon(const seal_t *s, uint8_t *beacon) {
+int seal_beacon(const seal_t *s, const uint8_t beacon[BEACON_SIZE], uint8_t out[SEAL_BEACON]) {
     enum { SAID = BEACON_SIZE - 2 };                        // what a beacon says: all but its checksum
-    uint8_t said[SAID], mark[SEAL_SIZE];
-    if (beacon[2] == 2) return SEAL_BEACON;                 // it has its seal already
+    uint8_t mark[SEAL_SIZE];
+    for (int i = 0; i < BEACON_SIZE; i++) out[i] = beacon[i];
     // No beacon of version 01, or one whose checksum is wrong: it goes out as it is, and the ground sees that. Up to three bits that
     // flipped since the beacon was made are always seen here. More can leave the checksum right, and then they are sealed too.
-    if (beacon[2] != 1 || beacon_crc16(beacon, SAID) != (beacon[SAID] << 8 | beacon[SAID + 1])) return BEACON_SIZE;
-    for (int i = 0; i < SAID; i++) said[i] = beacon[i];
-    said[2] = 2;                                            // the version that says: a seal follows
-    if (!seal_make(s, said, SAID, mark)) return BEACON_SIZE;        // as it was, and without a seal
-    beacon[2] = 2;
-    for (int i = 0; i < SEAL_SIZE; i++) beacon[SAID + i] = mark[i];
-    uint16_t crc = beacon_crc16(beacon, SAID + SEAL_SIZE);
-    beacon[SEAL_BEACON - 2] = (uint8_t)(crc >> 8);
-    beacon[SEAL_BEACON - 1] = (uint8_t)crc;
+    if (out[2] != 1 || beacon_crc16(out, SAID) != (out[SAID] << 8 | out[SAID + 1])) return BEACON_SIZE;
+    out[2] = 2;                                             // the version that says: a seal follows
+    if (!seal_make(s, out, SAID, mark)) { out[2] = 1; return BEACON_SIZE; }         // as it was, and without a seal
+    for (int i = 0; i < SEAL_SIZE; i++) out[SAID + i] = mark[i];
+    uint16_t crc = beacon_crc16(out, SAID + SEAL_SIZE);
+    out[SEAL_BEACON - 2] = (uint8_t)(crc >> 8);
+    out[SEAL_BEACON - 1] = (uint8_t)crc;
     return SEAL_BEACON;
 }
