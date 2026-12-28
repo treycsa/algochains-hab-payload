@@ -162,6 +162,32 @@ This table stops at the cut-downs. `PARTS_LIST.md` has the current total.
 - **Timer program:** `firmware/cutter/`, tested on a computer only. It starts when a pull pin comes out and carries on after a restart. The cut time has to be set for each flight.
 - **Unknown:** the wire current, whether the driver board can carry it, the cut time in thin cold air, the mass, and whether the pair counts as independent under 14 CFR 101.35.
 
+**How the home-made unit is tied (proposed 2026-12-27, OPEN until T9).** One cord runs through a ring under the balloon. The bought unit cuts one end of it, the home-made unit the other. Each unit hangs from the parachute on a line of its own, so neither leaves with the balloon.
+
+```
+   from the ring
+        |
+        |  cord
+     [ guide ]          smooth hole, much wider than the cord
+        |
+   =====+=====          hot wire between two screws
+        |  ))           soft spring, presses the cord on the wire
+        |
+      ( o )             post: the cord ends here, with its only knot
+   [ plate, cells, timer ]
+        o               second hole
+        |
+   own line to the parachute, never near the wire
+```
+
+- **The knot stays below.** The bought unit's guide ties the cord around the unit, so its knot has to run out through the ring. Here the cord crosses the wire first and is tied behind it. After the cut the knot stays on the post, and a bare end runs up through the guide and the ring.
+- **The spring is for the time after the burst.** Then the cord is slack and would lift off the wire. It must press without help from the load.
+- **The plate has to stand the heat**, for example bare glass-fibre board. No foam, tape or printed plastic within 10 mm of the wire (proposed). The wire's temperature is not known.
+- **The unit's own line and its cells' wires run on the other side of the plate**, so that a loose hot wire cannot reach them.
+- **Shared by both units:** the ring, the cord and the place at the parachute where both lines end. If a cut end jams in the ring, both fail (`FAILURE_MODES.md` S8).
+
+T9 decides, with the cord slack and pulled, warm and cold. Look at the cut end each time: if it melts into a drop that is wider than the cord, measure the drop and compare it with the guide and the ring.
+
 ### 3.7 What is still open for the two cut-downs
 
 - The pair in section 3.6 is chosen on paper. It has not been bought, built or tested.
