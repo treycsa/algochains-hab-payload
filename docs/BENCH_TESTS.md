@@ -10,7 +10,7 @@ Written 2026-12-27. **None of these tests has been run, and nothing for them has
 2. Use the flight program and the flight FPGA file. Note the commit and the FPGA file's SHA-256, which `python check.py` prints. At each start the logger writes the number of its program to a `P` file on the card. It must be the one that `python firmware/supervisor/number.py --satellite` prints for that commit. If not, the logger runs another program, and the test does not count.
 3. Film the result, also when it fails.
 4. A failed test is a result. Find the cause, fix it and start that test again from the beginning.
-5. After any change to a board, wire or program, repeat one hour of T1. After a new FPGA file, repeat all of T1.
+5. After any change to a board, wire or program, repeat one hour of T1. After work inside the box, repeat V as well. After a new FPGA file, repeat all of T1.
 6. Start with an empty memory card, and copy its files before the next test.
 7. Record: date, place, who, commit, part numbers, start and end time, result against each limit, and anything odd.
 
@@ -23,6 +23,19 @@ Written 2026-12-27. **None of these tests has been run, and nothing for them has
 - **The two INA228 candidates can serve all three.** Each measures voltage as well as current and energy. Until they are here, those checks do not count as passed, and nobody guesses the result.
 - **An INA228 has no display.** A second small board has to read it and write the values down. That is never the flight logger, because it is part of what is tested. The reading program is not written, and the reading board is not chosen.
 - **What needs no meter can go first:** W, and the other B rows with the logger on USB power. T1 uses the whole payload, so it waits for row 9. A run to empty with a clock shows how long a pack lasts, and it does not show the energy. It cannot pass T2.
+
+## How our tests differ from the flight
+
+What a test leaves out, it cannot find. Whoever signs gate G1 accepts what is left.
+
+| Difference | What it could hide | What we do about it |
+|---|---|---|
+| T1 runs on a bench supply | Weak cells or a bad contact in the battery string | T2 runs on flight cells |
+| T1 leaves the modem out | Its current pulls the 5 V rail down | T7, and T2 with the modem on |
+| A cable in place of the antennas until a radio is approved | Radios disturb the GPS, the logger or a cut-down | A, before any flight |
+| Cold and thin air never come together: T2 is cold, T3 is thin | A converter or heater that behaves differently in both at once | Nothing. This stays open |
+| T2 is dry | Water on cold boards on the way down | A short run of its own, below T2 |
+| No test has a real climb, burst or landing | The parachute's first seconds in thin air | T5 from rest. The thin air stays open |
 
 ## Stop at once
 
@@ -45,13 +58,14 @@ What costs least and can stop the project comes first. A line needs all the line
 | 3 | T8, GPS and clock | GPS and FPGA |
 | 4 | T9, cut-downs at room temperature | Cut-downs |
 | 5 | T1, 24 hours on the bench | B, T8 |
-| 6 | T2, cold, with cut-downs, camera and tracker in the box | T1, T9 |
-| 7 | T3, thin air | T1 |
-| 8 | T4, drop | T1, W |
-| 9 | T5, parachute | W |
-| 10 | T7, satellite messages | T1, a paid airtime plan |
-| 11 | T6 and A, outdoors with all radios | T1, **an approved radio** |
-| 12 | T10, dress rehearsal | All of them |
+| 6 | V, shaking by hand | T1 |
+| 7 | T2, cold, with cut-downs, camera and tracker in the box | T1, T9, V |
+| 8 | T3, thin air | T1 |
+| 9 | T4, drop | T1, W |
+| 10 | T5, parachute | W, T9 |
+| 11 | T7, satellite messages | T1, a paid airtime plan |
+| 12 | T6 and A, outdoors with all radios | T1, **an approved radio** |
+| 13 | T10, dress rehearsal | All of them |
 
 **Until a radio is approved, nothing sends from an antenna.** T1 to T4 can then run with a cable and attenuators between the radio and the receiver.
 
@@ -70,8 +84,12 @@ What costs least and can stop the project comes first. A line needs all the line
 | Weight in ounces divided by the smallest face in square inches | At most 3. Expected 0.66 |
 | Weak link, each of three samples | Holds 25 lb (proposed) and parts below 50 lb. Best is 35 to 40 lb |
 | One bridle leg with its knots and its mount or sling (proposed) | Holds 186 lb (84 kg) for one minute, if the legs meet 600 mm above the lid. That is its share if two opposite legs carry the hardest opening of the parachute, 350 lb. Write down how deep the cord or its corner angle has pressed into the foam |
-| Swivel and parachute lines (proposed) | The maker's rating, written down: 350 lb for the swivel and for all lines together |
+| The same leg, wanted (proposed) | Holds 280 lb (127 kg) for one minute: 1.5 times its share. If it does not, write down that the leg has no margin |
+| One swivel and one bridle leg, both straight out of the dry ice (proposed) | Hold 84 kg, put on slowly. No crack, no bend. What was tested never flies, so buy two more swivels |
+| Swivel and parachute lines (proposed) | The maker's rating, written down: at least 350 lb for the swivel and for all lines together. About 690 lb is wanted (DESIGN_BLUEPRINTS section 1.3) |
 | Hangs crooked, lifted by the bridle, for each way the bays may be loaded | At most 5°, ruled 2026-12-27. The paper figures are in DESIGN_BLUEPRINTS section 1.2 |
+
+**Hanging weights can kill.** Keep the cans a hand's breadth above the floor, stand to the side, and keep feet and faces away from the cord.
 
 The scale must read past 50 lb. If the weak link does not part by then, it fails: stop pulling. The rule (14 CFR 101.1(a)(4)(iv)) speaks of an impact, and a slow pull only stands in for it.
 
@@ -132,6 +150,18 @@ The first five are mistakes that the simulated board found in the flight program
 | Restarts | None: `bench.py` shows 1 start |
 | Heard, but not on the card (proposed) | None |
 
+## V. Shaking by hand (proposed)
+
+- **Do:** close the payload, running on cells. One person holds it firmly and shakes it for one minute in each of three directions: up and down, left and right, forward and back.
+
+| Limit | Pass |
+|---|---|
+| Restarts | None |
+| Beacons and packets on the card | Without a break |
+| Afterwards, box open | No plug, cell or board has moved |
+
+This finds loose plugs and cells. It proves no level of vibration: NASA's [standard](https://standards.nasa.gov/standard/GSFC/GSFC-STD-7000) asks for a shaker table and defined levels. After a small repair one direction is enough.
+
 ## T2. Cold
 
 - **Need:** foam box with dry ice, the closed payload, thermometers rated for −80 °C on the cells, on the FPGA's crystal and in the outer box. A watt-hour meter in the battery wire: the logger measures no current. **No meter, no result.** The main string (about 9 to 15 V) and the heater's string (about 3 to 7 V) each get a meter, in the same run. The candidates are two INA228 boards (`PARTS_LIST.md`). Nothing is ordered before funding.
@@ -158,6 +188,8 @@ The first five are mistakes that the simulated board found in the flight program
 
 **Heater stuck on, a run of its own:** bridge the heater's switches so that nothing can turn it off. Start warm, with the box closed. The thermal cut-off must open before the hottest cell reaches 60 °C, and someone must see it open. That is the first of the two limits. The second is the heater's own cells: bridge the cut-off too and repeat in the cold. The heater must stop once its four cells are empty, and the main string must keep the logger and the modem running after that. Watch both happen. Stay with it, and stop at 60 °C on any cell or 70 °C on a pad.
 
+**Damp air, a short run of its own (proposed), after the energy has been measured:** cool the running box, then carry it into warm, damp air for 30 minutes, for example a bathroom after a hot shower. The dry ice stays outside. Pass: no restart, no break in the beacons. Then open it and photograph any water on the boards.
+
 Also write down the difference between the logger's own temperature and the crystal's. The clock result needs it.
 
 ## T3. Thin air
@@ -176,19 +208,22 @@ No chamber: write down that the test was not done. A paper review is not a pass,
 
 ## T4. Drop
 
-- **Do:** drop the gondola with dummy weights from 3 m onto hard ground, three times: flat, on an edge, on a corner. That hits at 7.7 m/s. Then drop the real electronics once.
+- **Do:** drop the gondola with dummy weights from 3 m onto hard ground, three times: flat, on an edge, on a corner. That hits at 7.7 m/s. Then drop the real electronics once, with the backup tracker in its place. One more drop with dummy weights straight out of the dry ice (proposed), on the day of T2: a crack there is a reason to look again, not a fail.
 
 | Limit | Pass |
 |---|---|
 | Structure and batteries | Intact, nothing has moved |
 | Height for the real electronics (proposed) | At least 1.3 m, which hits at 5 m/s |
 | Afterwards | One hour of T1 passes, and the cut-down's pin wire is whole |
+| Backup tracker (proposed) | Reports its place outdoors afterwards, with the box as it fell, on each side and upside down |
 
 Check the cells for dents before touching anything else.
 
 ## T5. Parachute
 
 - **Need:** the train as it will fly, with 450 g in the bays (2.26 kg [estimated]; use the weight from W), a legal high place with nobody below, two marks 10 m apart near the ground, a phone on a tripod at 60 frames a second or more. No wind.
+- **Hang it as it will fly:** both cut-downs, or dummies of the same size and weight, on their lines above the parachute, with the cords that stay on after a cut.
+- **Start from rest:** let the whole train hang still from its top, then cut it loose above the parachute. Film the first seconds from below as well. In flight the stretched lines spring back, and the box falls a little before the parachute fills.
 - **Do:** drop it three times from high enough that it falls steadily well before the first mark. Time it between the marks in the film.
 
 | Test place | Pass: fall at most | Expected | Full bays again at |
@@ -204,7 +239,7 @@ Check the cells for dents before touching anything else.
 
 **The last column** decides about full bays. If all three drops are at or below it, the full train would land with at least 10% to spare, and the 450 g limit ends without a new decision. On paper the parachute does not get there, so plan with 450 g.
 
-Pass: 3 out of 3 at or below the limit, steady, no tangled lines. Each film frame is worth about 1% of the speed, so a result within 2% of the limit does not count as a pass.
+Pass: 3 out of 3 at or below the limit, steady, no tangled lines. No line loops over the canopy, and no cut-down or cord touches it. Then once more with a strip of old latex tied on above the cut-downs, as after a burst (proposed). If something catches, make those lines shorter and start again. Each film frame is worth about 1% of the speed, so a result within 2% of the limit does not count as a pass.
 
 ## T7. Satellite messages
 
@@ -231,6 +266,7 @@ Pass: 3 out of 3 at or below the limit, steady, no tangled lines. Each film fram
 
 - **Needs approval for transmitters side by side.**
 - **Do:** close the payload as for flight. Everything on for one hour under open sky: GPS, radio, satellite modem, backup tracker, camera.
+- **With both cut-downs beside it (proposed):** switched on, their timers running and set for much later. In place of each hot wire sits a resistor or a lamp, so that nothing can burn.
 
 | Limit | Pass |
 |---|---|
@@ -238,6 +274,7 @@ Pass: 3 out of 3 at or below the limit, steady, no tangled lines. Each film fram
 | Restarts | None |
 | Beacons heard | At least 99% |
 | Satellite modem and tracker | Both report |
+| Cut-downs (proposed) | Neither one fires, restarts or loses its time |
 
 ## T10. Dress rehearsal
 
@@ -249,4 +286,5 @@ Pass: 3 out of 3 at or below the limit, steady, no tangled lines. Each film fram
 | Fill and release steps | Three times by the helpers who will do it, with a weight in place of the balloon's pull |
 | Contact at home | Reached |
 | Every link | Checked |
+| How far the box can be seen (proposed) | Lay box and parachute on ground like that of the landing area. Walk away until they are lost from sight, on several sides, and write the distances down |
 | Figures on the screen (proposed) | Packets received and longest gap agree with a count by hand |

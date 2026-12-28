@@ -54,6 +54,16 @@ The points as they were put:
 - **The second cut-down's cells** have no heater. The Bounder's rating ends exactly at the design case.
 - **The clock's oscillator** has no rating that could be found. It is the part the experiment measures, so read its maker's mark when the board arrives.
 
+## Connectors
+
+The makers' own sheets, read 2026-12-27. The inner box may reach −30 °C.
+
+| Connector | Rated | Current | Wire | Latch | Result |
+|---|---|---:|---|---|---|
+| [JST XH](https://www.jst-mfg.com/product/pdf/eng/eXH.pdf) | −25 to 85 °C | 3 A | AWG 30 to 22 | none named | short by 5 °C, and too small for the 20 AWG main wire. Taken out |
+| [JST GH](https://www.jst-mfg.com/product/pdf/eng/eGH.pdf) | −40 to 105 °C | 1 A | AWG 30 to 26 | yes | covered, for signals only |
+| [Molex Micro-Fit 3.0](https://www.farnell.com/datasheets/2794787.pdf) | −40 to 105 °C (a 20-way header) | 5 A | AWG 24 to 20, [terminal 43030-0001](https://www.newark.com/molex/43030-0001/contact-socket-20awg-crimp/dp/56H9410) by a shop's page | yes | candidate for power. The sheets of the exact parts are still to be read, and no price is known |
+
 ## Height
 
 Only two makers state a height. The GPS works to 80,000 m, and the flight goes to about 32,000 m. SPOT Trace is specified to 6,500 m, so it is for the landing. For all other parts **no rating for thin air was found**. That is not a pass: test T3 is the check.

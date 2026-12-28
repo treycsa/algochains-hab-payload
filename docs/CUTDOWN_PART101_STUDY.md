@@ -203,6 +203,11 @@ T9 decides, with the cord slack and pulled, warm and cold. Look at the cut end e
 
 No pair of methods is chosen.
 
+**What "independently" means.** The FAA explained it when it made the rule ([32 FR 5254](https://www.govinfo.gov/content/pkg/FR-1967-03-29/pdf/FR-1967-03-29.pdf), 29 March 1967). Each system, besides working separately, "should have separate power sources, activators or similar components to function in the event of a total failure of the corresponding unit". So the test question is: one unit is completely dead, does the other still finish the job? The choice of method is left to the operator. The reason given is that several balloons could not be ended as planned and drifted over large parts of the country.
+
+- **For the two payload cut-downs:** cells, timer, wire and cut are separate. They share the ring, the cord and the place at the parachute, so T9 has to show that a dead unit does not hold the other's cord.
+- **For the balloon itself:** that text says nothing about latex or about a burst. One [university course](https://eclipse.montana.edu/education/engineering-course/eng-lesson10new.html) counts the burst as one way. That is the group's own reading, not a ruling by the FAA. The question belongs in writing to the FAA office, before the notice is due.
+
 | Candidate | What the public page says | Why it is not closed |
 |---|---|---|
 | Latex burst | Scientific Sales HAB-1500 page: burst 105,000–115,000 ft with a 4 lb payload. Material: natural latex. https://scientificsales.com/products/1500g-weather-balloon-natural-latex-8245 | [typical] retailer range, and our full load is heavier than 4 lb. The rule text does not name burst. Burst is not an action the operator activates. A slow leak or a floater can miss the planned burst. Whether burst counts as one method is unconfirmed |

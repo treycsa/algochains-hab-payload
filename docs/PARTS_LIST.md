@@ -86,7 +86,7 @@
 
 | Item / exact spec | Qty | Price (ea) | Line total | Retailer | Stock (as shown) | Flag | Source |
 |---|---|---:|---:|---|---|---|---|
-| Flight batteries — Energizer Ultimate Lithium AA, 8-pack (L91, rated −40 °F to 140 °F — the HAB-standard cold-proof cell). Two packs for the payload, one for the hot-wire cutter, one for the Bounder | 4 | $17.49 | $69.96 | Best Buy | Not stated | ESSENTIAL | https://www.bestbuy.com/product/energizer-ultimate-aa-lithium-battery-8-pack/J78676YG66/sku/6672977?utm_source=meta&utm_medium=feed&fs=tqabfm |
+| Flight batteries — Energizer Ultimate Lithium AA, 8-pack (L91, rated −40 °F to 140 °F — the HAB-standard cold-proof cell). Two packs for the payload, one for the hot-wire cutter, one for the Bounder. The two cut-downs need different lot numbers | 4 | $17.49 | $69.96 | Best Buy | Not stated | ESSENTIAL | https://www.bestbuy.com/product/energizer-ultimate-aa-lithium-battery-8-pack/J78676YG66/sku/6672977?utm_source=meta&utm_medium=feed&fs=tqabfm |
 | Battery heaters — HotHands Hand Warmers, 10-pair value pack (up to 10 hrs) | 1 | $7.48 | $7.48 | Walmart | Low stock (as shown) | ESSENTIAL | https://www.walmart.com/ip/HotHands-10-Hour-Hand-Warmer-10-Pair-Pack/17808715 |
 | Gondola basket — EPS foam cooler/box, braided cord, swivels, tape, zip ties, nitrile gloves, labels | 1 lot | $75.00 | $75.00 | ESTIMATE — hardware store basket | n/a | ESSENTIAL · SPONSOR-ABLE | **ESTIMATE:** no single SKU exists for this basket of commodity hardware items, so no single retailer page can verify it; $75 is a deliberately padded allowance, receipts to replace it at purchase time. |
 

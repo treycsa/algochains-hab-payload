@@ -43,6 +43,7 @@ Weigh each part alone. "Planned" is from the mass table in [DESIGN_BLUEPRINTS.md
 | Bay A, as handed over | | | up to 225 | | |
 | Bay B, as handed over | | | up to 225 | | |
 | Bridle, swivel, hooks | | | 60 | | |
+| Labels for a finder, on three sides of the box, the parachute and each cut-down | | - | none | | |
 
 "None" means that no planned weight was written down for that part alone. The heater's holder, second pad and second switch are planned at 20 g together. The first pad and switch, the cut-off and its two switches have no weight of their own in the plan.
 
@@ -85,7 +86,7 @@ If the closed box differs from the sum of its parts by more than 20 g (proposed)
 
 ## 4. Wires and connectors
 
-The run numbers are those of DESIGN_BLUEPRINTS section 3.4. For each one: pull gently on every wire, look for bare metal, then put a line of paint or tape across the closed connector.
+The run numbers are those of DESIGN_BLUEPRINTS section 3.4. For each one: pull gently on every wire, look for bare metal, then put a line of paint or tape across the closed connector. Before the real wires, crimp three samples of each wire and contact and pull them until they part. Compare with the contact maker's figure and write it down. Never dip a wire end in solder before crimping.
 
 | Run | From → to | Made by | Checked by | Pull test | Marked | Photo |
 |---|---|---|---|---|---|---|
@@ -102,6 +103,8 @@ The run numbers are those of DESIGN_BLUEPRINTS section 3.4. For each one: pull g
 | W10 | USB for the ground | | | | | |
 | W11 | Heater cells → switches → pads, with the cut-off | | | | | |
 | W12 | Outside probe wire | | | | | |
+| - | Bought cut-down: its cells, wire and cord | | | | | |
+| - | Home-made cut-down: its cells, timer, wire, pin and cord | | | | | |
 
 | Check, with a meter | Must be | Measured |
 |---|---|---:|
@@ -134,10 +137,12 @@ Only tests of this very payload count.
 
 ## 7. On the day
 
-| | Main cells | Heater cells | Tracker cells | Cut-down cells |
-|---|---|---|---|---|
-| Fresh from the pack, lot number | | | | |
-| Put in at | | | | |
+The two cut-downs get cells from different packs with different lot numbers. If two people are there, each ties and sets one unit and then checks the other's.
+
+| | Main cells | Heater cells | Tracker cells | Bought cut-down | Home-made cut-down |
+|---|---|---|---|---|---|
+| Fresh from the pack, lot number | | | | | |
+| Put in at | | | | | |
 
 | Closed at | Weight closed | Bays sealed by | Photo of the inside before closing |
 |---|---:|---|---|

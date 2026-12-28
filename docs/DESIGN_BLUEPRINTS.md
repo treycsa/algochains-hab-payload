@@ -173,6 +173,8 @@ Total train length below the balloon neck: **≈ 6.3 m** [estimated — sum of t
 
 <!-- end of table -->
 
+- **What to buy for: about 690 lb (proposed).** The Navy's [manual](https://archive.org/details/DTIC_ADA247666) (section 6.4.2) asks for a safety factor of 1.5 without people on board, 1.05 because the lines run at an angle, and a loss of a fifth in joints that nobody has tested: 350 × 1.5 × 1.05 ÷ 0.8. Our 350 lb hold the overshoot already, so a part rated between the two is not wrong, only without margin. Stronger cord and swivels cost little now. If the parachute's lines do not reach it, write that down as an accepted risk. The weak link stays below 50 lb.
+- **The swivel holds everything.** NASA lost a [balloon payload](https://ntrs.nasa.gov/citations/20190002349) when the pin in its turning joint broke. The pin was too weak by design, and steel that turns brittle in the cold made it worse. So W pulls a cold swivel.
 - **The 350 lb have no margin.** The drag of a tumbling box is a guess. With a coefficient of 0.8 instead of 1.05 a box that falls flat reaches 351 lb after the planned burst.
 - **Two legs can carry everything.** Four legs of slightly different length do not share a pull evenly. If they met 150 mm above the lid, one of two opposite legs would carry 0.87 of the pull, or 303 lb. At 600 mm it is 0.53, or 186 lb, and the box hangs straighter. So section 1.1 has 600 mm. The legs are taken to pull at the corners of the lid.
 - **The sling (proposed).** A mount in 20 mm foam may well fail at 186 lb. So two cords run under the box, and the foam is pressed and not torn. Each goes from the meeting point to a corner of the lid, down that edge, across the base to the opposite corner, and up again. That is about 2.2 m of cord each, without the knots.
@@ -327,20 +329,22 @@ Currents **[estimated]** from component class/datasheet-typical behaviour unless
 
 | Run | From → To | Wire / connector | Notes |
 |---|---|---|---|
-| W1 | Main cells → distro board | 20 AWG silicone, JST-XH 2-pin keyed | Main feed; switch + fuse in-line (§3.1) |
+| W1 | Main cells → distro board | 20 AWG silicone, Molex Micro-Fit 3.0, 2 positions (candidate, OPEN) | Main feed; switch + fuse in-line (§3.1) |
 | W2 | Distro → iCEBreaker | JST-GH 4-pin (3V3, GND, PPS-in, UART-TX) | PPS run kept < 100 mm, twisted with GND — the timestamp experiment's critical net |
 | W3 | GPS → iCEBreaker + OpenLog | Qwiic (I2C) + separate PPS wire to FPGA | PPS does **not** ride I2C; it is its own wire to a dedicated FPGA pin |
 | W4 | iCEBreaker → OpenLog | UART, JST-GH 3-pin, from PMOD1A pin 2 | Packet stream mirrored to SD — onboard log = audit trail (MISSION_PLAN §4.1) |
 | W5 | OpenLog → LoRa module | SPI, short ribbon ≤ 80 mm | Supervisor formats/beacons; FPGA can also key the radio direct (W5b jumper option) |
-| W6 | Distro 5 V → RockBLOCK | JST-XH 2-pin + local 470 µF low-ESR cap at the modem | The cap eats the TX burst so the buck never sees it raw |
-| W7 | Distro 5 V → Bay A / Bay B | 2× JST-XH 2-pin + UART/I2C stub per bay, each via 600 mA polyfuse | Customer interface — keyed, labelled, photographed at integration |
+| W6 | Distro 5 V → RockBLOCK | 22 AWG, Micro-Fit 3.0 (candidate, OPEN) + local 470 µF low-ESR cap at the modem | The cap eats the TX burst so the buck never sees it raw |
+| W7 | Distro 5 V → Bay A / Bay B | 2× 22 AWG, Micro-Fit 3.0 (candidate, OPEN) + UART/I2C stub per bay, each via 600 mA polyfuse | Customer interface — keyed, labelled, photographed at integration |
 | W8 | BME280 + ICM-20948 → OpenLog | Qwiic daisy-chain | One bus, two addresses, no harness bulk |
 | W9 | LoRa module → base SMA bulkhead | RG316 pigtail, 200 mm [estimated] | Only RF coax in the box; routed away from W2/W3 |
 | W10 | Distro → service flap | USB-C breakout (OpenLog) + FPGA USB | Ground programming/debug access without opening the box |
-| W11 | Heater cells → switches → pads | 20 AWG silicone, keyed differently from W1 | The heater's own string, with its own switch. Shares no plus wire with W1. The cut-off works a second switch for each pad ([POWER_HEATING_BUDGET.md](POWER_HEATING_BUDGET.md) section 11) |
+| W11 | Heater cells → switches → pads | 20 AWG silicone, Micro-Fit 3.0 (candidate, OPEN), keyed differently from W1 | The heater's own string, with its own switch. Shares no plus wire with W1. The cut-off works a second switch for each pad ([POWER_HEATING_BUDGET.md](POWER_HEATING_BUDGET.md) section 11) |
 | W12 | Outside probe → its board in the inner box | Type K wire, through both walls | Seal both holes against draught. Never lengthen it with copper wire |
 
-**Connector doctrine:** everything keyed, everything locking (JST-GH/XH), **no Dupont/breadboard jumpers fly** — vibration + cold + a 30 km fall is not a breadboard environment. All connectors get a tape witness mark after final mate; the dress rehearsal (T10) includes a pull-check.
+**Connector doctrine:** everything keyed, everything locking (Micro-Fit 3.0 for power, JST-GH for signals), **no Dupont/breadboard jumpers fly** — vibration + cold + a 30 km fall is not a breadboard environment. All connectors get a tape witness mark after final mate; the dress rehearsal (T10) includes a pull-check.
+
+**No JST-XH any more (2026-12-27).** Its maker allows 22 AWG wire at most and rates it to −25 °C, and the inner box may reach −30 °C. JST-GH stands −40 °C but carries only 1 A on 26 AWG, so it is for signals. `PART_LIMITS.md` has the sources. Micro-Fit is a candidate, not bought. Give each power run its own number of positions, so that no plug fits into the wrong place, and try that on samples.
 
 ### 3.5 Watchdog / reset design
 
