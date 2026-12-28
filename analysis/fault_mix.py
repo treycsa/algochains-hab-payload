@@ -7,7 +7,7 @@
 firmware/supervisor/sim/fly.py flies each fault alone, at one moment. Here two of them come together, each at a random moment. Every
 seed is three flights: fault A alone, fault B alone, and both. A row is worth reading if the pair
   - ends the program, or trips the compiler's check for undefined behaviour ("died"),
-  - sends a beacon with a false field that neither fault alone causes ("false"),
+  - sends a beacon with a field that was not true in the last AGE seconds, and neither fault alone causes that ("false"),
   - loses more than A and B lose together, and SPARE seconds more ("more").
 A row is a lead and no verdict: a pair can lose more than its parts for a good reason, such as a restart in the middle of a wait.
 Simulation only. What fly.py cannot show, this cannot show either.
@@ -30,6 +30,7 @@ import time
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "firmware" / "supervisor" / "sim"))
 SPARE = 90                                                                   # s: a cut of the wires and the wait for a position after it
+AGE = 35                                                                     # s: the program keeps a field for 30 s, and a try to start a missing card holds a beacon up for 4 s
 COUNTS = "restarts", "false"                                                 # these are numbers and no seconds
 
 
@@ -52,7 +53,7 @@ def flown(satellite, faults):
     finally:
         fly.MID = usual
     f.run()
-    return {**f.lost, "wrong": sorted({name for _, name in f.false()}), "unfed": round(f.world.longest / 1000)}
+    return {**f.lost, "wrong": sorted({name for _, name in f.false(AGE)}), "unfed": round(f.world.longest / 1000)}
 
 
 def judge(a, b, both):
