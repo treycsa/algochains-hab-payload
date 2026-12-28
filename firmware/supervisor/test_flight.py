@@ -174,6 +174,15 @@ class TestFlight(unittest.TestCase):
         time. All packets are kept."""
         self.stamped(self.fly("card-slow", motion=(5000, 8000), card=(9.9, 14), **LATE))
 
+    def test_card_rather_slow(self):
+        """Busy for 100 ms after each write. A packet is written in one go, also when its last bytes come while the first are
+        written. Read in two parts, it cost two more writes, and twice as many motion records were missed."""
+        f = fly.Flight(False)
+        f.end = 900
+        f.at(0, f.world, busy=100_000)
+        f.run()
+        self.assertLess(f.lost["motion"], 160)
+
     def test_card_pauses(self):
         """One pause of 400 ms. An SDXC card may take 500 ms, SdFat gives up after 300. Lost: one record, and new files begin."""
         f = self.fly("card-pauses", pulses=(0, 1), motion=(0, 1), card=(9.9, 21))
@@ -430,9 +439,10 @@ class TestFlight(unittest.TestCase):
 
     def test_a_flipped_low_bit_in_that_count(self):
         """One of its lowest eight bits does lasting harm. The library also keeps where it reads and where it writes, and these no longer
-        fit the count, so it hands over every byte late: by 256 bytes less the value of the bit. With bits 0 to 4 the bytes of a new
+        fit the count, so it hands over every byte late: by 256 bytes less the value of the bit. With bits 0 to 3 the bytes of a new
         packet overwrite some that are not read yet. No packet is whole again, the beacons say that the FPGA's data is missing, and its
-        power is cut in vain. With bits 5 to 7 every packet arrives, 8 to 13 s late. Only a restart of the logger ends this, and nothing
+        power is cut in vain. With bit 4 it is the same, but a packet comes through now and then: 17 bytes must wait at once to spoil
+        one. With bits 5, 6 and 7 every packet arrives, 12, 10 and 7 s late. Only a restart of the logger ends this, and nothing
         here causes one. All else goes on: every beacon comes, with its position."""
         for bit in range(8):
             f = self.flipped(bit)
@@ -440,7 +450,10 @@ class TestFlight(unittest.TestCase):
             self.assertEqual((len(f.restarts), len(late), {b.valid & fly.beacon.FIX for _, b in late}), (0, 8, {fly.beacon.FIX}), bit)
             made = [(t, r) for t, r in f.fpga.sent if 160 < t < f.end - 11]
             kept, with_data = self.on_card(f), [(t, b) for t, b in late if b.valid & fly.beacon.FPGA]
-            if bit < 5:
+            if bit == 4:                 # 17 bytes must wait at once to spoil a packet, and now and then fewer do
+                self.assertTrue(f.fpga_cuts and sum(r in kept for _, r in made) < 3)
+                continue
+            if bit < 4:
                 self.assertEqual((len(made) > 60, [r for _, r in made if r in kept], with_data, len(f.fpga_cuts)), (True, [], [], 4), bit)
                 continue
             sent = {r.seq: t for t, r in f.fpga.sent}

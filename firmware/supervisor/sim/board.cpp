@@ -16,7 +16,8 @@
 //             memory. In the compiled program that is a jump to a wrong address, and the error handler waits for ever. Others have
 //             met this crash on a real board: github.com/sparkfun/Arduino_Apollo3/issues/454
 //   Serial    keeps 256 bytes and drops what comes when it is full. Where it reads, where it writes and how many bytes wait are
-//             three numbers of their own (RingBuffer.h), so a damaged count stays out of step. write() returns when all is sent.
+//             three numbers of their own (RingBuffer.h), so a count damaged in its lowest eight bits stays out of step. write()
+//             returns when all is sent.
 //   WDT       16 steps a second: am_watchdog_isr() after 64, again and again until clear(), and a restart after 128.
 //   SdFat     holds one sector of 512 bytes, for all files and the folder together. It reads the folder from its start in each
 //             search, waits at most 300 ms for a busy card, and a file has its new size on the card only after sync().
