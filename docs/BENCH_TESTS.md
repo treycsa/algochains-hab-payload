@@ -156,7 +156,7 @@ The first five are mistakes that the simulated board found in the flight program
 ## T1. 24 hours on the bench
 
 - **Need:** full payload, ground station, and a bench supply so that the flight cells stay fresh.
-- **Do:** start the receiver first, then the payload. Leave them for 24 hours. Then run `bench.py`.
+- **Do:** start the receiver first, then the payload. Leave them for 24 hours. Then run `bench.py`, and `python analysis/bench_clock.py FOLDER` on the folder with the card's files.
 - **Watch the bill:** with the satellite program and airtime on, 24 hours sends about 130 paid messages. Leave the modem out and test it in T7.
 
 | Limit | Pass |
@@ -164,7 +164,8 @@ The first five are mistakes that the simulated board found in the flight program
 | Beacons heard | At least 99%. That is at most 86 lost of 8,640 |
 | Damaged beacons accepted | None |
 | Restarts | None: `bench.py` shows 1 start |
-| Heard, but not on the card (proposed) | None |
+| Heard, but not on the card (proposed) | None. `bench.py` compares every field, not only the number |
+| Clock packets on the card (proposed) | `bench_clock.py` says PASS: no number missing, one start of the FPGA, and the newest packet that each beacon names is on the card. "NO FPGA DATA" is a fault of its own: check the wire and the version of the logger's program |
 
 ## V. Shaking by hand (proposed)
 
@@ -190,6 +191,7 @@ This finds loose plugs and cells. It proves no level of vibration: NASA's [stand
 | Limit | Pass |
 |---|---|
 | Time at the coldest point | At least 2 hours, beacons and clock records without a break |
+| Clock packets on the card (proposed) | `bench_clock.py` says PASS, as in T1 |
 | Restarts | None |
 | Coldest cell | Never below −30 °C. If the design cannot hold that, the design changes, not the number |
 | Hottest cell | Never above 60 °C, the maker's limit, also in the ground hold |
@@ -197,6 +199,7 @@ This finds loose plugs and cells. It proves no level of vibration: NASA's [stand
 | Energy until empty, heater string of 4 cells at −30 °C | At least 11.3 Wh, measured. Below 7.5 Wh it cannot fly |
 | Hottest air in the closed inner box, ground hold | Written down. Proposed limit: 55 °C (`THIN_AIR.md`) |
 | Lowest pack voltage while a radio sends (proposed) | At least 5.9 V, on the meter. The logger misses short dips |
+| Logger's temperature against the crystal's (proposed) | No reading more than 2 °C from the line, from at least 10 readings over at least 30 °C. See below |
 | Camera | Runs at 1080p from a full battery until it stops by itself. Write down for how long. At least 60 minutes without a gap (proposed). The filming plan is written from this figure (`PART_LIMITS.md`, point 5) |
 | Backup tracker | Reports its place outdoors afterwards, once upright and once on its side |
 
@@ -206,7 +209,12 @@ This finds loose plugs and cells. It proves no level of vibration: NASA's [stand
 
 **Damp air, a short run of its own (proposed), after the energy has been measured:** cool the running box, then carry it into warm, damp air for 30 minutes, for example a bathroom after a hot shower. The dry ice stays outside. Pass: no restart, no break in the beacons. Then open it and photograph any water on the boards.
 
-Also write down the difference between the logger's own temperature and the crystal's. The clock result needs it.
+**The logger's temperature against the crystal's.** The clock result is drawn over a temperature, and in flight only the logger's own chip gives one. So read the thermometer on the FPGA's crystal every 5 minutes, while it gets colder and also, if the payload still runs, while it warms up again. Write each reading down as minutes since the payload was switched on, and degrees, in a file with the first line `minutes,celsius`. Then run `python analysis/bench_clock.py FOLDER --crystal READINGS.csv`.
+
+- It lays a straight line through crystal against logger. A steady difference is no fault, because the line takes it out. A crystal that lags behind the logger, or jumps, is one.
+- **Why 2 °C (proposed, [estimated]).** For a common kind of crystal that is rated ±50 ppm from −40 to 85 °C, 2 °C are up to 3.4 ppm at −40 °C, and less in most cases. The rating is assumed: nobody has found one for the crystal on our board.
+- If it fails, the drift chart may not be drawn over the logger's temperature. The FPGA's crystal then needs a sensor of its own, or the chart says how far off its temperatures can be.
+- The FPGA must not start again during the run. The program uses only the readings from before that.
 
 ## T3. Thin air
 
