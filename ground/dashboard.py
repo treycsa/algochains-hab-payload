@@ -68,14 +68,23 @@ class Flight:
         self.at, self.now, self.good, self.since = None, {}, {}, 0     # `good`: the newest answer from logs that could be read
         self.seen, self.lead, self.ahead = set(), None, None
         self.behind, self.lines, self.jumps = 0, 0, []
+        self.rows, self.sets, self.told = 0, [], 0                     # told: so much of what the clock was set by is in `sets`
 
     def newest(self, ticks):
         """The receive log shows how far the clock of this computer is ahead. If somebody sets it, that is no longer true. So the time from
         before goes on until the log shows a change like that: after two more beacons, because it goes by the middle one of the last three.
-        If none ever came by radio, the new time counts at once, and what was typed before is moved by the same."""
+        If none ever came by radio, the new time counts at once, and what was typed before is moved by the same.
+
+        This program sees itself that somebody set the clock: its other clock, which nobody can set, goes on. So it tells the reader
+        of the receive log by how much, and how many rows that log had at the look before (`sets`). Then the first beacon after
+        that is dated right, and no other beacon can take that back."""
         lead = self.clock() - ticks
         self.lead = lead if self.lead is None else self.lead
-        x, moved = self.read(ticks + self.lead), lead - self.lead
+        moved = lead - self.lead
+        if abs(moved - self.told) > 2:
+            self.sets.append((self.rows, moved - self.told))
+            self.told = moved
+        x = self.read(ticks + self.lead)
         shown = None if None in (x["ahead"], self.ahead) else x["ahead"] - self.ahead
         if abs(moved) > 2 and (shown is None or abs(shown - moved) < abs(shown)):
             if shown is None:
@@ -83,8 +92,8 @@ class Flight:
             self.behind, moved = 0, 0
             x = self.read(ticks + lead)
         if abs(moved) <= 2:
-            self.lead, self.ahead = lead, x["ahead"]
-        self.behind, self.lines = x["behind"], x["lines"]
+            self.lead, self.ahead, self.told = lead, x["ahead"], 0
+        self.behind, self.lines, self.rows = x["behind"], x["lines"], x["rows"]
         return x
 
     def read(self, now):
@@ -92,7 +101,7 @@ class Flight:
         for k in self.seen - set(there):
             raise FileNotFoundError(f"the {LOGS[k]} is gone: {self.files[k]}. Bring it back, or start this program again without it")
         self.seen |= set(there)
-        x = live.look(now, station=self.station, behind=self.behind, jumps=self.jumps, **there)
+        x = live.look(now, station=self.station, behind=self.behind, jumps=self.jumps, sets=self.sets, **there)
         x["cautions"] += [f"There is no {LOGS[k]} at {path}. Is its name right?" for k, path in self.files.items()
                           if path and k not in there]
         return x

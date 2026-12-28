@@ -1137,6 +1137,141 @@ class Disorder(unittest.TestCase):
         self.assertEqual(line(s, MESSAGES).value, "26, 4 of them made above 25 km")
         self.assertIn("Rows of the satellite log that cannot be used, and are left out: 1.", s.report())
 
+    def test_a_mail_that_says_it_was_sent_after_it_came(self):
+        """The mail server writes down when a mail came, and no sender can change that. What the mail says itself about the time of
+        sending is believed up to then. Before, four mails that dated themselves and their beacons an hour ahead moved the clock of
+        the whole flight. Now they are what they are without that: messages with a wrong GPS time, which give no new position, and
+        a note counts them. After the first repair such mails still took the three marks of the satellite link from the flight:
+        a message that arrives before it was sent cannot be timed. Now every mark is as with mails that tell the truth about the
+        time of sending, and none is lost against the flight without them. A beacon dated less than 30 s after its mail came can
+        be right, so its position counts. What comes over the web gets no such note: there our own clock tells when it came, and
+        that clock can be slow."""
+        note = ("Satellite messages by mail whose position is left out: 4. The time in their beacon is 30 s or more after the time at "
+                "which the mail server got the message, and only that time is one that no sender can set. If the clock of the server "
+                "was slow by so much, good positions are lost here.")
+
+        def more(route, later, lie):
+            def edit(files):
+                with open(files["inbox"], "a") as f:
+                    for k in range(4):
+                        came = T0 + 3000 + 10 * k
+                        b = replace(Flight().beacon(3000), counter=9000 + k, time=came + later, lat_e7=5_000_000 + 1000 * k)
+                        f.write(f"{came},{route},{900 + k},{b.time + 15 if lie else came},good,{beacon.encode(b).hex()}\n")
+            return edit
+        clean = judge(recovered=True, leave=("card",))
+        for route, later in ("mail", 3600), ("file", 3600), ("mail", 46), ("mail", 30):
+            lie, plain = (judge(recovered=True, leave=("card",), edit=more(route, later, lie)) for lie in (True, False))
+            self.assertEqual([(m.t - T0, m.new) for m in lie.flight.track if m.b.counter >= 9000],
+                             [(3000 + 10 * k, False) for k in range(4)], (route, later))
+            self.assertEqual(lie.flight.notes, plain.flight.notes + [note], (route, later))
+            said = [[(x.name, x.state, x.value) for lines in s.lines.values() for x in lines] for s in (lie, plain, clean)]
+            self.assertEqual(said[0], said[1], (route, later))
+            self.assertEqual(([x[:2] for x in said[0]], lie.verdict), ([x[:2] for x in said[2]], clean.verdict), (route, later))
+        near = judge(recovered=True, leave=("card",), edit=more("mail", 29, True)).flight
+        self.assertEqual(([(m.t - T0, m.new) for m in near.track if m.b.counter >= 9000], note in near.notes),
+                         ([(3029 + 10 * k, True) for k in range(4)], False))
+        self.assertNotIn(note, judge(recovered=True, leave=("card",), edit=more("web", 3600, True)).flight.notes)
+
+    def test_a_mail_server_whose_clock_is_slow(self):
+        """By 100 s, and nobody else writes a mail. Each mail says that it was sent 80 s after the server got it, and the receive
+        log has each beacon 60 s after the server's time for its message. After the first repair the server's time counted
+        alone, so every position that came only by satellite was left out: here all 28, because there is no card and no receive
+        log. Now the time is believed that every mail agrees on, and the flight is as with a right clock. What stays open: one
+        more mail, which says that it was sent when it came, takes that proof away. Then the 28 are left out again, and a note
+        says so. With the receive log its beacons show the slow clock, whatever a mail says. And a clock is taken to be 5 minutes
+        behind at most: with one that is 400 s behind the positions are left out, too. A message that came over the web takes
+        nothing away: our own computer wrote down when it came, so it says nothing about the clock of the mail server."""
+        def slow(liar=False, by=100, web=False):
+            def edit(files):
+                head, *rows = files["inbox"].read_text().splitlines()
+                rows = [",".join([f"{float(r.split(',')[0]) - by:.3f}", *r.split(",")[1:]]) for r in rows]
+                if liar:
+                    rows.append(f"{T0 + 4000},mail,900,{T0 + 4000},good,{beacon.encode(made(3990, 399)).hex()}")
+                if web:                                                  # sent 20 s before our computer got it
+                    rows.append(f"{T0 + 4020},web,901,{T0 + 4000},good,{beacon.encode(made(3990, 399)).hex()}")
+                files["inbox"].write_text("\n".join([head, *rows]) + "\n")
+            return edit
+        right, ours, lied = (judge(recovered=True, leave=("card", "radio"), edit=edit).flight for edit in (None, slow(), slow(True)))
+        self.assertEqual(([(m.t, m.new) for m in ours.track], ours.top, ours.landing), ([(m.t, m.new) for m in right.track], right.top,
+                                                                                          right.landing))
+        self.assertEqual(ours.notes, ["The clock of the mail server was at least 80 s behind: every mail says that it was sent that "
+                                      "long after the server got it, or later. So much is added to the times of that server.",
+                                      *right.notes])
+        self.assertEqual((sum(m.new for m in right.track), sum(m.new for m in lied.track)), (28, 1))
+        self.assertIn("Satellite messages by mail whose position is left out: 28.", " ".join(lied.notes))
+        heard = judge(recovered=True, leave=("card",), edit=slow(True)).flight
+        self.assertIn("The clock of the mail server was at least 60 s behind: the receiver heard a beacon that long after the server "
+                      "says it got the message with it.", " ".join(heard.notes))
+        self.assertNotIn("left out", " ".join(heard.notes))
+        far = judge(recovered=True, leave=("card", "radio"), edit=slow(by=400)).flight
+        self.assertEqual((far.slow, sum(m.new for m in far.track)), (300, 0))
+        web = judge(recovered=True, leave=("card", "radio"), edit=slow(web=True)).flight
+        self.assertEqual((web.slow, sum(m.new for m in web.track)), (80, 29))
+        self.assertIn("Satellite messages by mail whose position is left out: 28.", " ".join(far.notes))
+
+    def test_a_beacon_that_is_sent_again_shows_no_slow_clock(self):
+        """The beacon of 6630 s came by satellite 40 s after it was made, while the receiver was off. Somebody sends it again by radio
+        at 7300 s, which is 10 minutes after the mail server got it. That shows nothing about the clock of the server: only a beacon
+        that was heard in the second in which it was made does. It shows nothing either when the receiver heard no other beacon that
+        a mail carries, so that this one is the only one to ask: here it heard the payload from 7270 to 7490 s only."""
+        def again(f):
+            f.stations[0].rows.append((7300, "good", sim.data(f.beacon(6630))))
+
+        def little(f):
+            f.stations[0].heard = set(range(7270, 7500, 10))
+        for f in flight(), flight(again), flight(little, again):
+            self.assertEqual(judge(f).flight.slow, 0)
+
+    def test_a_mail_that_says_it_was_sent_the_day_before(self):
+        """One mail with a beacon of the payload that anybody could hear by radio. It says that it was sent a day before the server
+        got it. Before, the times of the card went by the earliest of what the mails say, so the whole card was dated a day back.
+        Now the card goes by what more than half of the mails say, and the flight is as without that mail."""
+        def edit(files):
+            with files["inbox"].open("a") as f:
+                f.write(f"{T0 + 3050},mail,900,{T0 + 3050 - 86_400},good,{sim.data(Flight().beacon(3000)).hex()}\n")
+        lie, clean = judge(edit=edit), judge()
+        self.assertEqual(([m.t for m in lie.flight.track], lie.verdict), ([m.t for m in clean.flight.track], clean.verdict))
+        self.assertEqual([(x.name, x.state) for lines in lie.lines.values() for x in lines],
+                         [(x.name, x.state) for lines in clean.lines.values() for x in lines])
+        self.assertEqual(lie.flight.notes, clean.flight.notes)
+
+    def test_mails_that_all_say_they_were_sent_a_day_after_they_came(self):
+        """No message of the payload came by satellite. Four mails carry beacons of its that anybody could hear by radio, and each
+        says that it was sent a day after the server got it. What a mail says is believed up to the server's time and the 5 minutes
+        that its clock can be slow, and with that the card keeps its times. Taken at their word, the four would date the whole
+        card a day ahead, because nothing else by satellite speaks against them."""
+        def edit(files):
+            with files["inbox"].open("a") as f:
+                for k, t in enumerate(range(3000, 3040, 10)):
+                    f.write(f"{T0 + t + 40},mail,{900 + k},{T0 + t + 40 + 86_400},good,{sim.data(Flight().beacon(t)).hex()}\n")
+        lie, none = judge(flight(sent(())), edit=edit).flight, judge(flight(sent(()))).flight
+        self.assertEqual(([m.t for m in lie.track], lie.slow), ([m.t for m in none.track], 300))
+
+    def test_as_many_mails_as_the_payloads_move_the_card(self):
+        """What stays open, as in the third review. Mails with beacons of the payload that anybody could hear by radio, each of which
+        says that it was sent a day before the server got it. The card goes by what more than half of the mails say. So one such
+        mail against two of the payload moves nothing, and two against two date the whole card 86,350 s back."""
+        def lies(n):
+            def edit(files):
+                with files["inbox"].open("a") as f:
+                    for k, t in enumerate(range(3000, 3000 + 10 * n, 10)):
+                        f.write(f"{T0 + t + 50},mail,{900 + k},{T0 + t + 50 - 86_400},good,{sim.data(Flight().beacon(t)).hex()}\n")
+            return edit
+        two = flight(sent([100, 400]))
+        clean, one, both = (judge(two, edit=edit).flight for edit in (None, lies(1), lies(2)))
+        self.assertEqual([m.t for m in one.track], [m.t for m in clean.track])
+        self.assertEqual([min(m.t for m in f.track if m.card) - T0 for f in (clean, both)], [sim.FIRST, sim.FIRST - 86_350])
+
+    def test_a_mail_of_anybodys_counts_as_a_message(self):
+        """What stays open, as in the third review: a mail is not checked for its sender. Nine messages came in the flight, one too
+        few for the mark. One mail with a beacon of the payload, which anybody could hear by radio, makes ten of them."""
+        def edit(files):
+            with files["inbox"].open("a") as f:
+                f.write(f"{T0 + 3050},mail,900,{T0 + 3030},good,{sim.data(Flight().beacon(3000)).hex()}\n")
+        nine = flight(sent([5130] + list(range(100, 900, 100))))
+        self.assertEqual([(line(s, MESSAGES).state, line(s, MESSAGES).value) for s in (judge(nine), judge(nine, edit=edit))],
+                         [(FAIL, "9, 1 of them made above 25 km"), (PASS, "10, 1 of them made above 25 km")])
+
     def test_beacon_twice_on_the_card(self):
         def twice(files):
             path = files["card"] / "B00000.BIN"
@@ -1966,16 +2101,18 @@ class OurClock(unittest.TestCase):
 class ReceiveLog(unittest.TestCase):
     """The reader alone. Seconds are GPS time, and ahead(t) is how far the computer's clock was ahead then."""
 
-    def read(self, *runs, ahead=lambda t: 0, change={}):
-        """runs: (start, stop, seconds of the beacons that it heard). change: {second: what is different in that beacon}."""
+    def read(self, *runs, ahead=lambda t: 0, change={}, also=(), sets=()):
+        """runs: (start, stop, seconds of the beacons that it heard). change: {second: what is different in that beacon}. also: (second,
+        beacon) of what somebody else sent. sets: what the live screen saw, see logs.Log."""
         rows = [(t, word, None) for start, stop, _ in runs for t, word in ((start, "start"), (stop, "stop"))]
         rows += [(t, "good", replace(made(t, t // 10), **change.get(t, {}))) for _, _, times in runs for t in times]
+        rows += [(t, "good", b) for t, b in also]
         with tempfile.TemporaryDirectory() as folder:
             path = pathlib.Path(folder, "log.csv")
             path.write_text("time,result,size,rssi_dbm,snr_db,offset_hz,data\n" + "".join(
                 f"{T0 + t + ahead(t):.3f},{word}," + (f"45,-110.0,-5.25,300,{beacon.encode(b).hex()}\n" if b else ",,,,\n")
                 for t, word, b in sorted(rows, key=lambda row: row[0])))
-            return logs.Log(path)
+            return logs.Log(path, sets)
 
     def test_clock_that_is_set_while_it_runs(self):
         """By 30 s, after 120 of 200 beacons. Each time goes by the beacons near it."""
@@ -2052,6 +2189,190 @@ class ReceiveLog(unittest.TestCase):
                 self.assertEqual([t - T0 for t, _ in log.heard], [t for _, _, times in runs for t in times])
                 self.assertEqual((len(log.misdated), [(run.start - T0, run.end - T0) for run in log.runs]),
                                  (wrong, [(start, end) for start, end, _ in runs]))
+
+    def test_a_date_that_only_its_sender_vouches_for(self):
+        """A beacon carries no key, so anybody can send one with a date and a counter of his choice. Before, the newest beacon of a log
+        began a new part of it if its counter went on as its date did, and it was dated by itself: one beacon that was dated an hour
+        ahead moved the clock of the live screen by an hour. Now such beacons are dated by when they were heard."""
+        for n in 1, 4, 6:
+            also = [(491 + k, replace(made(491 + k, 409), time=T0 + 4091 + k, lat_e7=5_000_000)) for k in range(n)]
+            log = self.read((-5, 505, range(0, 500, 10)), also=also)
+            self.assertEqual([t - T0 for t, b in log.heard if b.lat_e7], [491 + k for k in range(n)])
+            self.assertEqual((log.newest(), len(log.misdated), [(run.start - T0, run.end - T0) for run in log.runs]), (0, n, [(-5, 505)]))
+
+    def test_who_sends_more_often_counts_no_more(self):
+        """Five beacons a second for 200 s, dated an hour ahead with a counter to match, while the payload is heard every 10 s. Before,
+        the first of them began a new part of the log, and from there on the beacons of the payload were dated an hour ahead too."""
+        flood = [(500.1 + 0.2 * k, replace(made(500 + k // 5, 410 + k // 50), time=T0 + 4100 + k // 5, lat_e7=5_000_000 + k))
+                 for k in range(1000)]
+        log = self.read((-5, 1005, range(0, 1000, 10)), also=flood)
+        self.assertEqual([t - T0 for t, b in log.heard if not b.lat_e7], list(range(0, 1000, 10)))
+        self.assertEqual((log.newest(), len(log.misdated), [(run.start - T0, run.end - T0) for run in log.runs]), (0, 1000, [(-5, 1005)]))
+
+    def test_one_early_beacon_buys_a_burst_nothing(self):
+        """As in the third review. One beacon 50 s before the payload's first, dated an hour ahead, and from 500 s on five a second
+        for 200 s with that hour and counters to match. A level counted each of its beacons, up to one in 10 s since its first. With
+        the early beacon the whole burst counted, so it led from its 53rd beacon on, and by the end of it the 71 beacons of the
+        payload were all dated an hour off. Now a level counts the 10-s steps of our clock in which it was heard: 21 for the
+        burst with its early beacon, and 71 for the payload."""
+        flood = [(-50, replace(made(-50, 355), time=T0 + 3550, lat_e7=4_999_999))]
+        flood += [(500.1 + 0.2 * k, replace(made(500 + k // 5, 410 + k // 50), time=T0 + 4100 + k // 5, lat_e7=5_000_000 + k))
+                  for k in range(1000)]
+        log = self.read((-55, 705, range(0, 701, 10)), also=flood)
+        self.assertEqual([t - T0 for t, b in log.heard if not b.lat_e7], list(range(0, 701, 10)))
+        self.assertEqual((log.newest(), len(log.misdated), [(run.start - T0, run.end - T0) for run in log.runs]), (0, 1001, [(-55, 705)]))
+
+    def test_two_beacons_at_once_count_as_one_step_and_a_little(self):
+        """A level counts the 10-s steps of our clock in which it was heard, but no more of them than the time since its first beacon
+        allows. The payload was heard once. Then two beacons come a second apart, dated an hour ahead, one on each side of a step of
+        our clock. They count as one step and a tenth: that is more than the payload's one, so their date stands, but only until
+        the payload is heard again. Without that limit they would count as two steps, as many as the payload has after its second
+        beacon, and of two dates heard as often the one that led stands: the hour would stay until the payload's third beacon."""
+        pair = [(t, replace(made(t, 360 + n), time=T0 + t + 3600, lat_e7=5_000_000 + n)) for n, t in enumerate((9, 10))]
+        for ours, newest in ([5], -3600), ([5, 15], 0), ([5, 15, 25], 0):
+            self.assertEqual(self.read((-5, 35, ours), also=pair).newest(), newest, ours)
+
+    def test_one_beacon_in_the_first_step_and_one_in_each_after_it(self):
+        """What stays open as long as a beacon carries no key, as in the fourth review. A level counts its 10-s steps, but no more of
+        them than the time since its first beacon allows. Who is heard once in the payload's first step, once more in the next
+        step before the payload, and from there on every 10 s, counts a little more than the payload each time his beacon comes:
+        his hour stands from each of his beacons to the payload's next, for as long as he sends, and the payload loses no
+        beacon. Without his beacon in the first step nothing moves."""
+        def hour(n, t):
+            return t, replace(made(t, 360 + n), time=T0 + t + 3600, lat_e7=5_000_000 + n)
+        his = [hour(n, t) for n, t in enumerate((9, *range(10, 600, 10)))]
+        for first, end, newest in (0, 11, -3600), (0, 16, 0), (0, 291, -3600), (0, 296, 0), (0, 591, -3600), (0, 596, 0), (1, 591, 0):
+            log = self.read((-5, 605, [t for t in range(5, 600, 10) if t < end]), also=[row for row in his[first:] if row[0] < end])
+            self.assertEqual(log.newest(), newest, (first, end))
+
+    def test_who_loses_no_beacon_overtakes_a_payload_that_loses_some(self):
+        """What stays open as long as a beacon carries no key. The dates that were heard in the most 10-s steps of our clock are right,
+        and a sender near the receiver is heard in every step, which a payload far away is not. Here he begins 25 s after the
+        payload: one beacon every 10 s, dated an hour ahead with a counter to match. While the payload has lost two beacons or
+        fewer, nothing moves. With the third one he was heard in more steps, and from there on his hour stands, also after the
+        payload is heard again without a gap."""
+        strange = [(t, replace(made(t, 360 + t // 10), time=T0 + t + 3600, lat_e7=5_000_000 + t)) for t in range(25, 1000, 10)]
+        for lost, newest in ((300, 310), 0), ((300, 310, 320), -3600), ((300, 310, 320, 330), -3600):
+            log = self.read((-5, 1005, [t for t in range(0, 1000, 10) if t not in lost]), also=strange)
+            self.assertEqual(log.newest(), newest, lost)
+
+    def test_dates_that_come_while_the_payload_is_silent(self):
+        """What stays open as long as a beacon carries no key. Six beacons in a row, over 45 s or more, are taken for a clock that was set
+        back, if none of the payload comes between them. One whose date falls behind is taken at once for a clock that was set
+        forward, but by no more than the time since the payload was heard. Both end with the next beacon of the payload here,
+        where it was heard 50 times before them: see the next test."""
+        def ahead(t, k):                                                 # dated an hour ahead, with a counter to match
+            return t, replace(made(t, 360 + t // 10), time=T0 + t + 3600, lat_e7=5_000_000 + k)
+
+        def behind(t, by):
+            return t, replace(made(t, (t - by) // 10), time=T0 + t - by, lat_e7=5_000_000)
+        six, quiet, back = [ahead(505 + 9 * k, k) for k in range(6)], range(0, 500, 10), [*range(0, 500, 10), 600]
+        for n, (ours, also, heard, newest) in enumerate((
+                (quiet, six, [t + 3600 for t, _ in six], -3600),         # from 505 to 550 s
+                (quiet, six[:5], [t for t, _ in six[:5]], 0),
+                (quiet, [ahead(505 + 12 * k, k) for k in range(5)], [505 + 12 * k for k in range(5)], 0),    # five, in 48 s
+                (quiet, [ahead(505 + 8 * k, k) for k in range(6)], [505 + 8 * k for k in range(6)], 0),      # in 40 s
+                ([*quiet, 530], six, [t for t, _ in six], 0),            # one of the payload comes between them
+                (back, six, [t for t, _ in six], 0),                     # the payload is heard again at 600 s
+                (quiet, [behind(550, 50)], [500], 0), (back, [behind(550, 50)], [550], 0),
+                (quiet, [behind(550, 70)], [550], 0))):                  # more than the 60 s since the payload was heard
+            log = self.read((-5, 705, ours), also=also)
+            self.assertEqual(([t - T0 for t, b in log.heard if b.lat_e7], log.newest()), (heard, newest), n)
+
+    def test_six_in_a_row_stand_longer_where_a_part_is_young(self):
+        """What stays open as long as a beacon carries no key, as in the fourth review. Six beacons in a row, one in each 10-s step,
+        set the clock ahead while the payload is silent. Its next beacon takes that back only if the payload was then heard in
+        more steps of that part than they were: after six steps before them it was. After five, their hour stands until its
+        second beacon, and after three until its fourth."""
+        def ahead(t, k):
+            return t, replace(made(t, 360 + t // 10), time=T0 + t + 3600, lat_e7=5_000_000 + k)
+        for before, after, newest in (6, 1, 0), (5, 1, -3600), (5, 2, 0), (3, 3, -3600), (3, 4, 0):
+            last = 10 * (before - 1)
+            ours = [*range(0, last + 1, 10), *(last + 110 + 10 * k for k in range(after))]
+            log = self.read((-5, last + 255, ours), also=[ahead(last + 15 + 10 * k, k) for k in range(6)])
+            self.assertEqual(log.newest(), newest, (before, after))
+
+    def test_a_level_reaches_40_s_to_each_side_of_its_first_beacon(self):
+        """What stays open as long as a beacon carries no key, as in the fourth review. Dates are of one kind while they lie within 40 s
+        of the first of that kind in a part of the log. Without a strange beacon that first one is the payload's: two beacons
+        dated 38 s back move the clock by that much, and dated 45 s back they move nothing and are found wrong. If the first row
+        of the part is a strange beacon dated 39 s back, the payload's dates lie at one edge of the kind that it began: two
+        beacons dated up to 79 s back move the clock then."""
+        def back(t, by, n):
+            return t, replace(made(t, 400 + n), time=T0 + t - by, lat_e7=5_000_000 + n)
+        first = [back(-3, 39, 0)]
+        for before, by, newest in ((), 38, 38), ((), 45, 0), (first, 45, 45), (first, 79, 79), (first, 81, 0):
+            log = self.read((-5, 1005, range(0, 1000, 10)), also=[*before, back(1003, by, 1), back(1004, by, 2)])
+            self.assertEqual((log.newest(), len(log.misdated)), (newest, 2 * (not newest)), (len(before), by))
+
+    def test_of_two_dates_heard_as_often_the_older_one_stands(self):
+        """The log has one beacon of the payload, and then one that is dated an hour ahead with a counter to match. Each date was heard
+        once, so the older one stands, and our clock is not moved. What stays open: if the strange one comes first, it stands
+        until the payload was heard twice."""
+        def hour(t):
+            return t, replace(made(t, 360 + t // 10), time=T0 + t + 3600, lat_e7=5_000_000)
+        log = self.read((-5, 25, [0]), also=[hour(11)])
+        self.assertEqual((log.newest(), [bool(b.lat_e7) for b in log.misdated]), (0, [True]))
+        self.assertEqual([self.read((-5, 25, ours), also=[hour(1)]).newest() for ours in ([10], [10, 20])], [-3600, 0])
+
+    def test_dates_that_the_payload_repeats_are_no_wrong_dates(self):
+        """A GPS that reports nothing leaves the date as it is, so in three beacons it is 10, 20 and 30 s old. That is no other level
+        of our clock (APART), and none of the three counts as a beacon with a wrong date."""
+        stale = {t: {"time": T0 + 200} for t in (210, 220, 230)}
+        for ahead in 0, 7200:
+            log = self.read((-5, 505, range(0, 500, 10)), ahead=lambda t: ahead, change=stale)
+            self.assertEqual((log.misdated, [b.counter for _, b in log.heard if not log.new(b)]), ({}, [21, 22, 23]))
+
+    def test_a_date_before_the_newest_one_shows_no_clock_that_was_set_forward(self):
+        """A date that falls behind our clock is taken for a clock that was set forward only if it is not before the newest date that
+        was heard, so nobody can claim more of it than the time since that beacon. Here the receiver is started again, and a beacon
+        comes with a count that began again and a date of the day before. Or one comes with the payload's next count and a date
+        15 s before its newest. The count speaks against neither, the date does: both are dated by when they were heard."""
+        for runs, at, odd in (([(-5, 505, range(0, 500, 10)), (600, 705, [])], 650, replace(made(650, 0), time=T0 + 650 - 86_400)),
+                              ([(-5, 705, range(0, 500, 10))], 550, replace(made(550, 50), time=T0 + 475))):
+            log = self.read(*runs, also=[(at, replace(odd, lat_e7=5_000_000))])
+            self.assertEqual(([t - T0 for t, b in log.heard if b.lat_e7], log.newest(), len(log.misdated)), ([at], 0, 1))
+
+    def test_dates_that_fall_behind_do_not_win_by_lasting(self):
+        """Six beacons in a row over 45 s show a clock that was set back, because nothing else can show one. A clock that was set
+        forward shows with its first beacon or not at all. Here the receiver is started again and six beacons come, with counts that
+        began again and dates of the day before: all six are dated by when they were heard, and our clock is not a day ahead."""
+        also = [(605 + 9 * k, replace(made(605 + 9 * k, k), time=T0 + 605 + 9 * k - 86_400, lat_e7=5_000_000)) for k in range(6)]
+        log = self.read((-5, 505, range(0, 500, 10)), (600, 705, []), also=also)
+        self.assertEqual(([t - T0 for t, b in log.heard if b.lat_e7], log.newest(), len(log.misdated)),
+                         ([605 + 9 * k for k in range(6)], 0, 6))
+
+    def test_a_clock_that_the_live_screen_saw_being_set(self):
+        """Back by 600 s at 800 s, while the receiver was off for longer than that. No row is older than the one before it, so the log
+        alone shows it only with the sixth beacon after that, and until then it dates what it hears 600 s too early. The live
+        screen has a second clock, which nobody can set. It tells the reader by how much the first one was set and how many rows the
+        log had before that, and then the first beacon is dated right. That number may be too small. What stood in the log before
+        is not touched. And a beacon dated as before the clock was set, which takes back what only the log showed, changes nothing
+        then."""
+        def read(last, sets=(), also=()):
+            return self.read((-5, 305, range(0, 300, 10)), (1000, last + 8, range(1010, last + 1, 10)), ahead=lambda t: -600 * (t >= 800),
+                             sets=sets, also=also)
+        for last, sets, heard, start in ((1010, (), 410, 400), (1050, (), 450, 400), (1060, (), 1060, 1000),
+                                         (1010, [(32, -600)], 1010, 1000), (1010, [(5, -600)], 1010, 1000),
+                                         (1010, [(32, 600)], 410, 400), (1010, [(34, -600)], 410, 400)):
+            log = read(last, sets)
+            self.assertEqual((log.heard[-1][0] - T0, log.runs[1].start - T0, log.rows), (heard, start, 35 + (last - 1010) // 10),
+                             (last, sets))
+        old = (1065, replace(made(1065, 46), time=T0 + 465, lat_e7=5_000_000))
+        for sets, heard in ((), 410), ([(32, -600)], 1010):
+            self.assertEqual([t - T0 for t, _ in read(1060, sets, [old]).heard][-7:-1], [heard + 10 * k for k in range(6)])
+
+    def test_inside_a_level_two_dates_move_our_clock(self):
+        """What stays open, as in the third review. A level is 40 s wide, because a GPS that reports nothing leaves a date up to 30 s
+        old, and inside it the dates of all beacons count alike. Two beacons after the payload's newest, dated 39 s back, are the
+        middle one of the last three: our clock seems to be 39 s ahead, until the payload's next two. One such beacon moves
+        nothing."""
+        def back(t):
+            return t, replace(made(t, t // 10), time=T0 + t - 39, lat_e7=5_000_000)
+        for also, ours, newest in (([back(491), back(492)], range(0, 500, 10), 39), ([back(491)], range(0, 500, 10), 0),
+                                   ([back(491), back(492)], range(0, 520, 10), 0)):
+            log = self.read((-5, 525, ours), also=also)
+            self.assertEqual((log.newest(), log.misdated), (newest, {}), (len(also), len(ours)))
 
     def test_the_run_of_a_time(self):
         """The clock was 100 s ahead in the first run. The nearest beacons in its last minutes are those of the second one."""

@@ -39,8 +39,12 @@ WIND, GUST = {1: 5, 2: 10}, {1: 8, 2: 10}       # mph by helpers. A gust stays u
 SUMMER_KM, OTHER_KM = 200, 400                  # drift, May to September and the other months. PLAN G1
 BEACONS, HEARD = 30, 27                         # 5 minutes with one every 10 s (supervisor.h), and 90% of them (PLAN 3.1)
 FRESH = 30                                      # s: three missed beacons, as in supervisor.h
+FIT = 5                                         # of a run's newest are asked if the next beacon fits. Ours: two odd ones decide nothing
+APART = 8                                       # s between two beacons, at least, for a check to be go. Ours: the payload's are 10 s apart
+TRIED = 20                                      # beacons back, whose runs are tried. Ours: so many fill the 10 s between two of ours
 SITE_M = 50                                     # between the GPS height and --site-height. Ours
 CLOCK = 10                                      # s between the clock and GPS time, or that it may be set back. Ours: one beacon
+FAST = 60                                       # s: a clock that is further ahead makes every typed answer void, see fast(). Ours
 MESSAGE = 900                                   # s: three satellite messages at one every 5 minutes (satellite.h)
 RESTART = 900                                   # s without a restart. Ours: one every 5 minutes passes a look at 5 minutes
 WINDOW, BELOW = 900, 25000                      # s with the radio station off (PLAN 3.2), and m: above it no gap is allowed (PLAN 3.1)
@@ -130,46 +134,155 @@ def log(path, header):
     return out
 
 
+def fits(run, at, b, ahead):
+    """Whether the beacon `b`, heard at the time `at`, can be the next one of `run`. Its count is higher than the newest one's, and
+    more than half of the run's newest five (FIT) agree with it. So one that fits a strange beacon before it, and not ours, starts a
+    run of its own. It agrees with one of them if 10 s have passed for each count more, with up to 10 s less or 30 s more: the payload
+    makes a beacon every 10 s and holds that rhythm (supervisor.c). And its GPS time is as far behind this computer's clock as that
+    one's was, 40 s more or less: a GPS that reports nothing leaves the time up to 30 s old (supervisor.h). Where one of the two has
+    no GPS time, the times are not compared."""
+    newest = run[: -FIT - 1 : -1]
+    if not newest or b.counter <= newest[0][1].counter:
+        return False
+    yes = 0
+    for heard, old, was, _ in newest:
+        late = at - heard - 10 * (b.counter - old.counter)
+        yes += -CLOCK <= late <= FRESH and (None in (ahead, was) or abs(ahead - was) <= FRESH + CLOCK)
+    return 2 * yes > len(newest)
+
+
+def runs(rows):
+    """(runs, how many came a second time) for the beacons in `rows`, [(time heard, bytes, time heard as the log has it)] from old to
+    new. A run is a list of (time heard, beacon, how far its GPS time was behind that, time heard as the log has it). A beacon that
+    fits no run begins one: the payload has started again, or somebody else sent it. The same bytes once more belong to no run,
+    because the payload sends no beacon twice. Each is tried against the longest run and the runs of the 20 beacons before it (TRIED),
+    not against all, so a flood of them cannot make this slow. Twenty fill the time between two of the payload's. Where more than
+    that lie between two, its run can be cut, and the radio check is then no-go."""
+    found, seen, twice, longest, last = [], set(), 0, [], collections.deque(maxlen=TRIED)
+    for at, raw, t in rows:
+        b = beacon.decode(raw)[0]
+        if b and raw in seen:
+            twice += 1
+        elif b:
+            seen.add(raw)
+            ahead = at - b[0].time if b[0].valid & beacon.FIX else None
+            run = next((r for r in {id(r): r for r in (longest, *reversed(last))}.values() if fits(r, at, b[0], ahead)), None)
+            if run is None:
+                run = []
+                found.append(run)
+            run.append((at, b[0], ahead, t))
+            last.append(run)
+            longest = max(longest, run, key=len)
+    return found, twice
+
+
 def live(options, now):
-    """{item: (go, value, limit)}, measured from the two logs. What is not there is no-go."""
-    radio, heard = log(options.radio, RADIO_LOG), []
-    for t, raw in reversed(radio):
-        if not -CLOCK <= now - t <= 10 * BEACONS:
-            break                       # too old, or from before the clock was set back
-        found = beacon.decode(raw)[0]
-        if found and (not heard or found[0].counter < heard[-1][1].counter):        # a higher one is from before the payload started again
-            heard.append((t, found[0]))
-    fresh = heard and now - heard[0][0] <= FRESH
-    at, b = heard[0] if fresh else (0, beacon.Beacon())         # no valid bit is set in this one, so all but the satellite fail
-    count = sum(c.counter > b.counter - BEACONS for _, c in heard) if fresh else 0
-    rising = len(heard) > 1 and all(new.fpga_seq > old.fpga_seq for (_, new), (_, old) in zip(heard, heard[1:]))
-    error = ppm(packets.Record(b.fpga_flags, b.fpga_seq, 0, b.fpga_interval)) if b.valid & beacon.FPGA else None
-    known = {raw for t, raw in radio if -CLOCK <= now - t <= MESSAGE}   # an old beacon that comes late does not show that the modem works
+    """{item: (go, value, limit)}, measured from the two logs. What is not there is no-go.
+    The longest run of beacons that still goes on decides. A check is go only if every beacon of that run from the last 30 s says so,
+    and two of them were heard 8 s apart or more. Where they were not, the beacon before them is asked too, if it is a minute old at
+    most. So one beacon alone turns nothing to go, whoever sent it, and two in one burst do not either. The newest beacon is not
+    counted for the radio check: the 30 counts before its own are. While a beacon of another run is fresh, nobody can tell a payload
+    that has started again from a stranger, and the restarts and the clock are no-go.
+    Where a row is newer than the row after it, somebody set this computer's clock back between the two: no sender can do that. The
+    step is taken out of the times before it, with the 10 s that the payload lets pass from one beacon to the next. So a clock that
+    is set back cuts no run and makes no old beacon new. One that is set forward by more than 30 s cuts the run: after a silence as
+    long, nobody can tell the payload's next beacon from a stranger's.
+    What this does not catch, because a beacon carries no key yet: one with the payload's next count, sent before the payload's own,
+    joins its run. It can turn a check to no-go, and the payload's own beacon then counts as one of another run for 30 s. One with
+    a count that this receiver missed, sent at the time that fits, is counted for the radio check like the payload's own: 26 of 30
+    become 27 (test_a_missed_count_that_somebody_else_sends). A sender who covers every beacon of the payload with one of his own
+    is not noticed. And while no beacon of the payload is heard, a stranger's run is taken for it."""
+    rows, known, step, after = [], set(), 0.0, math.inf
+    for t, raw in reversed(log(options.radio, RADIO_LOG)):
+        if t > after:
+            step += t - after + 10
+        after = t
+        if not -CLOCK <= now - t + step <= MESSAGE:
+            break                       # too old. Or newer than now: the clock was set back since, and no age is known
+        known.add(raw)                  # an old beacon that comes late does not show that the modem works
+        if now - t + step <= 10 * BEACONS + 10:                         # 30 counts and the newest one
+            rows.append((t - step, raw, t))
+    found, twice = runs(rows[::-1])
+    going = [run for run in found if now - run[-1][0] <= FRESH and run[-1][0] == run[-1][3]]         # heard since the clock was set
+    best = max(going, key=len) if going else max(found, key=lambda run: run[-1][0], default=[])       # of two as long, the older one
+    heard, fresh = best[::-1], bool(going)
+    other = sorted(now - one[0] for run in found if run is not best for one in run)
+    near = fresh and bool(other) and other[0] <= FRESH
+    n = sum(now - one[0] <= FRESH for one in heard) if fresh else 0
+    while 0 < n < len(heard) and heard[0][0] - heard[n - 1][0] < APART and now - heard[n][0] <= 2 * FRESH:
+        n += 1                          # after two or three that were missed, the beacon before them is asked too
+    late = heard[:n]
+    both = n > 1 and late[0][0] - late[-1][0] >= APART
+    few = "" if both or not fresh else "one beacon so far" if n < 2 else "beacons too close"
+    b = heard[0][1] if fresh else beacon.Beacon()               # no valid bit is set in this one, so all but the satellite fail
+    count = sum(b.counter - BEACONS <= one[1].counter < b.counter for one in heard) if fresh else 0
+    rising = all(new[1].fpga_seq > old[1].fpga_seq for new, old in zip(heard, heard[1:BEACONS]))     # one alone shows nothing: `few`
     ages = [now - t for t, raw in log(options.inbox, INBOX_LOG) if raw in known and -CLOCK <= now - t <= MESSAGE]   # its own clock
-    full = sum(not c.valid & beacon.CARD for _, c in heard)
-    fix, volts, both = b.valid & beacon.FIX, b.battery_mv / 1000, beacon.OUTSIDE | beacon.BOARD
+    full = sum(not one[1].valid & beacon.CARD for one in heard[:BEACONS])
+    both_bits, strange = beacon.OUTSIDE | beacon.BOARD, "a beacon of another run"
     nothing = "not reported" if fresh else "no fresh beacon" if os.path.exists(options.radio) else "no such log"
 
-    def got(bits, text):
-        return text if b.valid & bits == bits else nothing
+    def got(x, bits, text):
+        return text if x.valid & bits == bits else nothing
+
+    def of_all(judge):
+        """(go, value) from the beacons that are asked: that of the newest one that is no-go, or else that of the newest."""
+        judged = [judge(one[1]) for one in late] or [judge(b)]
+        go, value = next((one for one in judged if not one[0]), judged[0])
+        return (False, few) if go and few else (bool(go), value)
+
+    def fix(x):
+        return x.valid & beacon.FIX and abs(x.alt_cm / 100 - options.site_height) <= SITE_M, got(x, beacon.FIX, f"{x.alt_cm / 100:.0f} m")
+
+    def battery(x):
+        volts = x.battery_mv / 1000
+        return x.valid & beacon.BATTERY and volts >= options.battery_min, got(x, beacon.BATTERY, f"{volts:g} V")
+
+    def warm(x):
+        return x.valid & both_bits == both_bits, got(x, both_bits, f"{x.outside_cc / 100:g} C outside, {x.board_cc / 100:g} C on the board")
+
+    def fpga(x):
+        error = ppm(packets.Record(x.fpga_flags, x.fpga_seq, 0, x.fpga_interval)) if x.valid & beacon.FPGA else None
+        return (rising and error is not None and round(abs(error), 3) < MAX_PPM,        # rounded: a float at the limit can lie below it
+                got(x, beacon.FPGA, "no clock reading" if error is None else f"{error:.1f} ppm"))
+
+    def clock():
+        """(go, value). Only beacons that were heard since the clock was last set back say how it goes now. The value stands alone
+        only if those that are asked all have a GPS time and all say go, or all say no-go: it is the smallest of them then. For
+        no-go the radio check has to be go as well, 27 of the run's newest 31 beacons have to carry a GPS time that lies 40 s from
+        that value at most, and none may lie further from it. Before that, too few beacons say so to believe them rather than this
+        computer's clock, and one without a GPS time says nothing. A value over a minute needs more: each of those GPS times has
+        to read over a minute too. The beacons that are asked can be two rows of anybody's, and dated 40 s further back than the
+        payload's they carried a clock that was 25 s fast over the minute. fast() goes by a value that stands alone."""
+        since = [(bool(x.valid & beacon.FIX), abs(t - x.time), t - x.time, at) for at, x, _, t in late if at == t]
+        if few or len(since) < 2 or since[0][3] - since[-1][3] < APART:
+            return False, few or nothing if not since else few or "set a moment ago"
+        said = [f"{lag:+.0f} s" if fix else nothing for fix, _, lag, _ in since]
+        if all(fix for fix, _, _, _ in since) and len({off <= CLOCK for _, off, _, _ in since}) == 1:
+            _, off, lag, _ = min(since)
+            lags = [t - x.time for at, x, _, t in heard[: BEACONS + 1] if x.valid & beacon.FIX and at == t]
+            far = [f"{one:+.0f} s" for one in lags if abs(one - lag) > FRESH + CLOCK or round(one) <= FAST < round(lag)]
+            few_say_so = min(count, len(lags) - len(far)) < HEARD
+            return off <= CLOCK, f"{lag:+.0f} s" + ("" if off <= CLOCK else f", by fewer than {HEARD} beacons" if few_say_so else
+                                                   f", {far[0]} in a beacon before" if far else "")
+        odd = next((i for i, value in enumerate(said) if value != said[0]), 0)
+        return False, said[0] + (f", {said[odd]} in {'the beacon' if odd == 1 else 'a beacon'} before" if odd else "")
 
     return {
-        "radio": (count >= HEARD, f"{count} of {BEACONS}" + (f", newest {now - heard[0][0]:.0f} s old" if heard else ""),
-                  f"at least {HEARD}"),
-        "restarts": (10 * b.counter >= RESTART, f"none for {b.counter // 6} min" if fresh else nothing, "none for 15 minutes"),
-        "memory card": (fresh and not full, nothing if not fresh else f"took no data in {full} of {len(heard)} beacons" if full else
-                        "takes data", "took data for 5 minutes"),
-        "fix": (fix and abs(b.alt_cm / 100 - options.site_height) <= SITE_M, got(beacon.FIX, f"{b.alt_cm / 100:.0f} m"),
-                f"{options.site_height:g} m, {SITE_M} m more or less"),
-        "battery": (b.valid & beacon.BATTERY and volts >= options.battery_min, got(beacon.BATTERY, f"{volts:g} V"),
-                    f"at least {options.battery_min:g} V"),
-        "temperatures": (b.valid & both == both, got(both, f"{b.outside_cc / 100:g} C outside, {b.board_cc / 100:g} C on the board"),
-                         "both report"),
-        "fpga": (rising and error is not None and round(abs(error), 3) < MAX_PPM,       # rounded: a float at the limit can lie below it
-                 got(beacon.FPGA, "no clock reading" if error is None else f"{error:.1f} ppm"), f"sequence rising, below {MAX_PPM} ppm"),
+        "radio": (count >= HEARD, f"{count} of {BEACONS}" + (f", newest {now - heard[0][0]:.0f} s old" if heard else "")
+                  + f", {len(other)} of another run" * bool(other) + f", {twice} heard twice" * bool(twice), f"at least {HEARD}"),
+        "restarts": (10 * b.counter >= RESTART and both and not near, f"{strange} {max(0, other[0]):.0f} s ago" if near else
+                     nothing if not fresh else few or f"none for {b.counter // 6} min", "none for 15 minutes"),
+        "memory card": (fresh and both and not full, nothing if not fresh else
+                        f"took no data in {full} of {len(heard[:BEACONS])} beacons" if full else few or "takes data",
+                        "took data for 5 minutes"),
+        "fix": (*of_all(fix), f"{options.site_height:g} m, {SITE_M} m more or less"),
+        "battery": (*of_all(battery), f"at least {options.battery_min:g} V"),
+        "temperatures": (*of_all(warm), "both report"),
+        "fpga": (*of_all(fpga), f"sequence rising, below {MAX_PPM} ppm"),
         "satellite": (bool(ages), f"{min(ages):.0f} s ago" if ages else "none" if os.path.exists(options.inbox) else "no such log",
                       "by satellite and by radio within 15 minutes"),
-        "clock": (fix and abs(at - b.time) <= CLOCK, got(beacon.FIX, f"{at - b.time:+.0f} s"), f"{CLOCK} s apart or less"),
+        "clock": (*((False, f"not judged: {strange}") if near else clock()), f"{CLOCK} s apart or less"),
     }
 
 
@@ -240,8 +353,14 @@ def cut(entries):
 
 
 def fast(clock):
-    """Whether the value of the clock check is over a minute ahead. Up to 30 s can be a GPS that has lost its fix (supervisor.h)."""
-    return clock.startswith("+") and int(clock[1:-2]) > 60
+    """Whether the value of the clock check is over a minute ahead, and says nothing else. live() writes it so only if every beacon
+    that is asked finds that, in a run that passes the radio check, in which 27 or more of the newest 31 beacons carry a GPS time of
+    their own, and each of those lies within 40 s of the value and reads over a minute too. Up to 30 s can be a GPS that has lost
+    its fix (supervisor.h). A sender can still make this true if those 27 are his and none of the 31 is one of the payload's with a
+    GPS time. That needs minutes in which the payload is not heard or has no fix: a beacon carries no key yet. And he can keep it
+    from being true: one row of his that reads a minute or less, within 40 s of the value, does so while it is one of the 31."""
+    found = re.fullmatch(r"\+(\d+) s", clock)
+    return bool(found) and int(found[1]) > FAST
 
 
 class Back(Exception):

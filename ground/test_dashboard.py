@@ -17,6 +17,7 @@ from types import SimpleNamespace
 from unittest import mock
 from xml.dom import minidom
 
+import beacon
 import countdown
 import dashboard
 import live
@@ -1557,6 +1558,23 @@ class DamagedLogs(Case):
             json.dumps(x, allow_nan=False)                                       # what is not a number would break both pages
             json.dumps(live.public(x), allow_nan=False)
 
+    def test_a_value_with_lists_inside_lists(self):
+        """In a line of the flight record that json reads: 100,000 lists inside each other where a time, a kind or a reason
+        belongs. A security review made them. Before, the scorer and this page stopped with an error of Python when they met the
+        first, the page also at the second, and before the release at the third. Now each is a line that cannot be read."""
+        deep = b"[" * 100_000 + b"]" * 100_000
+        lines = (b'{"time": ' + deep + b', "kind": "release"}', b'{"time": 1800000900.0, "kind": ' + deep + b'}',
+                 b'{"time": 1800000900.0, "kind": "hold", "reason": ' + deep + b'}')
+        for t in (-300, 3000):
+            files = self.files(t)
+            clean, whole = live.look(T0 + t + 2, **files), files["record"].read_bytes()
+            for line in lines:
+                files["record"].write_bytes(whole + line + b"\n")
+                x = live.look(T0 + t + 2, **files)
+                self.assertEqual((x["phase"], x["lines"], x.get("place")), (clean["phase"], clean["lines"] + 1, clean.get("place")))
+                s = score.Flight(radio=[files["radio"]], inbox=files["inbox"], record=files["record"])
+                self.assertEqual(s.record[-1][::2], (None, "cannot be read"))
+
     def test_an_error_keeps_the_figures_and_is_shown_to_the_crew_only(self):
         files, now = self.files(3000), [T0 + 3000]
         flight = dashboard.Flight({k: files[k] for k in ("radio", "inbox", "record")}, files["station"], lambda: now[0])
@@ -1720,6 +1738,359 @@ class DamagedLogs(Case):
             fake = SimpleNamespace(clock_gettime=lambda which: which, monotonic=lambda: "python", **{k: known[k] for k in names})
             with mock.patch.object(dashboard, "time", fake):
                 self.assertEqual(dashboard.steady(), asked)
+
+
+class Strangers(Case):
+    """Rows in the logs that the payload did not send. A security review made them, and each test here is one of its findings."""
+
+    def test_mails_that_date_themselves_an_hour_ahead(self):
+        """Four of them, with beacons of the same hour, 55 km from the payload and at 10 km. Before, the page took their hour for
+        true: it went from falling to rising, showed their place, and said that nothing had come for 60 minutes and that the clock
+        of this computer was behind. Now it shows the flight as without them, and a note says how many positions are left out.
+        After the first repair the marks of the satellite link were empty then: a message that arrives before it was sent cannot
+        be timed, so four mails that anybody can write took them from the page. Now they are as with mails that do not lie about
+        the time at which they were sent."""
+        files, real = self.files(7000), self.flight.beacon(6990)
+        clean, text, pages = live.look(T0 + 7002, **files), files["inbox"].read_text(), []
+        for lie in (True, False):
+            rows = ""
+            for k in range(4):
+                came = T0 + 6962 + 10 * k
+                b = replace(real, counter=real.counter + 360 + k, time=real.time + 3600 + 10 * k, lat_e7=real.lat_e7 + 5_000_000,
+                            alt_cm=1_000_000 - 5000 * k)
+                rows += f"{came:.3f},mail,{900 + k},{b.time + 15 if lie else came},good,{beacon.encode(b).hex()}\n"
+            files["inbox"].write_text(text + rows)
+            pages.append(live.look(T0 + 7002, **files))
+        lied, plain = pages
+        self.assertEqual(lied, {**plain, "notes": plain["notes"] + [
+            "Satellite messages by mail whose position is left out: 4. The time in their beacon is 30 s or more after the time at "
+            "which the mail server got the message, and only that time is one that no sender can set. If the clock of the server was "
+            "slow by so much, good positions are lost here."]})
+        self.assertEqual([name for name, state, _, _ in lied["marks"]["Satellite link"] if state is None], [])
+        self.assertEqual((clean["phase"], clean["warnings"], "place" in clean["landing"]), ("falling", [], True))
+        for name in ("phase", "clock", "warnings", "cautions", "place", "height_m", "rate_m_s", "aim", "landing", "map", "radio_s"):
+            self.assertEqual(lied[name], clean[name], name)
+
+    def test_a_mail_server_whose_clock_is_slow(self):
+        """By 100 s, twelve minutes after the receiver was stopped: the page has the payload's place from the satellite alone. Each
+        mail says that it was sent 80 s after the server got it. After the first repair the server's time counted alone then, and
+        the position of each of those messages was left out: the page stayed at the place where the receiver had heard it last.
+        Now the time is believed that every mail agrees on, and the page is as with a right clock."""
+        files = self.files(7000)
+        clean = live.look(T0 + 7002, **files)
+        head, *rows = files["inbox"].read_text().splitlines()
+        files["inbox"].write_text("\n".join([head, *(",".join([f"{float(r.split(',')[0]) - 100:.3f}", *r.split(",")[1:]]) for r in rows)])
+                                  + "\n")
+        x = live.look(T0 + 7002, **files)
+        self.assertEqual(x["notes"], clean["notes"] + ["The clock of the mail server was at least 80 s behind: every mail says that it "
+                                                       "was sent that long after the server got it, or later. So much is added to the "
+                                                       "times of that server."])
+        self.assertEqual((clean["place"], clean["place_s"] < 100, clean["warnings"]), ((0.0, 0.9702), True, []))
+        for name in ("phase", "clock", "warnings", "cautions", "place", "place_s", "height_m", "rate_m_s", "aim", "landing", "map",
+                     "radio_s", "satellite_s", "receiver", "quiet"):
+            self.assertEqual(x[name], clean[name], name)
+
+    def test_beacons_by_radio_that_date_themselves_an_hour_ahead(self):
+        """Each has the counter that the payload would have then, and a place half a degree to the north. One or four of them, after
+        the newest beacon of the payload: before, the page took their hour for true. It showed T+ 1 h 50 min in place of 50 min and
+        their place, and said nothing. Now it shows the flight as without them. Two after each beacon of the payload, for the last
+        15 minutes: before, the page followed them and said nothing, because it looked for a second track among the positions
+        of the last 15 minutes by their dates. Now it stays with the payload and says that there are two tracks.
+        What stays, because nothing in a beacon tells whose it is: the link figures count each like one of the payload's. Its
+        count looks like 360 lost beacons, the next one with a count that is not higher like a logger that started again, and
+        the readings of the newest beacon are its own."""
+        files = self.files(3000)
+        clean, text, real = live.look(T0 + 3002, **files), files["radio"].read_text(), self.flight.beacon(2990)
+        self.assertEqual((clean["clock"], clean["place"], clean["warnings"]), ({"s": 3002, "release": True}, (0.0, 0.4186), []))
+        for n in 1, 4:
+            files["radio"].write_text(text)
+            self.also(files, [(2996 + k, replace(real, counter=real.counter + 361, time=real.time + 3606 + k,
+                                                 lat_e7=real.lat_e7 + 5_000_000)) for k in range(n)])
+            x = live.look(T0 + 3002, **files)
+            again = [f"The payload's logger started again {n - 1} times, the last time at T+0:50."] * (n > 1)
+            self.assertEqual({k for k in x if x[k] != clean[k]},
+                             {"beacons", "radio_s", "snr_db", "rows", "marks", *["cautions"] * (n > 1)}, n)
+            self.assertEqual((x["cautions"], x["beacons"]["lost"], x["beacons"]["last"]["position"]), (again, 360, [0.5, 0.4186]), n)
+            self.assertEqual([b for group, rows in x["marks"].items() for a, b in zip(clean["marks"][group], rows) if a != b],
+                             [("Accepted packets that are wrong", "met", f"0 wrong of {360 + n}", "none")], n)
+        files["radio"].write_text(text)
+        self.also(files, [(at, replace(b, counter=b.counter + 360, time=b.time + 3600)) for at, b in self.track(2100, 3000, 2)])
+        x = live.look(T0 + 3002, **files)
+        self.assertEqual((x["clock"], x["place"], x["aim"], x["landing"], x["phase"]),
+                         (clean["clock"], clean["place"], clean["aim"], clean["landing"], clean["phase"]))
+        self.assertEqual(x["warnings"], [
+            "89 of the 269 positions of the last 15 minutes do not fit the other 180: nothing flies from one to the next that fast. This "
+            "page follows the 89. The newest of the 180, 4 s ago: 0.50000, 0.41860 at 12.2 km, bearing 40\u00b0, 55.5 km away. Either "
+            "somebody else sends beacons like ours, or its GPS is broken. Believe no place, height or speed on this page until the "
+            "backup tracker has told which is true."])
+
+    def test_a_beacon_that_is_sent_before_the_crew_sets_the_clock(self):
+        """As DamagedLogs.test_the_clock_is_set_while_nothing_is_heard: back by 600 s at 6500 s, in the radio-off window. An hour
+        before that somebody sent one beacon that is dated 600 s ahead. This program tells the reader of the receive log what it
+        saw: the clock was set by 600 s, and the log had so many rows then. A date before those rows does not show that. So the
+        beacon uses nothing up, and the page is right with the first beacon after the window."""
+        self.parachute()
+        now, odd = [0], replace(self.flight.beacon(2990), counter=359, time=T0 + 3596, lat_e7=5_000_000)
+        flight = dashboard.Flight({}, self.flight.stations[0].place, lambda: T0 + now[0] - 600 * (now[0] > 6500), lambda: now[0])
+        for now[0], tile in ((6490, "13 min left"), (6510, "12 min left"), (7000, "4 min left"), (7265, "Over"), (7275, "Over"),
+                             (7400, "Over")):
+            files = self.files(now[0])
+            self.also(files, [(2996, odd)])
+            self.set_clock(files, 6500, -600)
+            flight.files = {k: files[k] for k in ("radio", "inbox", "record")}
+            x = flight.look()
+            self.assertAlmostEqual(x["clock"]["s"], now[0], delta=2, msg=now[0])
+            self.assertEqual((x["receiver"][0], x["warnings"]), (tile, []), now[0])
+
+    def also(self, files, heard):
+        """Puts more rows into the receive log: [(second at which it is heard, beacon)]."""
+        head, *rows = files["radio"].read_text().splitlines()
+        rows = [(float(row.split(",")[0]), row) for row in rows]
+        rows += [(T0 + t, f"{T0 + t:.3f},good,45,-60,9.5,2100,{beacon.encode(b).hex()}") for t, b in heard]
+        files["radio"].write_text("\n".join([head, *(row for _, row in sorted(rows))]) + "\n")
+
+    def track(self, since, until, each=1, north=5_000_000, up=-300_000):
+        """A second track as the review made it: after each beacon of ours that is heard in these seconds, so many with its count,
+        from half a degree further north and 3 km lower."""
+        out = []
+        for t in sorted(s for s in self.flight.stations[0].heard if since <= s <= until):
+            real = self.flight.beacon(t)
+            for k in range(each):
+                at = t + 1.25 + 10 * (k + 1) / (each + 1)
+                out.append((at, replace(real, time=round(T0 + at - 1.25), lat_e7=real.lat_e7 + north, alt_cm=real.alt_cm + up)))
+        return [(at, b) for at, b in out if at <= until + 1.25]
+
+    def test_a_second_track_between_our_beacons(self):
+        """For the last 15 minutes of the climb. With two of its beacons after each of ours it has more, and the map and the
+        antenna's direction follow it, 55 km from the payload. With one, the page shows the payload's place. Before, it said
+        nothing in either case. Nothing in a beacon tells which track is ours, so the page still cannot choose. Now it says that
+        they do not fit, which it follows, and where the newest one of the others is."""
+        files = self.files(3000)
+        clean = live.look(T0 + 3002, **files)
+        self.assertEqual((clean["warnings"], clean["place"], clean["aim"]["bearing"]), ([], (0.0, 0.4186), 90))
+        text, end = files["radio"].read_text(), ("Either somebody else sends beacons like ours, or its GPS is broken. Believe no place, "
+                                                 "height or speed on this page until the backup tracker has told which is true.")
+        for each, place, bearing, said in (
+                (2, (0.5, 0.4186), 40, "89 of the 269 positions of the last 15 minutes do not fit the other 180: nothing flies from one "
+                 "to the next that fast. This page follows the 180. The newest of the 89, 11 s ago: 0.00000, 0.41860 at 15.2 km, "
+                 "bearing 90\u00b0, 55.5 km away. "),
+                (1, (0.0, 0.4172), 90, "89 of the 179 positions of the last 15 minutes do not fit the other 90: nothing flies from one "
+                 "to the next that fast. This page follows the 89. The newest of the 90, 6 s ago: 0.50000, 0.41860 at 12.2 km, "
+                 "bearing 40\u00b0, 55.5 km away. ")):
+            files["radio"].write_text(text)
+            self.also(files, self.track(2100, 3000, each))
+            x = live.look(T0 + 3002, **files)
+            self.assertEqual((x["warnings"], x["place"], round(x["aim"]["bearing"])), ([said + end], place, bearing), each)
+        # A warning of the page's own stays, after this one. In the fall, just before the receiver is stopped:
+        files = self.files(6290)
+        own = live.look(T0 + 6292, **files)["warnings"]
+        self.assertEqual([w.split(".")[0] for w in own], ["IT FALLS TOO FAST"])
+        self.also(files, self.track(5390, 6290, 2))
+        x = live.look(T0 + 6292, **files)
+        self.assertEqual(([w.split(":")[0] for w in x["warnings"][:1]], x["warnings"][1:]),
+                         (["89 of the 269 positions of the last 15 minutes do not fit the other 180"], own))
+        # In the fall, twelve minutes after the receiver was stopped. The second track ended with it, and the satellite's positions
+        # go on. The 41 are its 40 and the newest one by satellite, which the payload can have reached from them in ten minutes.
+        # So the page shows the right place again, and warns as long as the 15 minutes hold both.
+        files = self.files(7000)
+        self.assertEqual(live.look(T0 + 7002, **files)["warnings"], [])
+        self.also(files, self.track(6100, 6300, 2))
+        x = live.look(T0 + 7002, **files)
+        self.assertEqual((x["warnings"], x["place"]), ([
+            "21 of the 62 positions of the last 15 minutes do not fit the other 41: nothing flies from one to the next that fast. This "
+            "page follows the 41. The newest of the 21, 6 min ago: 0.00000, 0.92820 at 11.8 km, bearing 90\u00b0, 55.6 km away. " + end],
+            (0.0, 0.9702)))
+
+    def test_a_second_track_that_dates_itself_half_a_minute_off(self):
+        """As in the third review: two beacons after each of ours for the last 15 minutes of the climb, dated up to 39 s ahead of
+        ours or behind. They are more, so the clock of this page goes by their dates, and by that clock ours carry positions
+        that are not new. Before, only new positions were compared: the page followed the strange track, 55 km from the payload,
+        and said nothing. Now every position that came by radio in those 15 minutes is compared, whatever the date in its beacon.
+        The page still follows the strange track, and its clock is off by what that track says: nothing in a beacon tells which
+        is ours. But it says that there are two. A sender that stands still and dates itself an hour off is seen as before.
+        Twelve beacons without a fix say nothing, wherever they say they are: such a beacon has no position."""
+        files = self.files(3000)
+        text, end = files["radio"].read_text(), ("Either somebody else sends beacons like ours, or its GPS is broken. Believe no place, "
+                                                 "height or speed on this page until the backup tracker has told which is true.")
+        for off, ours, theirs in (30, 88, 176), (-30, 92, 180), (6, 89, 179), (-39, 93, 180):
+            files["radio"].write_text(text)
+            self.also(files, [(at, replace(b, time=b.time + off)) for at, b in self.track(2100, 3000, 2)])
+            x = live.look(T0 + 3002, **files)
+            self.assertEqual((x["place"], round(x["aim"]["bearing"])), ((0.5, 0.4186), 40), off)
+            self.assertEqual(x["warnings"], [
+                f"{ours} of the {ours + theirs} positions of the last 15 minutes do not fit the other {theirs}: nothing flies from one "
+                f"to the next that fast. This page follows the {theirs}. The newest of the {ours}, 11 s ago: 0.00000, 0.41860 at "
+                "15.2 km, bearing 90\u00b0, 55.5 km away. " + end], off)
+            self.assertAlmostEqual(x["clock"]["s"], 3002 + off, delta=1, msg=off)
+        files["radio"].write_text(text)
+        still = replace(self.flight.beacon(2990), lat_e7=5_000_000)
+        twelve = [(2880.5 + 10 * k, replace(still, counter=still.counter + 361 + k, time=T0 + 6480 + 10 * k)) for k in range(12)]
+        self.also(files, twelve)
+        x = live.look(T0 + 3002, **files)
+        self.assertEqual(([w.split(":")[0] for w in x["warnings"]], x["place"]),
+                         (["12 of the 101 positions of the last 15 minutes do not fit the other 89"], (0.0, 0.4186)))
+        for fix, said in (beacon.FIX, ["12 of the 101 positions of the last 15 minutes do not fit the other 89"]), (0, []):
+            files["radio"].write_text(text)
+            self.also(files, [(at, replace(b, valid=b.valid & ~beacon.FIX | fix, lat_e7=b.lat_e7 + 100_000 * k))
+                              for k, (at, b) in enumerate(twelve)])
+            self.assertEqual([w.split(":")[0] for w in live.look(T0 + 3002, **files)["warnings"]], said, fix)
+
+    def test_a_second_track_while_the_payload_lies_still(self):
+        """As in the fourth review. The payload has lain where it landed for 27 minutes, so every beacon of it carries the position of
+        the one before. For the last 17 minutes a sender half a degree north has sent two or three beacons after each of ours,
+        dated up to 39 s ahead of ours or behind: they are more, the clock of this page goes by them, and by that clock ours are
+        not new. A position that an earlier beacon had already was left out here, because a silent GPS repeats its last one. So
+        every beacon of the payload was left out, the sender's alone formed one track, and the page showed his place, 55 km from
+        the payload, and said nothing. Now a beacon is such a repeat only if it carries the date of the earlier one too, as with
+        a silent GPS: the date of a payload that lies still goes on. The page still follows the sender, but it says that there
+        are two. One who gives his beacons the dates of ours and a place of his own is compared as well."""
+        for n, t in enumerate(range(LAST + 10, 9501, 10)):
+            self.flight.beacons[0][t] = simulate_flight.made(t, 900 + n)
+        station = self.flight.stations[0]
+        station.heard |= set(range(LAST + 10, 9501, 10))
+        station.rows[-1] = (9600, "stop", b"")
+        files = self.files(9400)
+        text = files["radio"].read_text()
+        self.assertEqual([live.look(T0 + 9402, **files)[k] for k in ("place", "warnings")], [(0.0, 1.0906), []])
+        for each, off in (2, 30), (2, -30), (2, 6), (3, 39):
+            files["radio"].write_text(text)
+            self.also(files, [(at, replace(b, time=b.time + off)) for at, b in self.track(8350, 9400, each, up=0)])
+            x = live.look(T0 + 9402, **files)
+            said = f"89 of the {89 + 90 * each} positions of the last 15 minutes do not fit the other {90 * each}"
+            self.assertEqual((x["place"], [w.split(":")[0] for w in x["warnings"]]), ((0.5, 1.0906), [said]), (each, off))
+        files["radio"].write_text(text)                                          # 5 s after each of ours, with its date
+        self.also(files, [(at, replace(b, time=b.time - 5)) for at, b in self.track(8350, 9400, 1, up=0)])
+        x = live.look(T0 + 9402, **files)
+        self.assertEqual((x["place"], [w.split(":")[0] for w in x["warnings"]]), ((0.0, 1.0906), ["89 of the 179 positions of the last 15 minutes do not fit the other 90"]))
+
+    def test_two_strange_beacons_show_a_false_fall(self):
+        """What stays open, as in the fourth review. Fewer than six positions that fit each other bring no warning of a second track,
+        and the page shows the newest position that fits the track, whoever sent it. Here two beacons come by radio, each half a
+        second after one of ours, dated right, with the place where the payload was 90 s before: 450 m lower. The page shows that
+        place and a fall, and warns of nothing. One such beacon changes nothing."""
+        files = self.files(1000)
+        text, old, rising = files["radio"].read_text(), self.flight.beacon(900), ("rising", (0.0, 0.1386), 5250.0)
+        for n, seen in (0, rising), (1, rising), (2, ("falling", (0.0, 0.126), 4800.0)):
+            files["radio"].write_text(text)
+            self.also(files, [(t + 1.75, replace(old, counter=self.flight.beacon(t).counter, time=T0 + t + 1)) for t in (1000, 990)[:n]])
+            x = live.look(T0 + 1002, **files)
+            self.assertEqual((x["phase"], x["place"], x["height_m"], x["warnings"]), (*seen, []), n)
+
+    def test_a_gps_that_falls_silent_is_no_second_track(self):
+        """With a silent GPS the payload repeats its last date and position, for up to 30 s. Here it does so in every minute of the
+        last 15, in a wind of 62 m/s: its next fix lies 2.5 km from the place that it repeated 10 s before, and nothing flies that
+        fast. Such a beacon is not new, and it is not compared here either: an earlier one had its date and its position. If it were
+        compared, so many of them would not fit the others that the page would warn of a second track."""
+        for t in range(2100, 3001, 10):
+            self.flight.change([t], lon_e7=2100 * 1400 + (t - 2100) * 5600)
+        for t in range(2100, 3000, 60):
+            b = self.flight.beacon(t)
+            self.flight.change([t + 10, t + 20, t + 30], time=b.time, lat_e7=b.lat_e7, lon_e7=b.lon_e7, alt_cm=b.alt_cm)
+        x = live.look(T0 + 3002, **self.files(3000))
+        self.assertEqual((x["warnings"], x["place"]), ([], (0.0, 0.7924)))
+
+    def test_a_mail_that_comes_before_its_own_beacon(self):
+        """As in the third review. A mail comes 291 s before the beacon in it is heard by radio, at the date that it carries: a
+        sender mailed a beacon of his own before he sent it. Before, that one beacon showed a mail server whose clock is 291 s
+        slow, and what a mail said about its sending was believed for so much longer. Three mails with beacons dated 5 minutes
+        after they came, 3 km below the payload and falling, then took the page: T+ was 5 minutes ahead, the place and the height
+        were theirs, it said that the payload falls, and that this computer's clock is behind. All the time the payload was
+        heard by radio. Now the middle one of all such beacons counts. Eleven of the payload were heard 39 s before the server
+        got their messages, so its clock is not slow, the three positions are left out, and a note counts them.
+        What stays: one such mail is a message that arrived before it was sent, so the three marks of the satellite link are
+        blank. The age of the newest message is that of the sender's, and his beacon counts in the link figures. And he needs more
+        such beacons than the payload has: after its first message one of his shows no slow clock, and two do."""
+        files = self.files(3200)
+        clean, real, odd = live.look(T0 + 3202, **files), self.flight.beacon(3190), replace(self.flight.beacon(2990), counter=9000,
+                                                                                         time=T0 + 2996)
+        with files["inbox"].open("a") as f:
+            f.write(f"{T0 + 2706:.3f},mail,900,{T0 + 2706},good,{beacon.encode(odd).hex()}\n")
+            for k in range(3):
+                b = replace(real, counter=9001 + k, time=T0 + 3480 + 5 * k, alt_cm=real.alt_cm - 300_000 - 20_000 * k)
+                f.write(f"{T0 + 3180 + 5 * k:.3f},mail,{901 + k},{b.time + 5},good,{beacon.encode(b).hex()}\n")
+        self.also(files, [(2997.25, odd)])
+        x = live.look(T0 + 3202, **files)
+        self.assertEqual((clean["phase"], clean["clock"], clean["warnings"], clean["notes"]),
+                         ("rising", {"s": 3202, "release": True}, [], []))
+        for name in ("phase", "clock", "place", "height_m", "rate_m_s", "aim", "landing", "warnings", "radio_s"):
+            self.assertEqual(x[name], clean[name], name)
+        self.assertEqual(x["notes"], [
+            "Satellite messages by mail whose position is left out: 3. The time in their beacon is 30 s or more after the time at "
+            "which the mail server got the message, and only that time is one that no sender can set. If the clock of the server was "
+            "slow by so much, good positions are lost here."])
+        self.assertEqual(([state for _, state, _, _ in x["marks"]["Satellite link"]], round(x["satellite_s"]), round(clean["satellite_s"])),
+                         ([None, None, None], 11, 151))
+        self.assertEqual({name for name in x if x[name] != clean[name]},
+                         {"beacons", "cautions", "height", "map", "marks", "notes", "rows", "satellite_s"})
+        slow = ["The clock of the mail server was at least 290 s behind: the receiver heard a beacon that long after the server says "
+                "it got the message with it. So much is added to the times of that server."]
+        for his, notes in (1, []), (2, slow):
+            files = self.files(100)                                    # one message of the payload has come, 39 s after its beacon
+            for k in range(his):
+                odd = replace(self.flight.beacon(90), counter=9000 + k, time=T0 + 96 - 10 * k)
+                with files["inbox"].open("a") as f:
+                    f.write(f"{T0 - 194 - 10 * k:.3f},mail,{900 + k},{T0 - 194 - 10 * k},good,{beacon.encode(odd).hex()}\n")
+                self.also(files, [(97.25 - 10 * k, odd)])
+            self.assertEqual(live.look(T0 + 102, **files)["notes"], notes, his)
+
+    def test_two_strange_tracks_after_ours_has_ended(self):
+        """Twenty minutes after the payload's last beacon. It lies on the ground. Two senders stand still, 50 degrees to the north and
+        to the south: nothing gets there from where it lies. So the page stays at its place, and the warning does not say that the
+        page follows one of them."""
+        now = LAST + 1202
+        files, real = self.files(now - 2), self.flight.beacon(LAST)
+        clean = live.look(T0 + now, **files)
+        self.assertEqual((clean["warnings"], clean["place"]), ([], (0.0, 1.0906)))
+        heard = []
+        for k in range(45):
+            for side, late in ((500_000_000, 0), (-500_000_000, 10)):
+                at = LAST + 302 + 20 * k + late
+                heard.append((at, replace(real, counter=real.counter + 30 + 2 * k, time=round(T0 + at - 1.25), lat_e7=real.lat_e7 + side)))
+        self.also(files, heard)
+        x = live.look(T0 + now, **files)
+        self.assertEqual((len(x["warnings"]), x["place"]), (1, clean["place"]))
+        said = x["warnings"][0]
+        self.assertTrue(said.startswith(
+            "44 of the 89 positions of the last 15 minutes do not fit the other 45: nothing flies from one to the next that fast. "
+            "The newest of the 44, 20 s ago: 50.00000, 1.09060 at 0.2 km, bearing 1\u00b0, "), said)
+        self.assertNotIn("This page follows", said)
+
+    def test_a_few_positions_that_fit_each_other(self):
+        """Five in the last minute are no reason for a warning, and six are. Of those that fit nothing, eleven are none, and
+        twelve are. By satellite one is none, and two are: it sends one in five minutes."""
+        files, wild = self.files(3000), lambda k: (2885 + 10 * k, replace(self.flight.beacon(2880 + 10 * k), time=T0 + 2884 + 10 * k,
+                                                                           lat_e7=50_000_000 * (k + 1)))
+        text, mails = files["radio"].read_text(), files["inbox"].read_text()
+
+        def look(heard=(), sent=()):
+            files["radio"].write_text(text)
+            self.also(files, heard)
+            forged = [(t, beacon.encode(replace(self.flight.beacon(t), lat_e7=900_000)).hex()) for t in sent]
+            files["inbox"].write_text(mails + "".join(f"{T0 + t + 15:.3f},mail,{900 + t},{T0 + t + 10},good,{raw}\n" for t, raw in forged))
+            return [w.split(":")[0] for w in live.look(T0 + 3002, **files)["warnings"]]
+        self.assertEqual(look(self.track(2950, 3000)), [])
+        self.assertEqual(look(self.track(2940, 3000)), ["6 of the 95 positions of the last 15 minutes do not fit the other 89"])
+        self.assertEqual(look([wild(k) for k in range(11)]), [])
+        self.assertEqual(look([wild(k) for k in range(12)]), ["12 of the 101 positions of the last 15 minutes do not fit the other 89"])
+        self.assertEqual(look(sent=[2950]), [])
+        self.assertEqual(look(sent=[2950, 2980]), ["2 of the 91 positions of the last 15 minutes do not fit the other 89"])
+
+    def test_a_beacon_every_second_that_fits_nothing(self):
+        """For the last 4,000 seconds, anywhere on earth and with any count. A sender nearby can do that. Before, one look at the
+        page then took 5 s on the computer that timed it, because each position was tried against all before it: 7,872,331 pairs."""
+        files, real, rng = self.files(7000), self.flight.beacon(6990), random.Random(1)
+        clean = live.look(T0 + 7002, **files)
+        self.also(files, [(3002.5 + k, replace(real, counter=rng.randrange(1 << 32), time=round(T0 + 3001.5 + k),
+                                               lat_e7=rng.randrange(-600_000_000, 600_000_000),
+                                               lon_e7=rng.randrange(-1_700_000_000, 1_700_000_000), alt_cm=rng.randrange(0, 3_000_000)))
+                          for k in range(4000)])
+        pairs = []
+        with mock.patch.object(live.predict, "step", lambda a, b, step=live.predict.step: pairs.append(0) or step(a, b)):
+            x = live.look(T0 + 7002, **files)
+        self.assertLess(len(pairs), 350_000)                        # 282,022. Each check that looks back at all costs 130,000 more
+        self.assertEqual((x["phase"], x["landing"]["place"]), (clean["phase"], clean["landing"]["place"]))
+        self.assertEqual([w.split(":")[0] for w in x["warnings"]],
+                         ["900 of the 922 positions of the last 15 minutes do not fit the other 22"])
 
 
 class Camera(Case):

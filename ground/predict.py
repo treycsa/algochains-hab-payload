@@ -28,6 +28,8 @@ RECENT = 300                           # seconds back over which the climb and t
 CLIMB = 20000                          # metres: a rising balloon below this has not met the winds that matter yet
 SLOW, HARD = 3, 9                      # m/s: what a good parachute can land at. Hardly a minute of the real falls above 1 km was outside
 HELD = 2                               # m/s: what comes down more slowly than that still hangs on the balloon, or lies on the ground
+BACK = 60                              # positions before the one that is tried. Further back than that, the tries are counted
+SPARE = 200_000                        # so many tries further back, in one tidying. Ours: 130 wild positions in a flight of four hours
 RISE, OLD = 3.5, 3                     # m/s and hours: one real flight rose more slowly before its last kilometre, and none took longer
 AHEAD = 300                            # seconds by which a position can be later than the clock of this computer
 HIGH = 31000                           # metres: few real flights went higher, and until their fall was measured they were farther off
@@ -80,13 +82,31 @@ def step(a, b):
     return math.radians((b[2] - a[2] + 180) % 360 - 180) * R * math.cos(middle), math.radians(b[1] - a[1]) * R
 
 
-def tidy(fixes):
-    """In time order, one for each time, without wild ones: the longest row in which the payload can have got from each to the next."""
+def tidy(fixes, spare=SPARE):
+    """In time order, one for each time, without wild ones: the longest row in which the payload can have got from each to the next.
+    Each is tried against those before it, newest first, until none further back can end a longer row. A wild one fits none and is
+    tried against all, and thousands of them took seconds. So only `spare` tries in all, 200,000, go further back than 60 positions
+    (BACK). After that, each is tried against the 60 before it and against the end of the longest row before those. The price then:
+    after more than 60 wild ones in a row, only the longest row of those before them goes on, of two as long the newer one. A shorter
+    one begins again."""
     fixes = sorted({f[0]: f for f in fixes}.values())
     row, last, most = [], [], []                       # for each fix: length of the longest row up to it, the one before it, longest so far
+    far = None                                         # where the longest row ends, of the fixes more than BACK before this one
+
+    def before(i):
+        nonlocal spare
+        yield from range(i - 1, max(i - BACK, 0) - 1, -1)
+        for j in range(i - BACK - 1, -1, -1):
+            if not spare:
+                yield far
+                break
+            spare -= 1
+            yield j
     for i, b in enumerate(fixes):
         best = 0, None
-        for j in range(i - 1, -1, -1):
+        if i > BACK and (far is None or row[i - BACK - 1] >= row[far]):
+            far = i - BACK - 1
+        for j in before(i):
             if most[j] <= best[0]:
                 break
             a, dt = fixes[j], b[0] - fixes[j][0]
