@@ -5,7 +5,8 @@ python train_loads.py --write  put it into docs/DESIGN_BLUEPRINTS.md
 
 The parachute hangs open below the balloon, so after a normal burst it fills as the fall begins. The hard case is one that was tangled
 and comes free when the box already falls fast. T. W. Knacke's design manual (NWC TP 6575, 1991) says how long a flat round canopy takes
-to fill and by how much its pull overshoots. Meanwhile the box slows down.
+to fill and by how much its pull overshoots. Meanwhile the box slows down. Coming out of thin air it is faster than the steady speed of the
+height that it passes, so the fall is worked out from the burst on.
 """
 import math
 import pathlib
@@ -21,6 +22,9 @@ OVERSHOOT = 1.8                     # greatest pull over the steady drag at the 
 NORMAL, AIRTIGHT = 4.0, 2.5         # filling constant by the canopy's cloth, for feet and feet per second [typical]
 GUST = 10 * 0.44704                 # m/s, the strongest that MISSION_PLAN.md section 4.3 allows
 BALL = 0.47                         # drag coefficient of a round balloon in the wind [typical]
+FLAT, SIDE = m.BOX_M2, 0.30 * 0.25  # m2, the box as it falls flat, and on its smallest side
+PLANNED, HIGH = 32000, 36000        # m, heights of the burst
+DESIGN_LB = 350                     # what everything from the parachute down to the box has to hold. Ours
 CORNER_MM = math.hypot(150, 150)    # from the middle of the lid to a corner, where the legs are taken to be fixed
 
 
@@ -34,16 +38,16 @@ def filling(kg, density, speed, seconds, area, box=0.0, weight=f.G, steps=2000):
     return best
 
 
-def opening(height, cloth=NORMAL):
-    """Greatest pull (N) when a canopy that was shut comes free at this height, and the box falls as fast as it can without one."""
-    speed = m.no_parachute(m.load(), height)
-    seconds = cloth * f.DESIGN_CHUTE / (speed / f.FT) ** 0.85
-    return OVERSHOOT * filling(m.load(), f.air(height), speed, seconds, f.drag_area(f.DESIGN_CHUTE), m.BOX_DRAG * m.BOX_M2)
-
-
-def at_once():
-    """The same if the box had no time to slow down: its weight times the ratio of the two drag areas, at any height."""
-    return OVERSHOOT * m.load() * f.G * f.drag_area(f.DESIGN_CHUTE) / (m.BOX_DRAG * m.BOX_M2)
+def openings(cloth=NORMAL, box=FLAT, burst=PLANNED, step=0.02):
+    """{height in m: greatest pull in N} every 500 m, if a canopy that was shut comes free there."""
+    kg, height, speed, out = m.load(), burst, 0.0, {}
+    while height > 500:
+        speed += (f.G - f.air(height) * speed ** 2 / 2 * m.BOX_DRAG * box / kg) * step
+        mark, height = height // 500 * 500, height - speed * step
+        if height < mark:
+            seconds = cloth * f.DESIGN_CHUTE / (speed / f.FT) ** 0.85
+            out[mark] = OVERSHOOT * filling(kg, f.air(mark), speed, seconds, f.drag_area(f.DESIGN_CHUTE), m.BOX_DRAG * box)
+    return out
 
 
 def after_burst(height=32000, step=0.002):
@@ -64,22 +68,25 @@ def tied_down(wind=GUST):
 
 
 def leg(above_mm):
-    """Share of the pull in each of four bridle legs that meet this far above the lid."""
-    return math.hypot(above_mm, CORNER_MM) / above_mm / 4
+    """Share of the pull in one leg of the bridle, if the legs meet this far above the lid. Legs that differ a little in length do not
+    share it evenly: two opposite ones can carry everything."""
+    return math.hypot(above_mm, CORNER_MM) / above_mm / 2
 
 
 def table():
     pounds = lambda *newtons: " to ".join(f"{n / POUND:.0f}" for n in newtons)
-    late = lambda height: pounds(opening(height), opening(height, AIRTIGHT))
+    least, most = openings(), openings(AIRTIGHT, SIDE)
     out = ["| Case | Pull, lb |", "|---|---:|"]
     out += [f"| {case} | {pull} |" for case, pull in (
         ("Climb: the weight below the link", pounds(m.load() * f.G)),
         ("Before the release: the filled balloon in a gust of 10 mph", pounds(tied_down())),
         ("Normal burst: the parachute hangs open", "at most " + pounds(after_burst())),
-        ("Tangled parachute opens late, 1,500 m up", late(1500)),
-        ("The same, 10 km up", late(10000)),
-        ("The same, 20 km up", late(20000)),
-        ("The most at any height, as if it opened at once", pounds(at_once())))]
+        ("Tangled parachute opens late, 1,500 m up", pounds(least[1500], most[1500])),
+        ("The same, 10 km up", pounds(least[10000], most[10000])),
+        ("The same, 20 km up", pounds(least[20000], most[20000])),
+        ("The same at the worst height, 26 to 27 km up", pounds(max(least.values()), max(most.values()))),
+        ("The same after a burst at 36 km, 28 to 29 km up",
+         pounds(*(max(openings(*case, HIGH).values()) for case in ((NORMAL, FLAT), (AIRTIGHT, SIDE))))))]
     return "\n".join(out)
 
 
@@ -89,4 +96,5 @@ if __name__ == "__main__":
         DOC.write_text(f"{before}{START}\n\n{table()}\n\n{END}{rest.split(END)[1]}", encoding="utf-8", newline="\n")
     else:
         print(table())
-        print(f"Bridle legs that meet 150 / 600 mm above the lid: {leg(150):.2f} / {leg(600):.2f} of the pull in each")
+        print(f"Bridle legs that meet 150 / 600 mm above the lid: {leg(150):.2f} / {leg(600):.2f} of the pull in one, "
+              f"{leg(150) * DESIGN_LB:.0f} / {leg(600) * DESIGN_LB:.0f} lb")

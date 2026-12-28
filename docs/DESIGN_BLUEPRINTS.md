@@ -120,12 +120,12 @@ Sizes from makers or sellers: [modem](https://docs.groundcontrol.com/iot/rockblo
               `-._       _.-`
                   |  neck |
                   +---+---+
-                      |  1.0 m braided cord [estimated]
+                      |  1.0 m braided cord [estimated] with the WEAK LINK,
+                      |               the only piece that parts below 50 lb
                   [ CUTDOWN A ]
                   [ CUTDOWN B ]       two independent cut-downs (test T9);
                       |               one must also fire after burst
-                      |  0.5 m cord [estimated] with the WEAK LINK,
-                      |               the only piece that parts below 50 lb
+                      |  0.5 m cord [estimated]
                    \  |  /
                     \ | /             PARACHUTE — Rocketman 6 ft HAB
                      \|/              [from-parts-list] apex
@@ -133,21 +133,26 @@ Sizes from makers or sellers: [modem](https://docs.groundcontrol.com/iot/rockblo
                  /  canopy  \         shroud lines ~1.8 m [estimated —
                 /            \        6 ft chute class]
                +----------------+
-                      |  1.5 m 4-leg bridle [estimated]
-                      +--- swivel ---+   (prevents line twist winding
-                      |              |    the train — parts-list basket)
-                 +----v--------------v----+
+                      |  1.5 m to the lid [estimated]
+                   swivel             above the point where the legs meet: it keeps
+                     /|\              line twist out of the train (parts-list basket)
+                    / | \
+                   /  |  \            4-leg bridle, as a sling under the box
+                  /   |   \           (proposed)
+                 +------------------------+
                  |        GONDOLA         |  300x300x250 mm
                  |   (§1.2 layout)        |
                  +------------------------+
                       LoRa whip points DOWN from base (§4)
 ```
 
-Total train length below the balloon neck: **≈ 4.8 m** [estimated — sum of the segments above, with 6 ft shroud lines]. Train order is balloon → cut-downs → parachute → gondola. The cut-downs sit *above* the parachute so a termination, including the cut after burst, drops the balloon or its latex away and the payload descends under the canopy.
+Total train length below the balloon neck: **≈ 4.8 m** [estimated — sum of the segments above, with 6 ft shroud lines]. Train order is balloon → weak link → cut-downs → parachute → gondola. The cut-downs sit *above* the parachute so a termination, including the cut after burst, drops the balloon or its latex away and the payload descends under the canopy.
 
-**Weak link.** A piece of cord of its own between the lower cut-down and the parachute. It has to part below 50 lb of pull (14 CFR 101.1(a)(4)(iv)) and to hold at least 25 lb (proposed), about twice the strongest pull of a normal flight. Above the parachute is the only safe place for it: whatever tears it, the payload keeps its parachute. A parachute that opens late can pull with far more than 50 lb, so a weak link below it could drop the box.
+**Weak link.** A piece of cord of its own between the balloon's neck and the upper cut-down. It has to part below 50 lb of pull (14 CFR 101.1(a)(4)(iv)) and to hold at least 25 lb (proposed), about twice the strongest pull of a normal flight. Knots and cold change the strength of a cord, so aim for 35 to 40 lb and pull one sample cold. Whatever tears the link, the payload keeps its parachute, because the link sits above the parachute. Below it a late opening could tear the link and drop the box. Above both cut-downs is best, because then they come down on the parachute too.
 
-**Everything below the weak link holds 250 lb (proposed):** the parachute's lines, the swivel, the bridle with its knots, and its mounts on the box. That is the most that a late opening can pull. The table is for the full 2.71 kg load. Its ranges run from normal cloth to nearly airtight cloth, and the maker's cloth is of the second kind. All of it is [estimated], with the method of the [Navy's design manual](https://archive.org/details/DTIC_ADA247666).
+**OPEN: which way each cut-down goes.** Drawn as a plain chain, the upper unit leaves with the balloon when the lower one cuts. After the burst it falls without a parachute. The rigging has to keep both units on the payload's side of every cut, for example with one loop of cord through both cutters. Nothing is chosen or tested.
+
+**Everything from the parachute down to the box holds 350 lb (proposed):** the parachute's lines, the swivel, the bridle with its knots, and its mounts. The hard case is a parachute that was tangled and comes free late. Coming down from thin air the box is faster than the steady speed of the height that it passes, so the worst height is 26 to 27 km. The table is for the full 2.71 kg load. Its ranges run from normal cloth and a box that falls flat to nearly airtight cloth and a box on its smallest side. The maker's cloth is of the second kind. All of it is [estimated], with the method of the [Navy's design manual](https://archive.org/details/DTIC_ADA247666). A second program, written separately, gave the same figures.
 
 <!-- table: python analysis/train_loads.py --write -->
 
@@ -156,14 +161,18 @@ Total train length below the balloon neck: **≈ 4.8 m** [estimated — sum of t
 | Climb: the weight below the link | 6 |
 | Before the release: the filled balloon in a gust of 10 mph | 10 |
 | Normal burst: the parachute hangs open | at most 11 |
-| Tangled parachute opens late, 1,500 m up | 47 to 63 |
-| The same, 10 km up | 82 to 111 |
-| The same, 20 km up | 174 to 198 |
-| The most at any height, as if it opened at once | 251 |
+| Tangled parachute opens late, 1,500 m up | 47 to 75 |
+| The same, 10 km up | 82 to 132 |
+| The same, 20 km up | 184 to 253 |
+| The same at the worst height, 26 to 27 km up | 250 to 319 |
+| The same after a burst at 36 km, 28 to 29 km up | 275 to 348 |
 
 <!-- end of table -->
 
-- **A short bridle pulls harder.** If its four legs meet only 150 mm above the lid (section 1.1), each one carries 0.43 of the pull, which is 108 lb. At 600 mm it is 0.27, or 66 lb, and the box hangs straighter. The legs are taken to be fixed at the corners of the lid and to share the pull evenly.
+- **The 350 lb have no margin.** The drag of a tumbling box is a guess. With a coefficient of 0.8 instead of 1.05 a box that falls flat reaches 351 lb after the planned burst.
+- **Two legs can carry everything.** Four legs of slightly different length do not share a pull evenly. If they meet 150 mm above the lid, as in section 1.1, one of two opposite legs carries 0.87 of the pull, or 303 lb. At 600 mm it is 0.53, or 186 lb, and the box hangs straighter. Section 1.1 is to change to 600 mm. The legs are taken to pull at the corners of the lid.
+- **A mount in 20 mm foam may well fail at that.** Proposed: let the legs run under the box as a sling, so that the foam is pressed and not torn.
+- **Inside the box** 350 lb are about 60 times the weight of each part for a moment. Cells, camera and bays must stay in place.
 - **The maker gives no strength for the parachute's lines.** Ask before buying.
 - One [wind tunnel study](https://doi.org/10.5028/jatm.v10.752) of a 2 ft parachute measured 1 to 20% more pull than the manual's method gives, with the greatest difference at low speed.
 - No cord, swivel or mount is chosen, and nothing has been pulled.
