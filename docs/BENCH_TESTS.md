@@ -218,15 +218,17 @@ No chamber: write down that the test was not done. A paper review is not a pass,
 
 ## T4. Drop
 
-- **Do:** drop the gondola with dummy weights from 3 m onto hard ground, three times: flat, on an edge, on a corner. That hits at 7.7 m/s. Then drop the real electronics once, with the backup tracker in its place. One more drop with dummy weights straight out of the dry ice (proposed), on the day of T2: a crack there is a reason to look again, not a fail.
+- **Do:** drop the gondola with dummy weights from 3 m onto hard ground, three times: flat, on an edge, on a corner. Put 225 g of dummy weight in each bay. That hits at 7.7 m/s. Then drop the real electronics once, with the backup tracker in its place. One more drop with dummy weights straight out of the dry ice (proposed), on the day of T2: a crack there is a reason to look again, not a fail.
 
 | Limit | Pass |
 |---|---|
-| Structure and batteries | Intact, nothing has moved |
+| Structure and batteries | Intact, nothing has moved. After the flat drop look at the floor under the bays |
 | Camera's plate and its rods, on the box in every drop (proposed) | They may break, but the wall behind them stays whole and no piece comes loose |
 | Height for the real electronics (proposed) | At least 1.3 m, which hits at 5 m/s |
 | Afterwards | One hour of T1 passes, and the cut-down's pin wire is whole |
 | Backup tracker (proposed) | Reports its place outdoors afterwards, with the box as it fell, on each side and upside down |
+
+**The flat drop may be the hardest one (proposed, [estimated]).** The base is large and stiff for so light a box, so the foam hardly gives way. The bays stand on that floor and can feel up to about 540 times their weight for an instant. A lower drop makes this shorter but not much weaker. If the bays or the floor fail, glue four foam feet under the base, about 65 × 65 mm each and 40 mm high. By calculation they bring it down to about 100 times at 5 m/s. From 3 m they may be crushed flat. Then drop it again, and weigh the feet.
 
 Check the cells for dents before touching anything else.
 

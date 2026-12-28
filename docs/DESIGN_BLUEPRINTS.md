@@ -18,7 +18,7 @@
 | Parameter | Value | Label |
 |---|---|---|
 | External dimensions (W × D × H) | 300 × 300 × 250 mm | [target] |
-| Wall material | EPS/XPS foam board, 20 mm thick, taped seams (gondola basket lot) | [from-parts-list — Consumables §6, $75 estimate lot] |
+| Wall material | Foam board, 20 mm thick, taped seams. Proposed: XPS of ASTM C578 Type IV, sold as "25 psi", in 3/4 inch (19 mm). It gives way at about 172 kPa and is hardly heavier than softer boards. At least 15 psi (EPS Type II or XPS Type X), never EPS Type I with its 10 psi (gondola basket lot) | [from-parts-list — Consumables §6, $75 estimate lot] |
 | Internal clear volume | 260 × 260 × 210 mm | [estimated — external minus 2 × 20 mm walls] |
 | Structure concept | Foam box with a second foam box inside it for cells and electronics (section 1.2), printed mounts (§6) | [estimated — design choice] |
 | Suspension | 4-leg bridle to a single top swivel, converging 600 mm above the lid. It runs under the box as a sling (section 1.3) | [estimated — proposed 2026-12-27, before that 150 mm and four mounts] |
@@ -74,7 +74,7 @@ Seen from above. North is up.
 
 "Small boards" are the converters, both heater switches, the serial adapter, the probe board, the box sensor and the motion sensor. The two heater pads are thin and lie against the cells.
 
-**In the outer box.** Millimetres from its inside south-west floor corner. The inner box stands at 20, 35, 100, on two foam strips beside the bays, with its lid against the outer lid.
+**In the outer box.** Millimetres from its inside south-west floor corner. The inner box stands at 20, 35, 100, on two foam strips beside the bays, with its lid against the outer lid. The strips are 220 mm long, 20 mm wide and 100 mm high, glued to the base, one from 55 to 75 mm north and one from 185 to 205 mm. So the south one stays clear of the antenna connector in the base.
 
 | Part | Corner | Size | Weight g |
 |---|---|---|---:|
@@ -90,15 +90,22 @@ Sizes from makers or sellers: [modem](https://docs.groundcontrol.com/iot/rockblo
 
 | Load | Box | Centre of mass off the middle | Hangs crooked by |
 |---|---:|---:|---:|
-| All empty | 1,258 g | 24 mm | 2.0° |
-| Flight 1, 225 g in each bay | 1,708 g | 18 mm | 1.4° |
-| Flight 1, 250 g in one bay | 1,508 g | 23 mm | 1.9° |
-| Flight 1, 250 g in bay B and both outside panels | 1,708 g | 31 mm | 2.5° |
-| All full, 900 g | 2,158 g | 14 mm | 1.1° |
+| All empty | 1,258 g | 26 mm | 2.1° |
+| Flight 1, 225 g in each bay | 1,708 g | 19 mm | 1.5° |
+| Flight 1, 250 g in one bay | 1,508 g | 24 mm | 1.9° |
+| Flight 1, 250 g in bay B and both outside panels | 1,708 g | 32 mm | 2.5° |
+| All full, 900 g | 2,158 g | 15 mm | 1.2° |
 
-- **The camera's plate (S1) is made of foam, not printed.** It is counted out on its 250 mm arms, 270 mm south of the inside wall, at 50 g: 29 g for 400 × 150 mm of the box's foam, 11 g for two 6 mm wooden rods, and 10 g for printed film and glue [estimated]. The 38 g listed before was too low. The 3D model has 106 cm³ for a plate 1.2 mm thick with arms, which is about 113 g printed solid. That would hang the box up to 3.5° crooked and add 75 g. Foam and thin rods also break more easily if they hit something. The box's total stays the same: the 12 g more are covered by the lid's window frames, 16 g, which are no longer needed. Weigh the plate before the balance check.
+- **The camera's plate (S1) is made of foam, not printed.** It is counted out on its 250 mm arms, 270 mm south of the inside wall, at 55 g: 34 g for 400 × 150 mm of foam at 28 kg/m³, 11 g for two 6 mm wooden rods of 290 mm, and 10 g for printed film and glue [estimated]. The 38 g listed before was too low. The 3D model has 106 cm³ for a plate 1.2 mm thick with arms, which is about 113 g printed solid. That would hang the box up to 3.5° crooked and add 75 g. Foam and thin rods also break more easily if they hit something. The box's total stays the same: the 17 g more are about what the lid's window frames weighed, 16 g, and those are no longer needed. Weigh the plate before the balance check.
 - **Put 225 g in each bay on flight 1**, or keep the bay on the side away from K2 the heavier one. No load in the table comes near the limit now that the bridle is longer.
 - **The weight split is 1,026 g of parts from the mass table plus 238 g that the table leaves out** ([FLIGHT_BUDGET.md](FLIGHT_BUDGET.md) section 2).
+
+**What holds the parts that sit high (proposed, from a check of the 3D model's shape, all [estimated])**
+
+- **Camera:** a foam post under it, 57 × 20 × 135 mm. **Backup tracker:** a foam post, 69 × 40 × 188 mm. Each part is also strapped, because the post only holds it from below.
+- **Rods of the plate S1:** 20 mm of foam alone cannot hold them. Even hanging still, each rod loads the foam to about its limit (0.066 N m against 0.060). So a 40 × 60 mm piece of 1.5 mm plywood is glued to each face of the wall around each rod, four pieces in all. They hold about 2.4 N m for each rod and pass panel K1 with 4 mm to spare. Use a glue that does not dissolve foam, and try it on a scrap first.
+- **Bays:** they stand on the floor now, so the printed rails are gone. Foam offcuts hold each bay at its sides, and one strap goes over it.
+- **Weight:** some of these parts are in no weight table yet. [FLIGHT_BUDGET.md](FLIGHT_BUDGET.md) section 2 has the list and what it costs.
 
 **What this changes**
 
@@ -180,7 +187,7 @@ Length from the balloon neck to the lid: **≈ 7.2 m** [estimated]: the segments
 - **Two legs can carry everything.** Four legs of slightly different length do not share a pull evenly. If they met 150 mm above the lid, one of two opposite legs would carry 0.87 of the pull, or 303 lb. At 600 mm it is 0.53, or 186 lb, and the box hangs straighter. So section 1.1 has 600 mm. The legs are taken to pull at the corners of the lid.
 - **The sling (proposed).** A mount in 20 mm foam may well fail at 186 lb. So two cords run under the box, and the foam is pressed and not torn. Each goes from the meeting point to a corner of the lid, down that edge, across the base to the opposite corner, and up again. That is about 2.2 m of cord each, without the knots.
   - **Nothing may slide.** Tie the cords together where they cross under the base, and hold them at all eight corners. If they can slide, the box can tip.
-  - **The cord cuts into bare foam.** At 186 lb it presses on each lower corner with about 1,170 N. Foam that gives way near 100 kPa [typical of light foam, ours is not known] would need about 120 cm² there. So every corner gets a stiff angle that spreads the load. Its size waits for the foam and the pull test.
+  - **The cord cuts into bare foam.** At 186 lb it presses on each lower corner with about 1,170 N. Foam that gives way near 100 kPa [typical of light foam, ours is not known] would need about 120 cm² there. So every corner gets a stiff angle that spreads the load. Its size waits for the foam and the pull test. Angles with 45 mm sides, as first drawn in the 3D model, would hold only about 16 lb in each leg. In foam of 25 psi about 68 cm² at each corner are enough, and four angles of 1.5 mm plywood weigh about 27 g. In foam of 15 psi it is about 117 cm² and 46 g. So thin a sheet may bend instead of spreading the load, and the pull test in T4 has to show it [estimated].
   - **Keep the base antenna, its plate and the port away from both diagonals.** On the walls the cords run along the edges, clear of the camera's window and the panels.
 - **Inside the box** 350 lb are about 60 times the weight of each part for a moment. Cells, camera and bays must stay in place.
 - **The maker gives no strength for the parachute's lines.** Ask before buying.
@@ -290,7 +297,7 @@ Placement follows the internal slot spec (2 × 250 g + 4 × 100 g = **900 g**):
                              its own 600 mA polyfuse per bay
 ```
 
-**Heater string (ruled 2026-12-27):** 4x L91 in series, about 5 to 6 V → thermal cut-off (no part found yet, OPEN) → two pads side by side, each with its own switch, about 8 W together, set to −30 °C. No wire to the main bus, so a heater that sticks on cannot empty it. The listed pad would draw about 16 W on 12 V and pass 110 °C: it must never go on the main bus. See POWER_HEATING_BUDGET.md section 11.
+**Heater string (ruled 2026-12-27):** 4x L91 in series, about 5 to 6 V → a fuse of its own right at the pack (proposed, sized when the pads are measured) → thermal cut-off (no part found yet, OPEN) → two pads side by side, each with its own switch, about 8 W together, set to −30 °C. No wire to the main bus, so a heater that sticks on cannot empty it. The listed pad would draw about 16 W on 12 V and pass 110 °C: it must never go on the main bus. See POWER_HEATING_BUDGET.md section 11.
 
 **In the inner box (ruled 2026-12-27):** the converters, both heater switches, the serial adapter, the BME280 and the ICM-20948, with the batteries and flight electronics. They are rated to −40 °C at best and the deck may reach −70 °C. Section 1.2 has the layout and the balance.
 
@@ -431,6 +438,10 @@ Gondola external faces: 300 × 250 mm per side = **750 cm² per face** [estimate
 | **S6 — Ground-station case / table cards** | Case lid ≈ 400 × 300 mm [estimated] | Dashboard close-ups in every episode |
 | **S7 — Recovery banner** (photo backdrop at first-touch/recovery) | 1,500 × 1,000 mm [target] | The recovery photo set |
 
+**How S1 sits, from the 3D model [estimated]:** both rods go through the south wall 73 mm above the inside floor, 100 mm either side of the middle. The plate leans back 19° with its top edge away from the box, its front 250 mm from the wall. Seen from the lens it then lies 4° to 34° below the horizon and reaches 41° to one side and 37° to the other.
+
+**Whether the camera sees all of it is open.** GoPro gives only one angle for this camera, [165° in 16:9](https://community.gopro.com/s/article/HERO-2024-Capture-Modes?language=en_US), and does not say how much of it is up and down. So before the rods are glued, film the plate in place with the real camera, in the mode for the flight and with its image stabilisation set as in flight. All four corners have to be in the picture. If they are not, change the angle or the height of the rods. No logo is sold for this plate with a promise that it is in the picture until this check is passed.
+
 **Visibility rule baked into the geometry:** artwork on a vertical gondola face is **not** reliably in an outward-facing camera's frame — that is exactly why surface S1 (the boom plate) exists. No placement is promised that the camera cannot see. If the GoPro fails in flight, placements are re-allocated to equivalent visible surfaces, logged the day it is decided — the geometry makes that a contingency, not the plan.
 
 ---
@@ -444,7 +455,7 @@ Gondola external faces: 300 × 250 mm per side = **750 cm² per face** [estimate
 | Gondola shell (parametric) | Cut template + assembly reference; wall/vent/window features located | §1.1, §1.5 |
 | Board plate for the inner box | Standoff pattern for iCEBreaker / OpenLog / GPS / RockBLOCK / LoRa, held above the cells | §1.2 coordinates |
 | Cell holders | Bought, three for four cells each. Straps for T4 drop survival | §3.1 |
-| Experiment bay cassette ×2 + rails | 100 × 100 × 50 mm cassette, service-stub cutouts | Internal slot spec |
+| Experiment bay cassette ×2 | 100 × 100 × 50 mm cassette, service-stub cutouts | Internal slot spec |
 | GoPro window frame + boom plate (S1) | Window seal/retention; foam plate, its film printed with the cell grid (§5) | §1.2, §5 |
 | Antenna bulkhead plate (base) | SMA pass-through + whip strain relief | §4.1 |
 | Ground-station mast clamp + Yagi handle | Mast mount for the 9 dBi Yagi + tracking handle | §4.2 |
@@ -458,24 +469,23 @@ Filament: **ASA or PETG** — ASA preferred for UV/cold on external parts (windo
 |---|---:|---:|---:|
 | Board plate for the inner box | 1 | 15 g | 1.0 h |
 | Experiment cassettes | 2 | 30 g ea | 2.0 h ea |
-| Bay rack rails | 1 set | 20 g | 1.5 h |
 | GoPro window frame | 1 | 12 g | 1.0 h |
 | Base bulkhead plate | 1 | 10 g | 0.75 h |
 | Mast clamp + Yagi handle (ground) | 1 set | 30 g | 2.0 h |
-| **Total** | | **≈ 147 g, of which 117 g flies** | **≈ 10 h** |
+| **Total** | | **≈ 127 g, of which 97 g flies** | **≈ 9 h** |
 | Spares/reprints allowance (×1.5 on small parts) | | ≈ 80 g | ≈ 6 h |
 
 [All filament/time figures estimated — consumer FDM rates.] The mass table in §2 counts 85 g of it, and FLIGHT_BUDGET.md section 2 adds the rest of the parts that fly. Every part is weighed at W2.
 
 ### 6.3 Foam cut list
 
-20 mm EPS/XPS sheet, one 1,200 × 600 mm sheet suffices [estimated]:
+20 mm EPS/XPS sheet, **two** of 1,200 × 600 mm (proposed). The walls, the inner box, the plate and the strips fill 89% of one sheet, and the two posts no longer fit. The second sheet also gives spare walls and corners for the pull tests [estimated].
 
 The walls stand between the base and the lid, so they are 210 mm high: 210 + 20 + 20 = 250 mm outside.
 
 | Panel | Size (mm) | Qty | Notes |
 |---|---|---:|---|
-| South wall (GoPro window cut) | 300 × 210 | 1 | Window 60 × 60 centred 159 mm above the inside floor |
+| South wall (GoPro window cut) | 300 × 210 | 1 | Window 60 × 60 centred 159 mm above the inside floor. Two 6.2 mm holes for the rods of S1, 73 mm above it |
 | North wall (plain) | 300 × 210 | 1 | |
 | East wall (vent labyrinth + service flap for bay B cut) | 260 × 210 | 1 | Vent per §1.5 |
 | West wall (service flap for bay A cut) | 260 × 210 | 1 | Bay A per §1.2 |
@@ -483,7 +493,10 @@ The walls stand between the base and the lid, so they are 210 mm high: 210 + 20 
 | Lid (plain) | 300 × 300 | 1 | No windows: the antennas look through the foam (§1.2) |
 | Inner box (§1.2): two 220 × 170, two 220 × 70, two 130 × 70 | about 0.12 m² | 1 set | Cut from the rest of the sheet |
 | Plate for the camera (S1) | 400 × 150 | 1 | Two holes for the 6 mm rods |
-| Internal insulation baffles / keepsake pocket dividers / strips under the inner box | offcuts | — | Cut from sheet waste |
+| Strips under the inner box | 220 × 100 | 2 | On edge, §1.2 |
+| Post under the camera | 135 × 57 | 1 | |
+| Post under the backup tracker | 188 × 69 | 2 | Glued together, 40 mm thick |
+| Internal insulation baffles / keepsake pocket dividers | offcuts | — | Cut from sheet waste |
 
 ### 6.4 Build sequence (estimated hours — crew, post-G0 procurement)
 
@@ -492,7 +505,7 @@ The walls stand between the base and the lid, so they are 210 mm high: 210 + 20 
 | B1 | CAD models + print run (§6.1/§6.2) | 8 (design) + 25 print (mostly unattended) |
 | B2 | Foam cut + shell assembly + window/vent fitting | 3 |
 | B3 | Harness build (W1–W10) + distro board | 4 |
-| B4 | Inner box with cells and boards + bay rails | 3 |
+| B4 | Inner box with cells and boards + foam stops and a strap for each bay | 3 |
 | B5 | Antenna fitting + RF checks (continuity, SWR sanity on LoRa) | 2 |
 | B6 | Full integration + weigh-in → mass table re-issued [measured] | 2 |
 | B7 | T1 bench soak (24 h, unattended) + T8 PPS verification | 2 hands-on |
