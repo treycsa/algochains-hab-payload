@@ -122,6 +122,7 @@ The first five are mistakes that the simulated board found in the flight program
 | 11 | Hold the sensor clock wire to ground through 100 ohm, first for 3 s, then for 70 s | After 3 s: all readings are back at once. After 70 s: they are back once the logger has switched the wires off and on. No restart of the logger in either |
 | 12 | Time the GPS from power-on to its first report and to its first position, cold and warm, under open sky | First report in less than 60 s. If it takes longer, the logger cuts its power too early and the program has to wait longer. The time to a position is written down |
 | 13 | Record for an hour on the memory card that will fly, and note the longest gap in the motion records | Written down. A card that pauses for long costs motion records |
+| 14 | Take the FPGA's data wire off. Feed that input random bytes without a pause for 5 minutes, at the speed of the wire, from a 3.3 V serial adapter | A beacon still comes every 10 seconds, no restart. The logger may switch the FPGA off and on meanwhile. With the FPGA back on its wire, its packets are on the card again |
 
 ## T8. GPS and clock
 
