@@ -82,7 +82,7 @@ Most flips in the configuration do no harm, because the design uses few of those
 
 For the ground programs:
 
-1. **Compare count and interval.** Between two packets with consecutive numbers and no flags on the second, the counts must differ by exactly its interval. If not, use neither. `disagrees()` in `upset.py` shows it.
+1. **Compare count and interval.** Between two packets with consecutive numbers, the first from a pulse and the second without flags, the counts must differ by exactly the second's interval. After a heartbeat the rule does not apply, because an interval runs from the last pulse. If not, use neither. `disagrees()` in `upset.py` shows it.
 2. **Compare each reading with its neighbours.** One that is more than 1 ppm from both the second before and the second after is marked, not used. The limit is a guess until the crystal has been measured in the cold (T2).
 3. **Do not count a jump in the numbers as loss** if the count shows that only one second went by.
 

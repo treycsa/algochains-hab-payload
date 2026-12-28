@@ -70,6 +70,14 @@ class Judge(unittest.TestCase):
         got = self.GOOD[:4] + [Record(3, 4, 40_010_300, 0)] + self.GOOD[5:]
         self.assertEqual({f[0] for f in m.judge(self.GOOD, got)}, {"extra heartbeat", "lost"})
 
+    def test_a_good_reading_after_a_heartbeat_is_not_doubted(self):
+        """Two pulses 2 s apart with a heartbeat after 1.501 s. The interval runs from pulse to pulse, not from the heartbeat."""
+        beat = Record(m.NO_PPS | m.NO_INTERVAL, 1, 5000 + 18_012_000, 0)
+        good = [Record(0, 0, 5000, SECOND), beat, Record(0, 2, 5000 + 2 * SECOND, 2 * SECOND), Record(0, 3, 5000 + 3 * SECOND, SECOND)]
+        self.assertFalse(m.disagrees(good))
+        wrong = good[:3] + [Record(0, 3, 5000 + 3 * SECOND, SECOND + 16)]  # the check still works once pulses are back
+        self.assertTrue(m.disagrees(wrong))
+
     def test_rates_by_hand(self):
         # 360 x 1.26e-14 x 14,400 x 3.7 = 2.417e-7; 832,720 bits: 5.590e-4
         r = m.rates()
