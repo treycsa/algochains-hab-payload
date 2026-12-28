@@ -248,7 +248,12 @@ def watch_mail(log, server, user, password):
 
 
 class Server(dashboard.Server):
+    """The web route's server. 128 connections may wait to be taken, as Python 3.15 gives a server itself: 3.12 to 3.14 give 5.
+    With 5, the sixth that came while nobody took one did not get in on a Mac, and the seventh not on Linux. Measured with 300
+    bursts of 16 deliveries at one moment: on Linux 245 of the 4,800 then waited about a second for a second try, and with 128
+    none did."""
     allow_reuse_address = os.name != "nt"                 # elsewhere a restart would wait for the old connections
+    request_queue_size = 128
 
     def __init__(self, *args):
         super().__init__(*args)
