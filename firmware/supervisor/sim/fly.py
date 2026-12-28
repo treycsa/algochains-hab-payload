@@ -21,8 +21,10 @@ import functools
 import heapq
 import itertools
 import math
+import os
 import pathlib
 import random
+import shutil
 import struct
 import subprocess
 import sys
@@ -50,6 +52,8 @@ NEVER = 2**64 - 1
 SHORT = 0.1                                                                  # s without power that a part survives: assumed
 folder = tempfile.TemporaryDirectory()
 close = getattr(_ctypes, "dlclose", None) or _ctypes.FreeLibrary              # the second is for Windows, where nobody has tried this
+WATCHED = os.name != "nt" and hasattr(C.CDLL(None), "__asan_init")            # by the address checker: check.py --addresses
+copies = itertools.count()
 
 
 class World(C.Structure):
@@ -452,9 +456,12 @@ class Flight:
         while True:
             off = 2_000_000 if self.why == "power cut" else 0
             self.why, self.world.leave = None, 0
-            lib = C.CDLL(self.program)
+            # Each start has fresh variables, as the chip does. The address checker would keep the marks around those of a program that is
+            # closed, and take them for those of whatever lies there next. So under it none is closed, and each start has a file of its own.
+            name = shutil.copy(self.program, f"{self.program}.{next(copies)}") if WATCHED else self.program
+            lib = C.CDLL(name)
             used = lib.fly(C.byref(self.world), off)
-            close(lib._handle)                                               # so the next start has fresh variables, as the chip
+            os.unlink(name) if WATCHED else close(lib._handle)
             if self.error:
                 raise self.error
             assert not used

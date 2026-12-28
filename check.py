@@ -1,10 +1,10 @@
 """Run every test in this repo, build the files for the flight FPGA and its fallback, and look for private things in what would be published.
 
-    python check.py [--strict] [FOLDER or FILE ...]
+    python check.py [--strict] [--addresses] [FOLDER or FILE ...]
 
 Needs Python, git and a clone of the repo. The C tests need a C compiler, those of the web pages Node.js, three of the studies
 numpy, the FPGA parts the open-source tools (yosys, nextpnr, icestorm). What cannot run here is listed as skipped; with
---strict it counts as failed.
+--strict it counts as failed. --addresses runs only the C tests, and each read or write outside of a variable's memory stops them.
 Tests on a computer show nothing about a real board, radio or balloon. The search for private things knows forms, such as
 keys and positions. It cannot know names, places or prices, so read what you publish."""
 import argparse
@@ -12,6 +12,7 @@ import hashlib
 import os
 import pathlib
 import re
+import shlex
 import shutil
 import signal
 import subprocess
@@ -128,12 +129,12 @@ def stop(p):
     p.wait()
 
 
-def run(command, folder, limit):
-    """The exit code (None: stopped at the time limit) and all that was printed."""
+def run(command, folder, limit, more={}):
+    """The exit code (None: stopped at the time limit) and all that was printed. `more` is added to the environment."""
     group = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
     # A git hook sets GIT_DIR, and then a test that uses git would change the real repo. PYTHONOPTIMIZE switches every assert off.
     env = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_", "PYTHONOPTIMIZE"))}
-    env |= {"NO_COLOR": "1", "PYTHONUNBUFFERED": "1", "PYTHONIOENCODING": "utf-8"}  # unbuffered: the result has to come last
+    env |= {"NO_COLOR": "1", "PYTHONUNBUFFERED": "1", "PYTHONIOENCODING": "utf-8", **more}  # unbuffered: the result has to come last
     with tempfile.TemporaryFile() as out:  # not a pipe: a child that is left behind would keep it open and us waiting
         p = subprocess.Popen(command, cwd=folder, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, env=env, **group)
         try:
@@ -146,14 +147,45 @@ def run(command, folder, limit):
         return code, out.read().decode("utf-8", "replace").replace("\r\n", "\n")
 
 
-def test(path, limit):
-    """Run one file. Returns passed, partly, failed or skipped, a few words, and what it printed."""
+def address_checker(folder):
+    """What has to be in the environment so that C code stops at the first read or write outside of a variable, or None if that does not
+    work here. Compilers of our own come first on the path. They call the real ones with one option more. The checker has to be loaded
+    before the C code is, so it comes with Python, and Python has to take memory for each variable alone."""
+    script = '#!/bin/sh\nunset LD_PRELOAD DYLD_INSERT_LIBRARIES\nexec %s -g -fsanitize=address "$@"\n'
+    for name in "cc", "c++":
+        if real := shutil.which(name):
+            (folder / name).write_text(script % shlex.quote(real))
+            (folder / name).chmod(0o755)
+    env = {"PATH": f"{folder}{os.pathsep}{os.environ['PATH']}", "PYTHONMALLOC": "malloc",
+           # Python does not give everything back at its end, and a test may load two versions of the same program.
+           "ASAN_OPTIONS": "detect_leaks=0:detect_odr_violation=0:strip_env=0"}
+    for library, loads in ("libasan.so", "LD_PRELOAD"), ("libclang_rt.asan_osx_dynamic.dylib", "DYLD_INSERT_LIBRARIES"):
+        at = run(["cc", f"-print-file-name={library}"], folder, 60)[1].strip() if shutil.which("cc") else ""
+        if os.path.isabs(at) and os.path.exists(at):
+            env[loads] = at
+    (folder / "try.c").write_text("char f(const char *p, int i) { return p[i]; }\n")
+    (folder / "try.py").write_text("import ctypes, subprocess, sys\n"
+                                   "subprocess.run(['cc', '-shared', '-fPIC', 'try.c', '-o', 'try.so'], check=True)\n"
+                                   "ctypes.CDLL('./try.so').f(ctypes.create_string_buffer(45), int(sys.argv[1]))\n")
+    inside, outside = (run([sys.executable, "try.py", i], folder, 60, env) for i in ("44", "45"))
+    return env if inside[0] == 0 and outside[0] and "heap-buffer-overflow" in outside[1] else None
+
+
+def tool(path):
+    """What this test cannot do without, if it is not Python alone."""
     source = path.read_text(encoding="utf-8-sig", errors="replace")
-    needs = "yosys" if path.name == "prove.py" else "cc" if re.search(r"(?<!which\()[\"']cc[\"']|\bimport rig\b|\bfrom rig\b", source) else None
+    return "yosys" if path.name == "prove.py" else "cc" if re.search(r"(?<!which\()[\"']cc[\"']|\bimport rig\b|\bfrom rig\b", source) else None
+
+
+def test(path, limit, more={}):
+    """Run one file. Returns passed, partly, failed or skipped, a few words, and what it printed."""
+    needs = tool(path)
     if needs and not shutil.which(needs):
         return "skipped", f"no {needs}", ""
-    cases = re.search(r"^(import|from) .*\bunittest\b", source, re.M)
-    code, out = run([sys.executable, *(["-m", "unittest", "-v", path.stem] if cases else [path.name])], path.parent, limit)
+    if more is None:
+        return "skipped", "the address checker does not work here", ""
+    cases = re.search(r"^(import|from) .*\bunittest\b", path.read_text(encoding="utf-8-sig", errors="replace"), re.M)
+    code, out = run([sys.executable, *(["-m", "unittest", "-v", path.stem] if cases else [path.name])], path.parent, limit, more)
     if code is None:
         return "failed", f"stopped after {limit} s", out
     if not cases:
@@ -202,6 +234,7 @@ def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("path", nargs="*", help="run only the tests in these folders or files")
     a.add_argument("--strict", action="store_true", help="a test that cannot run here counts as failed")
+    a.add_argument("--addresses", action="store_true", help="only the C tests, stopped at each read or write outside of a variable")
     a.add_argument("--limit", type=int, default=900, help="seconds for one test file (default 900: the proofs are the longest)")
     a = a.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
@@ -212,12 +245,18 @@ def main():
             if not found:
                 sys.exit(f"no test in {p}")
         jobs = sorted({n for found in chosen.values() for n in found})
+    how = {}
+    if a.addresses:
+        # test_check.py has no C of its own, and it tries this very thing with tools that are missing or broken
+        jobs = [n for n in jobs if n not in BOARDS and n != "test_check.py" and tool(ROOT / n) == "cc"]
+        folder = tempfile.TemporaryDirectory()
+        how = {"more": address_checker(pathlib.Path(folder.name))}
     if not jobs:
         print("no test found")
     count = dict.fromkeys(("passed", "partly", "failed", "skipped"), 0)
     for name in jobs:
         start = time.monotonic()
-        state, note, out = (flight_file if name in BOARDS else test)(ROOT / name, a.limit)
+        state, note, out = flight_file(ROOT / name, a.limit) if name in BOARDS else test(ROOT / name, a.limit, **how)
         count[state] += 1
         print(f"{state:7} {time.monotonic() - start:4.0f} s  {name}: {note}", flush=True)
         if state == "failed":
