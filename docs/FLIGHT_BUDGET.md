@@ -73,12 +73,13 @@ The first comparison used the earlier blueprint table (1,852 g full, 952 g empty
 | Four foam feet under the base | +10 g |
 | Plywood for the rods of the camera's plate | +9 g |
 | Fuse for the heater's cells | +5 g |
+| Aluminium plate for the converter that feeds the bays, with its holder (`THIN_AIR.md`) | +4 g |
 | Four corner angles for the sling, in foam of 25 psi (46 g in foam of 15 psi) | +27 g |
 | Outer box: walls 210 mm high instead of 250, window cut out | −23 g |
 | Printed bay rails out, foam stops in | −6 g |
-| **Together** | **+56 g** |
+| **Together** | **+60 g** |
 
-- **Flight 1 then lands at about 4.66 m/s, and at 4.98 with a parachute 7% worse.** The limit is 5, and about 18 g are left. In foam of 15 psi it is 5.00, and nothing is left.
+- **Flight 1 then lands at about 4.66 m/s, and at 4.98 with a parachute 7% worse.** The limit is 5, and about 14 g are left. In foam of 15 psi it is 5.00, and nothing is left.
 - **Whoever adds a part from now on takes the same weight out.**
 - **The next place to save is T2.** The box carries both hand warmers (119 g) and a heater (about 80 g). If one of them alone keeps the cells above their limit in the cold test, the other stays home. After that the load in the bays goes down.
 
