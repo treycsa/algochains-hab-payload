@@ -410,6 +410,27 @@ class TestFlight(unittest.TestCase):
         f = self.fly("fpga-wire-broken", fpga=ALL, pulses=ALL)
         self.assertEqual((len(f.fpga_cuts), f.beacons[-1][1].fpga_resets, f.fpga.on), (10, 10, True))
 
+    def test_fpga_pin(self):
+        """The program is built for a board that has its second serial port on pins 24 and 25. On this board the FPGA's wire comes to
+        pin 13. A program that does not give pin 13 to the port hears no byte for the whole flight, on a board without any fault:
+        ten resets in vain, as with a broken wire. So was the program until it was read beside SparkFun's own program for this
+        board. One that gives it the pin and leaves out which part of the chip the pin serves hears as little. No flight here
+        could show it, because the imitation of the board had no pins for its serial ports. Whether pin 13 and its setting are
+        right, only a real board can show. The whole program, on the same board, hears the FPGA in every beacon after the first
+        half minute."""
+        for without in "  fpga_wire();\n", "  rx.uFuncSel = AM_HAL_PIN_13_UART1RX;\n", "":
+            f = fly.Flight(False, without=without)
+            f.end = 1000
+            f.run()
+            heard = [t for t, b in f.beacons if b.valid & fly.beacon.FPGA], [n for n, data in f.card.items() if n[0] == "F" and data]
+            if without:
+                self.assertEqual((heard, len(f.fpga_cuts), f.fpga.on, len(f.restarts)), (([], []), 10, True, 0), without)
+            else:
+                late = [t in heard[0] for t, _ in f.beacons if t > 30]
+                self.assertEqual((all(late), len(f.fpga_cuts), len(f.restarts), bool(heard[1]), f.fpga.on), (True, 0, 0, True, True))
+                self.assertGreater(len(late), 90)
+            self.assertGreater(len(f.fpga.sent), 900, without)                   # it went on sending, a packet every second
+
     def test_pulse_lost(self):
         """F3. No GPS pulse for 5 minutes: packets keep coming, so nothing is reset, and the beacon says that there is no pulse."""
         f = self.fly("pulse-lost", pulses=(300, 302))

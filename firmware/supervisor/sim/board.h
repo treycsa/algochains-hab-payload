@@ -6,11 +6,16 @@
 #include <stdio.h>
 #include <string.h>
 
-enum { LOW, HIGH, OUTPUT, g_AM_HAL_GPIO_OUTPUT, SHARED_SPI, WDT_16HZ };
+enum { LOW, HIGH, OUTPUT, SHARED_SPI, WDT_16HZ };
 typedef int PinName;
+// Two of the twelve settings of one pin in the chip maker's library: which part of the chip the pin serves, and a resistor that
+// pulls it up. The numbers are that library's (am_hal_pin.h, am_hal_gpio.h).
+struct am_hal_gpio_pincfg_t { int uFuncSel, ePullup; };
+enum { AM_HAL_PIN_13_UART1RX = 7, AM_HAL_GPIO_PIN_PULLUP_WEAK = 1 };
+extern const am_hal_gpio_pincfg_t g_AM_HAL_GPIO_OUTPUT, g_AM_BSP_GPIO_COM_UART_RX;
 
 void pinMode(uint8_t pin, int mode);
-void pin_config(PinName pin, int config);
+void pin_config(PinName pin, am_hal_gpio_pincfg_t config);
 void digitalWrite(uint8_t pin, uint8_t level);
 void analogReadResolution(int bits);
 int analogRead(uint8_t pin);
