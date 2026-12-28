@@ -119,6 +119,7 @@ The table comes from `analysis/failure_modes.csv`. That file also names the soft
 | # | What fails | What happens | How we would see it | Guard today | Evidence | Next step |
 |---|---|---|---|---|---|---|
 | V4 | **Recovery:** The parachute drags the box after the landing | At 10 mph an open 6 ft canopy pulls with about 27 N, as much as the full box weighs | The place moves slowly after the landing | None | none | Look at the wind forecast for the landing place too. Roll up the parachute first when the box is found. No release device: it could open in the air |
+| F6 | **FPGA:** Radiation flips a bit in its configuration | Mostly nothing. Otherwise anything: the packets stop, or go on with wrong numbers | Only silence is seen | After 30 s of silence the logger switches the power off and on, and the FPGA loads a fresh copy. Nothing guards against wrong numbers | software gap | The ground checks find some of the wrong numbers. For orbit: load the FPGA again at a fixed interval |
 | E2 | **Camera:** Stops in the cold | No video from then on. Even warm it does not last until the burst | After recovery | Foam pocket planned. Rated to -10 C | paper | T2 with the camera running |
 | L3 | **Logger:** Memory card fails or fills | No full-rate log; beacons still go out | Card flag in the beacon goes off | Tries the card again every 60 s | compiled | Pull the card out on the bench and put it back |
 | L4 | **Logger:** Restarts over and over | Each start counts from 0 again and allows another 150 paid satellite messages: about 290 in a simulated flight that restarted every 45 s | Beacon counter falls back to 0 | Limit per start only | software | Keep the count on the card, or accept it and watch the bill |
@@ -133,6 +134,7 @@ The table comes from `analysis/failure_modes.csv`. That file also names the soft
 
 | # | What fails | What happens | How we would see it | Guard today | Evidence | Next step |
 |---|---|---|---|---|---|---|
+| F5 | **FPGA:** Radiation flips a bit in the core's registers | At most one clock reading is wrong, and it can look real. The packet numbers or the count can stay wrong until the next reset | Nothing sees every case. The checksum is good, because it is worked out while the packet is sent | The core goes on by itself. The ground programs refuse readings that are more than 500 ppm off | software gap | The three ground checks in RADIATION.md section 4 |
 | L5 | **Logger:** Battery-voltage wire breaks | Low or missing battery reading | Battery missing from the beacon | Readings under 2 V are dropped | compiled | - |
 | F4 | **FPGA:** Bits flip on the data wire | Damaged packet | Checksum | Every single-bit error refused | software | - |
 | G4 | **Outside probe:** It never answers | The BME280 stands in, down to -40 C only, and reads air near the vent | Outside reading missing below -40 C | Out-of-range readings left out | software | The beacon does not say which sensor it was: note it on the ground |
