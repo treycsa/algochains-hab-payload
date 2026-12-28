@@ -31,6 +31,11 @@ def turning(z):
     return speed * math.sin(angle), speed * math.cos(angle)
 
 
+def wild(rng, times):
+    """A position for each of these times, somewhere between 20 and 60 degrees south. Too far for any step from or to the flights here."""
+    return [(t, rng.uniform(-60, -20), rng.uniform(-170, 170), rng.uniform(0, 30000)) for t in times]
+
+
 def moved(lat, lon, height, east, north):
     w = 1 - E2 * math.sin(math.radians(lat)) ** 2
     lat += math.degrees(north / (A * (1 - E2) / w ** 1.5 + height))
@@ -126,6 +131,43 @@ class Landing(Case):
             rng.shuffle(mixed)
             self.hits(mixed, real, 0.4, burst=31000, land=4.5)
             self.assertEqual(landing(mixed, land=4.5), landing(heard, land=4.5))
+
+    def test_many_wild_positions_do_not_make_it_slow(self):
+        """Nine between two real ones. A security review made one look at the live page take 4 s in this way, because each was tried
+        against all before it. Now 200,000 tries go further back than 60 positions, and these use them up."""
+        fixes, real = fly()
+        heard, rng, steps = until(fixes, 10000), random.Random(1), []
+        strange = wild(rng, [t + k + 0.5 for t, *_ in heard[-150:] for k in range(9)])
+        with mock.patch.object(predict, "step", lambda a, b, step=predict.step: steps.append(0) or step(a, b)):
+            tidied = predict.tidy(heard + strange)
+        self.assertEqual((tidied, len(strange), predict.BACK, predict.SPARE), (heard, 1350, 60, 200_000))
+        self.assertLess(len(steps), (predict.BACK + 1) * (len(heard) + len(strange)) + predict.SPARE)
+
+    def test_a_long_time_of_wild_positions_does_not_cut_the_track(self):
+        """A GPS that is wrong for 100 beacons in a row. The first right position after them follows the last right one before them."""
+        fixes, real = fly()
+        heard, rng = until(fixes, 10000), random.Random(2)
+        for first in (300, len(heard) - 130):                       # with more right ones after them than before, or fewer
+            right = heard[:first] + heard[first + 100 :]
+            self.assertEqual(predict.tidy(right + wild(rng, [f[0] for f in heard[first : first + 100]])), right)
+
+    def test_what_counting_the_tries_costs(self):
+        """Ours are 100 positions, 1,000 seconds without any, and 50 more. Somebody else sent 120 that fit each other, 10 degrees away,
+        before ours began. With a wild position in each of the 1,000 seconds the tries are used up. Then our row goes on if it is
+        the longest one before the wild ones, and else it begins again. Of two rows as long, the newer one goes on. Looking back
+        at all, as before, ours went on in every case."""
+        fixes, real = fly()
+        heard, rng = until(fixes, 10000), random.Random(3)
+        ours, other = heard[:100] + heard[200:250], [(t - 1200, lat + 10, lon, z) for t, lat, lon, z in heard[:120]]
+        silent = range(heard[100][0], heard[200][0])
+        few, many = wild(rng, silent[::10]), wild(rng, silent)
+        self.assertEqual((len(few), len(many)), (100, 1000))
+        self.assertEqual(predict.tidy(other + ours + few), ours)                # all are tried, and our 150 are the longest row
+        self.assertEqual(predict.tidy(ours + many), ours)
+        self.assertEqual(predict.tidy(other + ours + many), other)              # our row begins again and has 50
+        self.assertEqual(predict.tidy(ours + few, 0), ours)                     # without any tries further back: 100 are enough
+        self.assertEqual(predict.tidy(other + ours + few, 0), other)
+        self.assertEqual(predict.tidy(other[:100] + ours + many, 0), ours)      # two rows of 100 before the wild ones: ours is the newer
 
     def test_wild_positions_are_left_out(self):
         fixes, real = fly()

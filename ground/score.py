@@ -60,6 +60,7 @@ REACH = 100_000        # metres that the signal has to cover
 WEAKEST = -20          # dB: the lowest signal-to-noise ratio that the receiver reads at our setting, SF12 (SX1276 datasheet, table 13)
 GROUND = 4500          # metres: no ground in the 48 states is higher
 DAY = 86_400           # seconds: no flight lasts longer
+SLOW = 300             # seconds: a mail server's clock is not taken to be further behind than that, whatever the logs say
 
 
 @dataclass
@@ -85,7 +86,9 @@ def dated(beacons, heard=None, sent=None):
     goes by the times at which its beacons were `heard`.
 
     The date of a whole start can be wrong too. The station's clock can tell, but only by beacons whose own date differs from it,
-    because that clock is known by the beacons. The satellite's clock tells it for certain: a message is `sent` within the hour."""
+    because that clock is known by the beacons. The satellite's clock tells it: a message is `sent` within the hour. But a mail
+    says itself when it was sent, and anybody can write one. So where most messages fit the date as it stands, one that says it
+    was sent before its beacon was made is not believed: one such mail, dated a day back, moved a whole card by a day."""
     beacons = [b for _, b in sorted({b.counter: b for b in beacons}.items())]                        # each number once
     fixes = [(b.counter, b.time) for b in beacons if b.valid & FIX] or [(b.counter, heard[b]) for b in beacons if b in (heard or ())]
     if not fixes:
@@ -111,7 +114,9 @@ def dated(beacons, heard=None, sent=None):
 
     own, heard, sent = {c for c, _ in good}, heard or {}, sent or {}
     radio = median([heard[b] - time(b.counter) for b in beacons if b in heard and b.valid & FIX and abs(heard[b] - b.time) > 1000] or [0])
-    late, after = radio if abs(radio) > 1000 else 0, min((sent[b] - time(b.counter) for b in beacons if b in sent), default=None)
+    late, gaps = radio if abs(radio) > 1000 else 0, sorted(sent[b] - time(b.counter) for b in beacons if b in sent)
+    fine = [gap for gap in gaps if -30 <= gap - late <= 3600]
+    after = (fine if 2 * len(fine) > len(gaps) else gaps or [None])[0]
     if after is not None and not -30 <= after - late <= 3600:
         late = 0 if -30 <= after <= 3600 else after
     return [Made(time(b.counter) + late, b, bool(b.valid & FIX) and (b.counter in own or goes_on(a, b)), True)
@@ -231,18 +236,29 @@ class Flight:
     stations: the place of the station of each receive log, or None.
     now, by the station's clock: the flight goes on. An end that nobody has seen yet is taken to be now.
     fast: by so many seconds that clock is ahead, or behind if it is negative, if no beacon by radio shows it.
-    jumps: [(lines, seconds)]. It was set by so many seconds when the flight record had so many lines, and no beacon by radio shows it."""
+    jumps: [(lines, seconds)]. It was set by so many seconds when the flight record had so many lines, and no beacon by radio shows it.
+    sets: [(rows, seconds)]. It was set by so many seconds when receive log 1 had so many rows: see logs.Log."""
 
-    def __init__(self, card=None, radio=(), stations=(), inbox=None, record=None, launch=None, landing=None, now=None, fast=0, jumps=()):
+    def __init__(self, card=None, radio=(), stations=(), inbox=None, record=None, launch=None, landing=None, now=None, fast=0, jumps=(),
+                 sets=()):
         self.notes, self.stations, self.fast = [], [*stations, *[None] * (len(radio) - len(stations))], fast
         self.jumps = jumps
-        self.logs = [Log(p) for p in radio]
+        self.logs = [Log(p, () if n else sets) for n, p in enumerate(radio)]
         self.other_clocks()
         self.messages, bad, added = read_inbox(inbox, self.logs[0] if self.logs else None) if inbox else (None, 0, 0)
         if fast and self.messages:                                    # our own computer dated what came over the web
             self.messages = {b: (t - fast * (route == "web"), sent, route) for b, (t, sent, route) in self.messages.items()}
+        first = {}
+        for log in self.logs:
+            for t, b in log.heard:
+                first[b] = min(t, first.get(b, t))
+        mails = [(b, t, sent) for b, (t, sent, route) in (self.messages or {}).items() if route != "web"]
+        pairs = [first[b] - t for b, t, _ in mails if b.valid & FIX and abs(first.get(b, math.inf) - b.time) <= 5]
+        shown = max(0.0, median_low(pairs)) if pairs else 0.0         # a sender can add one of his own, and he cannot change the others
+        agreed = min([sent - t for _, t, sent in mails], default=0)   # a sender can add a mail, but he cannot change those of the others
+        self.slow = min(SLOW, max(shown, agreed))                     # s by which the mail server's clock is behind, at least
         self.files, undated = read_card(pathlib.Path(card), {b: t for log in self.logs for t, b in log.heard},
-                                        {b: sent for b, (_, sent, _) in (self.messages or {}).items()}) if card else ([], 0)
+                                        self.said()) if card else ([], 0)
         self.record = flight_record.read(pathlib.Path(record).read_bytes()) if record else None
         for n, log in enumerate(self.logs, 1):
             errors = [s for run in log.ahead for _, s in run]
@@ -256,6 +272,11 @@ class Flight:
             self.notes.append(f"Beacons on the card that are left out, because nothing tells when they were made: {undated:,}.")
         if bad:
             self.notes.append(f"Rows of the satellite log that cannot be used, and are left out: {bad:,}.")
+        if self.slow >= 1:
+            self.notes.append(f"The clock of the mail server was at least {self.slow:,.0f} s behind: " + (
+                "the receiver heard a beacon that long after the server says it got the message with it."
+                if shown >= agreed else "every mail says that it was sent that long after the server got it, or later.")
+                + " So much is added to the times of that server.")
         if added >= 1:
             self.notes.append("Our own computer dated what came over the web. By receive log 1 its clock was behind, so up to "
                               f"{added:,.0f} s are added to those arrivals.")
@@ -282,6 +303,23 @@ class Flight:
             self.notes.append(f"Receive log {n} has no beacon with a date, so nothing shows whether its clock was right. " + (
                 "Its times go by the other log from the same place." if near else "Its times are used as they are."))
 
+    def said(self):
+        """{beacon: when its message was sent}. A mail says that itself, and the mail server says when the mail came. Only the server's
+        time is one that no sender can set, so the other is believed up to it: four mails that dated themselves and their beacons an
+        hour ahead moved the clock of the whole flight. The server's clock can be slow: then all positions of a radio-off window
+        were left out. Two things show a slow clock, and the server's time is moved by the greater of the two, `slow`:
+        - The receiver heard a beacon, in the second in which it was made, after the server says it got the message with it. A
+          beacon that somebody sends again later shows nothing. Of all such beacons the middle one counts, the lower of two:
+          before, the one that showed most did, and a sender who mailed a beacon of his own 290 s before he sent it by radio
+          made the server's clock look that slow. Now he needs more such beacons than the payload has.
+        - Every mail says that it was sent after the server got it. The least that they say counts: a sender can add a mail, but
+          he cannot change those of the others, so one of his own can make this less and not more.
+        It is 5 minutes at most (SLOW): whoever can write a mail that the inbox takes can mail a beacon of his own before he sends
+        it by radio, and while no message of the payload has come, his mails are all there are. If one mail says less than the
+        others, good positions can be left out, and a note counts them. What comes over the web is dated by our own clock, which
+        can be slow. So there the sender's time stays."""
+        return {b: sent if route == "web" else min(sent, t + self.slow) for b, (t, sent, route) in (self.messages or {}).items()}
+
     def late(self):
         """How far the clock of the station's computer is ahead now, by its receive log. 0 if that does not show it."""
         return self.logs and self.logs[0].newest() or 0
@@ -299,10 +337,16 @@ class Flight:
             for t, b in log.heard:
                 if b not in self.on_card and b not in more:
                     more[b] = Made(t, b, log.misdated.get(b, bool(b.valid & FIX) and abs(t - b.time) <= 5))
-        for b, (_, sent, _) in (self.messages or {}).items():
+        lost = 0
+        for b, sent in self.said().items():
             if b not in self.on_card and b not in more:
                 own = bool(b.valid & FIX) and -30 < sent - b.time < 3600    # the payload sends the newest beacon, never an old one
+                lost += not own and bool(b.valid & FIX) and -30 < self.messages[b][1] - b.time < 3600
                 more[b] = Made(b.time if own else sent, b, own)
+        if lost:
+            self.notes.append(f"Satellite messages by mail whose position is left out: {lost:,}. The time in their beacon is 30 s or more "
+                              "after the time at which the mail server got the message, and only that time is one that no sender can "
+                              "set. If the clock of the server was slow by so much, good positions are lost here.")
         self.strangers = {b for b, m in more.items() if not room(card, m)}
         everything = sorted(card + [m for b, m in more.items() if b not in self.strangers], key=lambda m: m.t)
         release = self.released()[2]
@@ -817,13 +861,13 @@ def flown(f):
     were moved by: a message cannot arrive before it was sent, so a clock that says so was at least that much behind."""
     need(f.messages, "There is no satellite log.")
     start, end = need(f.launch, NO_LAUNCH), need(f.landing, NO_LANDING)
-    out, behind = {}, Counter()
+    out, behind, said = {}, Counter(), f.said()
     for m in f.track:
         if m.b in f.messages and m.b.valid & FIX and start <= m.t < end:
-            t, sent, route = f.messages[m.b]
+            t, _, route = f.messages[m.b]
             made = m.b.time if -30 < m.t - m.b.time < 100 else m.t    # the GPS time in it, if that can be right
             out[m.b] = made, t, route
-            behind[route] = max(behind[route], made - t, sent - t)
+            behind[route] = max(behind[route], made - t, said[m.b] - t)   # what a mail says itself counts only as far as said() lets it
     if max(behind.values(), default=0) > 30:
         raise Missing("A message arrived before it was sent, so the clock that dated the arrivals is wrong.")
     return {b: (made, t + behind[route]) for b, (made, t, route) in out.items()}, max(behind.values(), default=0)
