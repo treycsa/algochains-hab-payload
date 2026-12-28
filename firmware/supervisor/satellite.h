@@ -25,7 +25,8 @@ typedef struct {
     uint8_t state, ready, len, failures, placed;
     char line[64];
     uint32_t since, wait_from, wait_ms, random;
-    uint32_t sent, failed;          // messages delivered, attempts failed
+    uint32_t sent, sent_again;      // messages delivered, counted twice
+    uint32_t failed;                // attempts that failed
     int last_status;                // last +SBDIX status, or -1 when there was none
 } satellite_t;
 

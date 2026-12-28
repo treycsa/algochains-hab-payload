@@ -2,6 +2,7 @@
 
 The simulated modem follows the maker's documents. It is not a real one.
 """
+import copy
 import ctypes as C
 import pathlib
 import random
@@ -102,6 +103,18 @@ def fly(modem, minutes, altitude=lambda s: 1000.0, start=0, have_beacon=True, fi
     return modem
 
 
+def run(s, modem, newest, t, end):
+    """The same for a memory that is already in use, with fewer looks at it in a pause. Its state comes first in it, and 0 is a pause."""
+    out = C.create_string_buffer(47)
+    while t < end:
+        for x in modem.read(t):
+            lib.satellite_byte(s, C.c_uint8(x), C.c_uint32(t))
+        n = lib.satellite_poll(s, newest, C.c_uint32(t), out)
+        modem.write(out.raw[:n], t)
+        t += 1000 if s.raw[0] else 10_000
+    return t
+
+
 def gaps(times):
     return [round((b - a) / 1000) for a, b in zip(times, times[1:])]
 
@@ -183,6 +196,41 @@ class Satellite(unittest.TestCase):
         m = fly(Modem(session_s=1), 60 * 34, altitude=lambda s: 26000.0)
         self.assertEqual(len(m.received), 150)
         self.assertTrue(all(g >= 1800 for g in gaps([t for t, _ in m.received])[100:]))
+
+    def test_a_flipped_bit_does_not_end_the_messages(self):
+        """Each bit of this code's memory in turn is wrong at three moments: between the first messages, in the middle of one, and after
+        two hours. In the next 65 minutes at least eight messages arrive, and hardly more than usual."""
+        s, newest, fill, modem = C.create_string_buffer(b"\xaa" * 512, 512), packet(1), b"\xaa" * 512, Modem()
+        lib.satellite_init(s, C.c_uint32(0))
+        size = s.raw.index(b"\xaa" * 16)                    # it clears all of its own memory
+        for until in 400_000, 720_000, 7_060_000:
+            t = run(s, modem, newest, 0 if until == 400_000 else t, until)
+            self.assertEqual(s.raw[0] == 0, until != 720_000)
+            before, usual = int.from_bytes(s.raw[:size], "little"), len(modem.received)
+            for bit in range(8 * size):
+                C.memmove(s, (before ^ 1 << bit).to_bytes(size, "little") + fill, 512)
+                m = copy.deepcopy(modem)
+                run(s, m, newest, t, t + 65 * 60_000)
+                self.assertEqual(s.raw[size:], fill[size:], f"byte {bit // 8}, bit {bit % 8}")
+                self.assertTrue(8 <= len(m.received) - usual <= 15, (f"byte {bit // 8}, bit {bit % 8}", len(m.received) - usual, until))
+            C.memmove(s, before.to_bytes(size, "little") + fill, 512)
+
+    def test_a_flipped_bit_costs_at_most_128_messages_more(self):
+        """After the last of the 150 paid ones, each bit in turn is wrong. A lower count brings messages back, and a wrong state one."""
+        s, newest, modem = C.create_string_buffer(256), packet(1, 26000.0), Modem(session_s=1)
+        lib.satellite_init(s, C.c_uint32(0))
+        t = run(s, modem, newest, 0, 34 * 3_600_000)
+        before, more = s.raw, []
+        self.assertEqual(len(modem.received), 150)
+        for bit in range(8 * len(before)):
+            C.memmove(s, (int.from_bytes(before, "little") ^ 1 << bit).to_bytes(len(before), "little"), len(before))
+            m = copy.deepcopy(modem)
+            now = run(s, m, newest, t, t + 35 * 60_000)
+            if len(m.received) > 150:
+                run(s, m, newest, now, now + 34 * 3_600_000)
+            more.append(len(m.received) - 150)
+        # 150 = 128 + 16 + 4 + 2, and it is kept twice. Three bits make another state out of the pause
+        self.assertEqual(sorted(n for n in more if n), [1, 1, 1, 2, 2, 4, 4, 16, 16, 128, 128])
 
     def test_clock_wraps(self):
         self.assertGreaterEqual(len(fly(Modem(), 30, start=2**32 - 600000).received), 5)
