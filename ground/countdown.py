@@ -512,7 +512,7 @@ class Countdown:
         self.say("\n".join([title, *(verdict(name, False, why) for name, why in left.items())]))
 
     def seal(self, why=WHY):
-        self.say(f"SEAL  {show(self.record.seal)}\nSend it to the contact at home now, or film it.\n{why}")
+        self.say(f"RECORD SEAL  {show(self.record.seal)}\nSend it to the contact at home now, or film it.\n{why}")
 
     def line(self):
         """The next typed line. While nobody types, the clock is looked after."""

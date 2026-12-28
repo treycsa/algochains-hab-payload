@@ -30,7 +30,7 @@ int seal_make(const seal_t *s, const uint8_t *data, uint32_t size, uint8_t out[S
 // Seals a finished beacon where it lies, in a buffer with room for SEAL_BEACON bytes: version 02, the seal
 // after its first 43 bytes, and the checksum of those 48 at the end. Returns the bytes to send: SEAL_BEACON,
 // or BEACON_SIZE with nothing changed if there is no key, if the key no longer fits its CRC, or if this is no
-// whole beacon of version 01: damage must not get a right seal. A beacon that has a seal stays as it is.
+// beacon of version 01 with a right checksum: damage that shows must not get a right seal. One that has a seal stays as it is.
 int seal_beacon(const seal_t *s, uint8_t *beacon);
 #ifdef __cplusplus
 }

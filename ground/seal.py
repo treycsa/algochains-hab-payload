@@ -18,6 +18,7 @@ The seal of the flight record (flight_record.py) is something else: a checksum, 
 Not built yet: the flight program makes no seal so far, and no ground program checks one. The receiver and the inbox keep a sealed
 beacon as it came. And a seal does not stop jamming or false GPS signals, a copy of a real beacon carries a real seal, and the key
 is on the card of a payload that somebody finds."""
+import errno
 import hashlib
 import hmac
 import os
@@ -99,7 +100,8 @@ def main(args):
             sys.exit(f"{path}: {error.strerror}")
         try:
             try:
-                os.write(handle, text)
+                if os.write(handle, text) != len(text):         # the disk had room for a part of it
+                    raise OSError(errno.ENOSPC, os.strerror(errno.ENOSPC))
             finally:
                 os.close(handle)
         except OSError as error:                                # a full disk: a file without a key would stand in the way of the next try

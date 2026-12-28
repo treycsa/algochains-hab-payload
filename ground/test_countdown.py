@@ -816,7 +816,7 @@ class Window(Case):
         self.assertEqual(site.entries()[-1]["value"], "T+130 min to T+145 min")
         self.assertRegex(site.text(), r"early +93 +96 +148\n +planned +107 +11[01] +162\n +late +123 +12[78] +179\n")       # HAND, min
         self.assertIn("Receiver off from T+130 min to T+145 min.", site.text())
-        self.assertIn(f"In the planned fall that is from {window['from_m']} down to {window['to_m']} m.\nSEAL  ", site.text())
+        self.assertIn(f"In the planned fall that is from {window['from_m']} down to {window['to_m']} m.\nRECORD SEAL  ", site.text())
         self.assertIn("SEAL  " + flight_record.show(Record(self.path, 0).seal), site.text())
         self.assertNotIn("No window fits all three", site.text())
         self.assertEqual(countdown.plus(7337), "T+122 min 17 s")
@@ -1245,7 +1245,7 @@ class Talk(Case):
         with mock.patch.dict(os.environ, PYTHONIOENCODING="ascii"):
             code, out = self.program("--check", name + ".jsonl", *mark.split())             # typed as it is shown, in eight groups
         self.assertEqual(code, 0)
-        for words in ("fill poll: NO-GO", "note: caf\\xe9", "RELEASE", "CHAIN: holds", "SEAL: its 32 digits match line"):
+        for words in ("fill poll: NO-GO", "note: caf\\xe9", "RELEASE", "CHAIN: holds", "RECORD SEAL: its 32 digits match line"):
             self.assertIn(words, out)
         code, out = self.program("--check", name)                                           # which is no file
         self.assertEqual((code, "No such file" in out, "Traceback" in out), (1, True, False))
@@ -1305,7 +1305,7 @@ class Chain(Case):
    7 2027-01-15 08:00:06 fill poll: GO
    8 2027-01-15 08:00:07 release poll: NO-GO. Not go: wind, pin
    9 2027-01-15 08:00:08 RELEASE: the balloon was let go. T+ counts from here
-CHAIN: holds, 9 lines. Newest seal: {flight_record.show(self.seals[-1])}
+CHAIN: holds, 9 lines. Newest record seal: {flight_record.show(self.seals[-1])}
 """
         why = """The chain shows damage, and an edit by someone who does not rebuild it, but
 anybody can rebuild it, and it shows neither a change in the newest line nor
@@ -1316,10 +1316,10 @@ the release proves that nothing was changed later.
         for n, mark in enumerate(self.seals, 1):
             shown = flight_record.show(mark)
             for given, digits in ((mark, 64), (shown, 32), (shown.upper().replace(" ", "-"), 32)):
-                self.assertEqual(self.check(self.data, given), (0, words + f"SEAL: its {digits} digits match line {n}.\n" + why))
+                self.assertEqual(self.check(self.data, given), (0, words + f"RECORD SEAL: its {digits} digits match line {n}.\n" + why))
         none = "that is no seal. One has 32 digits, 0-9 and a-f."
         for given, answer in (("0" * 64, "belongs to no line of this record."), (self.seals[-1][:31], none), ("O" * 32, none)):
-            self.assertEqual(self.check(self.data, given), (1, words + f"SEAL: {answer}\n" + why))
+            self.assertEqual(self.check(self.data, given), (1, words + f"RECORD SEAL: {answer}\n" + why))
 
     def test_one_changed_byte(self):
         last = self.data.rstrip(b"\n").rfind(b"\n") + 1

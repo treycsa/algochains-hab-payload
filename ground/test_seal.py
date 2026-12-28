@@ -269,10 +269,11 @@ class Command(unittest.TestCase):
             if os.name != "nt":
                 self.assertEqual(path.stat().st_mode & 0o777, 0o600)        # nobody else on this computer reads it
             made = [pathlib.Path(folder, name) for name in ("b.key", "C.KEY")]
-            with mock.patch("os.write", side_effect=OSError(28, "No space left on device")):
-                code, _ = self.run_it("new", str(made[0]))
-            self.assertIn("No space left on device", str(code))
-            self.assertFalse(made[0].exists())                          # an empty file would stand in the way of the next try
+            for room in ({"side_effect": OSError(28, "No space left on device")}, {"return_value": 10}):        # for nothing, for a part
+                with mock.patch("os.write", **room):
+                    code, _ = self.run_it("new", str(made[0]))
+                self.assertIn("No space left on device", str(code))
+                self.assertFalse(made[0].exists())                      # what is left would stand in the way of the next try
             self.assertEqual([self.run_it("new", str(p))[0] for p in made], [0, 0])
             self.assertEqual(len({raw, *(p.read_bytes() for p in made)}), 3)
             for name, why in (("key.txt", "has to end in .key"), ("key", "has to end in .key"), ("no/a.key", ""), ("", "")):
