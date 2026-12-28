@@ -61,7 +61,7 @@ class World(C.Structure):
     _fields_ = [*((n, C.c_uint64) for n in ("now", "wake", "dog", "boot", "busy_to", "byte_at")), ("bytes", C.c_char_p),
                 *((n, C.c_uint32) for n in ("coming", "clock")), *((n, C.c_int32) for n in ("leave", "wires", "card", "jams")),
                 *((n, C.c_uint32) for n in ("busy", "pause", "room", "files")), ("battery", C.c_int32), ("board", C.c_float),
-                *((n, C.c_uint32) for n in ("longest", "waiting", "lost")), ("data", C.c_uint8 * 256),
+                *((n, C.c_uint32) for n in ("flip", "longest", "waiting", "lost")), ("data", C.c_uint8 * 256),
                 ("tick", C.CFUNCTYPE(None)), ("transfer", C.CFUNCTYPE(C.c_int, C.c_int, C.c_int, C.c_int)),
                 ("pin", C.CFUNCTYPE(None, C.c_int, C.c_int)), ("said", C.CFUNCTYPE(None, C.c_int)),
                 ("find", C.CFUNCTYPE(C.c_int, C.c_char_p)), ("save", C.CFUNCTYPE(None, C.c_char_p, C.c_void_p, C.c_int, C.c_int))]

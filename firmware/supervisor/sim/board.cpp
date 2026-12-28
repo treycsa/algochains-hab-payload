@@ -15,7 +15,9 @@
 //             end() deletes the driver but keeps the pointer to it. begin() then does nothing, and the next transfer uses freed
 //             memory. In the compiled program that is a jump to a wrong address, and the error handler waits for ever. Others have
 //             met this crash on a real board: github.com/sparkfun/Arduino_Apollo3/issues/454
-//   Serial    keeps 256 bytes and drops what comes when it is full. write() returns when all is sent.
+//   Serial    keeps 256 bytes and drops what comes when it is full. Where it reads, where it writes and how many bytes wait are
+//             three numbers of their own (RingBuffer.h), so a count damaged in its lowest eight bits stays out of step. write()
+//             returns when all is sent.
 //   WDT       16 steps a second: am_watchdog_isr() after 64, again and again until clear(), and a restart after 128.
 //   SdFat     holds one sector of 512 bytes, for all files and the folder together. It reads the folder from its start in each
 //             search, waits at most 300 ms for a busy card, and a file has its new size on the card only after sync().
@@ -55,6 +57,7 @@ struct World {
     uint32_t busy, pause, room, files;  // of the card: us of work after a write, us more after the next one, free clusters
     int32_t battery;                    // of 16384
     float board;                        // C
+    uint32_t flip;                      // bits that are to turn over, once, in the count of the bytes on the FPGA's wire
     uint32_t longest, waiting, lost;    // the longest time that nobody fed the watchdog, the most serial bytes waiting, those dropped
     uint8_t data[256];                  // sent or received
     void (*tick)();
@@ -68,14 +71,15 @@ static World *w;
 static jmp_buf out;
 
 struct Ring {
-    uint8_t byte[256], first;
+    uint8_t byte[256], first, next;     // where to read and where to write
     int count;
     bool put(uint8_t b) {
         if (count == 256) return false;
-        byte[(uint8_t)(first + count++)] = b;
+        byte[next++] = b;
+        count = (int)(count + 1u);      // a damaged count can go round, here and in get()
         return true;
     }
-    int get(int none) { return count ? (count--, byte[first++]) : none; }
+    int get(int none) { return count ? (count = (int)(count - 1u), byte[first++]) : none; }
 };
 
 // Time, the watchdog and the serial ports
@@ -157,7 +161,11 @@ void Apollo3WDT::restart() {
 }
 
 HardwareSerial Serial, Serial1;
-int HardwareSerial::available() { return serial.count; }
+int HardwareSerial::available() {
+    serial.count = (int)((uint32_t)serial.count ^ w->flip);
+    w->flip = 0;
+    return serial.count;
+}
 int HardwareSerial::read() { return serial.get(-1); }
 size_t HardwareSerial::write(const uint8_t *data, size_t size) {
     memcpy(w->data, data, size);
@@ -209,7 +217,7 @@ static bool transfer(uint8_t address, int sent, int wanted) {
     blocked = false;
     // Slow wires: each transfer is held up for as long as the driver waits, and then refused.
     pass(w->wires == SLOW ? (wanted ? 1800000 : 800000) : (answered ? 2 + 9 * (1 + sent + wanted) : 11) * 10);
-    if (!answered) buffer.count = 0;
+    if (!answered) buffer = {};
     for (int i = 0; answered && i < words; i++) {
         buffer.put(w->data[i]);
         w->data[i] = (uint8_t)buffer.get(0);

@@ -149,6 +149,7 @@ The first five are mistakes that the simulated board found in the flight program
 | Timer, home-made unit (proposed) | Cuts within 5% of the time set |
 | Settings, bought unit (proposed) | The copy in its log is the file that was meant, and the log has no error |
 | Arming, bought unit (proposed) | With the flight file, and minutes short enough to run out, it does not cut on the ground |
+| Cut after the burst, bought unit (proposed) | In the chamber of T3, with the flight file and a lamp or resistor in place of its wires: nothing while the air is pumped out, and it fires while the air comes back in at more than 5 Pa per second |
 
 **The bought unit's clock starts at its first GPS fix.** Indoors it may never start. So let it get its fix outdoors, wait for the tune that means "GPS fix, ready", and only then put it into the cold box. The cuts here need a test file without the arming pressure. Afterwards put the flight file back and check it in the log again. It has no off switch: take a cell out.
 
@@ -194,7 +195,7 @@ This finds loose plugs and cells. It proves no level of vibration: NASA's [stand
 | Hottest cell | Never above 60 °C, the maker's limit, also in the ground hold |
 | Energy until empty, main string of 8 cells at −30 °C | At least 10.8 Wh, measured. Below 7.2 Wh it cannot fly |
 | Energy until empty, heater string of 4 cells at −30 °C | At least 11.3 Wh, measured. Below 7.5 Wh it cannot fly |
-| Hottest air in the closed inner box, ground hold | Written down. It has no limit yet |
+| Hottest air in the closed inner box, ground hold | Written down. Proposed limit: 55 °C (`THIN_AIR.md`) |
 | Lowest pack voltage while a radio sends (proposed) | At least 5.9 V, on the meter. The logger misses short dips |
 | Camera | Runs at 1080p from a full battery until it stops by itself. Write down for how long. At least 60 minutes without a gap (proposed). The filming plan is written from this figure (`PART_LIMITS.md`, point 5) |
 | Backup tracker | Reports its place outdoors afterwards, once upright and once on its side |
@@ -211,13 +212,14 @@ Also write down the difference between the logger's own temperature and the crys
 
 - **Need:** a vacuum chamber that is made for this, at a makerspace or college. Never use a glass jar that is not rated for vacuum: it can burst inwards.
 - **Do:** pump down to about 1 kPa with the payload running. Stay 30 minutes (proposed). Let the air back in slowly.
+- **Load both bays to their cap** with a 10 ohm, 5 W resistor each, for the whole 30 minutes (proposed). Without that, the hottest part of the box is never tested. Tape a thermometer to the converter that feeds them, and one to a converter in the inner box. Keep the resistors off the foam: each makes 2.5 W.
 
 | Limit | Pass |
 |---|---|
 | Parts | None failed or damaged |
 | Afterwards | GPS and radio still work |
 | During it (proposed) | Beacons on the card without a break |
-| Voltage converter (proposed) | Below its maker's temperature limit. Thin air cools less |
+| Voltage converters (proposed) | Board at 74 °C or below, the limit of the foam near it. Write down the highest. Calculated for a room at 20 °C: about 53 °C with the plate of `THIN_AIR.md`, far too hot without plate and long wires |
 
 No chamber: write down that the test was not done. A paper review is not a pass, and the gate needs a written waiver.
 
@@ -233,7 +235,7 @@ No chamber: write down that the test was not done. A paper review is not a pass,
 | Afterwards | One hour of T1 passes, and the cut-down's pin wire is whole |
 | Backup tracker (proposed) | Reports its place outdoors afterwards, with the box as it fell, on each side and upside down |
 
-**The flat drop may be the hardest one (proposed, [estimated]).** The base is large and stiff for so light a box. Without feet the foam would hardly give way, and the bays on that floor could feel up to about 920 times their weight for an instant. So the box has four foam feet (`DESIGN_BLUEPRINTS.md` section 1.2). By calculation they bring it down to about 100 times at 5 m/s. From 3 m they may be crushed flat, so use new feet for each drop from that height and measure how far the old ones were crushed. Look at the inner box too: it stands on two short strips and must still be level.
+**The flat drop may be the hardest one (proposed, [estimated]).** The base is large and stiff for so light a box. Without feet the foam would hardly give way, and the bays on that floor could feel up to about 920 times their weight for an instant. So the box has four foam feet (`DESIGN_BLUEPRINTS.md` section 1.2). By calculation they bring it down to about 100 times at 5 m/s. From 3 m they may be crushed flat, so use new feet for each drop from that height and measure how far the old ones were crushed. Look at the inner box too: it stands on two short strips and must still be level. Look also at the slit in the south strip that holds the converter's plate.
 
 Check the cells for dents before touching anything else.
 

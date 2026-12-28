@@ -122,6 +122,7 @@
 - a way to start the camera in the closed box, for example the maker's remote control (`PART_LIMITS.md`, point 5)
 - a thermal cut-off for the heater: Sensata Airpax 67L045, candidate $10.95, with two more switch boards at $3.95 each, OPEN (`POWER_HEATING_BUDGET.md` section 11)
 - two resistors, a stacking header for the Raspberry Pi, a programming cable, wire and connectors
+- a piece of aluminium sheet, 40 × 40 × 0.5 mm, for the converter of the experiment bays, and 1.5 mm birch plywood for its holder, the camera's plate and the corner angles
 - a low-pressure sensor, if pressure is wanted above 9 km
 
 **Priced candidates together: $224.69.** With them the list comes to **$3,203.96**, which leaves **$1,796.04** of the $5,000. That is before their shipping and tax and before everything in the list that has no price. Nothing is ordered. The room is not a reason to buy more: each new line still needs its own reason. If money gets short, the outside-air probe and the safety lines may not be cut.
