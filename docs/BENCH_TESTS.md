@@ -234,7 +234,7 @@ No chamber: write down that the test was not done. A paper review is not a pass,
 | Afterwards | One hour of T1 passes, and the cut-down's pin wire is whole |
 | Backup tracker (proposed) | Reports its place outdoors afterwards, with the box as it fell, on each side and upside down |
 
-**The flat drop may be the hardest one (proposed, [estimated]).** The base is large and stiff for so light a box. Without feet the foam would hardly give way, and the bays on that floor could feel up to about 920 times their weight for an instant. So the box has four foam feet (`DESIGN_BLUEPRINTS.md` section 1.2). By calculation they bring it down to about 100 times at 5 m/s. From 3 m they may be crushed flat, so use new feet for each drop from that height and measure how far the old ones were crushed. Look at the inner box too: it stands on two short strips and must still be level.
+**The flat drop may be the hardest one (proposed, [estimated]).** The base is large and stiff for so light a box. Without feet the foam would hardly give way, and the bays on that floor could feel up to about 920 times their weight for an instant. So the box has four foam feet (`DESIGN_BLUEPRINTS.md` section 1.2). By calculation they bring it down to about 100 times at 5 m/s. From 3 m they may be crushed flat, so use new feet for each drop from that height and measure how far the old ones were crushed. Look at the inner box too: it stands on two short strips and must still be level. Look also at the slit in the south strip that holds the converter's plate.
 
 Check the cells for dents before touching anything else.
 
