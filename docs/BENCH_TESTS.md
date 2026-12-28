@@ -7,7 +7,7 @@ Written 2026-12-27. **None of these tests has been run, and nothing for them has
 ## Rules for every test
 
 1. Write the limit down before the test starts. Do not change it afterwards.
-2. Use the flight program and the flight FPGA file. Note the commit and the file's SHA-256, which `python check.py` prints.
+2. Use the flight program and the flight FPGA file. Note the commit and the FPGA file's SHA-256, which `python check.py` prints. At each start the logger writes the number of its program to a `P` file on the card. It must be the one that `python firmware/supervisor/number.py --satellite` prints for that commit. If not, the logger runs another program, and the test does not count.
 3. Film the result, also when it fails.
 4. A failed test is a result. Find the cause, fix it and start that test again from the beginning.
 5. After any change to a board, wire or program, repeat one hour of T1. After a new FPGA file, repeat all of T1.

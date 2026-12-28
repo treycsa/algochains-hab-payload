@@ -17,7 +17,7 @@
 // Each start makes a new set of files. A restart in flight loses at most the last
 // 10 s, and the position until the GPS receiver has a fix again:
 //   Bnnnnn.BIN  beacons (ground/beacon.py)    Fnnnnn.BIN  raw FPGA bytes (ground/packets.py)
-//   Mnnnnn.BIN  motion readings (ground/motion.py)
+//   Mnnnnn.BIN  motion readings (ground/motion.py)     Pnnnnn.BIN  the number of this program (../number.py)
 #include <SPI.h>
 #include <SdFat.h>
 #include <SparkFunBME280.h>
@@ -28,9 +28,8 @@
 #include "satellite.h"
 #include "supervisor.h"
 
-#ifndef SATELLITE
 #define SATELLITE 0
-#endif
+#define PROGRAM "00000000"
 
 const uint8_t PIN_SD_CS = 23, PIN_SD_POWER = 15, PIN_IMU_CS = 44, PIN_QWIIC_POWER = 18;
 const uint8_t PIN_FPGA_POWER = 32, PIN_BATTERY = 11;
@@ -41,7 +40,7 @@ const uint32_t FPGA_OFF_MS = 500, WIRES_OFF_MS = 2000, SD_RETRY_MS = 60000;
 TwoWire qwiic(9, 8);
 BME280 bme;
 SdFs sd;
-FsFile beacons, packets, motions;
+FsFile beacons, packets, motions, program;
 supervisor_t sup;
 motion_t motion;
 probe_t probe;
@@ -110,11 +109,21 @@ void output(uint8_t pin, uint8_t level) {
   digitalWrite(pin, level);
 }
 
-bool taken(uint32_t n) {                       // the longer the folder, the longer this takes
+// Each look for a name in the folder takes the longer the more files there are, so the watchdog is fed before it.
+bool taken(uint32_t n) {                       // a B or a P file can be left over from a set that somebody deleted
   char name[12];
   snprintf(name, sizeof name, "B%05lu.BIN", (unsigned long)n);
   wdt.restart();
+  if (sd.exists(name)) return true;
+  name[0] = 'P';
+  wdt.restart();
   return sd.exists(name);
+}
+
+bool open_new(FsFile &file, char *name, char kind) {
+  name[0] = kind;
+  wdt.restart();
+  return file.open(name, O_WRONLY | O_CREAT | O_EXCL);
 }
 
 void open_files() {
@@ -122,6 +131,7 @@ void open_files() {
   beacons.close();
   packets.close();
   motions.close();
+  program.close();
   sd_ok = false;
   if (!sd.begin(SdSpiConfig(PIN_SD_CS, SHARED_SPI, SD_SCK_MHZ(12)))) return;
   uint32_t sets = 0, step = 1;                 // sets of files on the card. In steps that double, then halve, 500 take 17 looks
@@ -129,11 +139,8 @@ void open_files() {
   while (step /= 2) if (taken(sets + step - 1)) sets += step;
   char name[12];
   snprintf(name, sizeof name, "B%05lu.BIN", (unsigned long)sets);
-  if (!beacons.open(name, O_WRONLY | O_CREAT | O_EXCL)) return;
-  name[0] = 'F';
-  if (!packets.open(name, O_WRONLY | O_CREAT | O_EXCL)) return;
-  name[0] = 'M';
-  sd_ok = motions.open(name, O_WRONLY | O_CREAT | O_EXCL);
+  if (!open_new(beacons, name, 'B') || !open_new(packets, name, 'F') || !open_new(motions, name, 'M')) return;
+  sd_ok = open_new(program, name, 'P') && program.write(PROGRAM, 8) == 8 && program.close();
 }
 
 int set_register(uint8_t device, uint8_t reg, uint8_t value) {
@@ -265,7 +272,9 @@ void loop() {
   }
 
   uint8_t record[MOTION_SIZE];
-  if (!wires_off && motion_poll(&motion, now, record) && sd_ok) sd_ok = motions.write(record, sizeof record) == sizeof record;
+  if (!wires_off && motion_poll(&motion, millis(), record) && sd_ok) {   // the time of the reading, not of the pass
+    sd_ok = motions.write(record, sizeof record) == sizeof record;
+  }
 
   uint8_t beacon[BEACON_SIZE], setup_message[GPS_SETUP_SIZE];
   supervisor_card(&sup, sd_ok);
