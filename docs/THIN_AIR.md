@@ -60,7 +60,7 @@ The plate and its holder are in the list of [FLIGHT_BUDGET.md](FLIGHT_BUDGET.md)
 
 **Where they go (proposed).** The 3D model has the room.
 
-- **One converter feeds both bays, on one plate.** It lies flat about 75 mm above the floor, over the gap between the two bays. That leaves more than 20 mm of air above and below. It is held from the south strip under the inner box and not from a bay, so that a bay can be taken out. No strap touches it.
+- **One converter feeds both bays, on one plate.** It lies flat about 75 mm above the floor, over the gap between the two bays. That leaves more than 20 mm of air above and below. It is held from the south strip under the inner box and not from a bay, so that a bay can be taken out. No strap touches it. The 3D model has it 110 to 150 mm east and 86 to 126 mm north, 75 mm up. Its holder is a piece of 1.5 mm birch plywood, 47 mm long, 40 mm wide in the foam and 20 mm under the plate. It lies in a slit right through the strip, 73 mm up. T4 has to show that the foam holds it.
 - **Our own converters** are mounted low on the slotted plate in the inner box, 63 to 91 mm north, with nothing stacked on them. On top of the boards they would be only 6 mm from the foam lid. Further north the heater's cells or a hand warmer lie under the plate.
 
 If the bays get a converter each after all, each needs its plate.
