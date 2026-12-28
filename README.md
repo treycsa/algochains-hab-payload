@@ -38,6 +38,7 @@ python dashboard.py --demo      # a made-up flight, marked as simulated
 - `ground/countdown.py NAME --radio LOG --inbox LOG --site-height METRES --battery-min VOLTS` asks the launch-day list and polls go or no-go. Run it on the computer that writes the receive log. `--paper` prints the list for the helpers. `--check NAME.jsonl [SEAL]` checks a flight record.
 - `ground/predict.py NAME.bin SATELLITE.bin --burst METRES --land M_S` estimates where the payload will land, from the beacons heard so far. It needs no internet. It says why when it has no estimate.
 - `ground/bench.py B00000.BIN --heard NAME.bin` compares the logger's card with what the ground station heard, for the bench tests.
+- `analysis/bench_clock.py FOLDER` says after a bench test whether clock packets are missing on the logger's card. With `--crystal READINGS.csv` it also compares the logger's temperature with a thermometer on the FPGA's crystal. Tested on simulated cards and made-up readings only.
 - `ground/meter.py NAME` records the energy of both battery strings for the cold test, on a Raspberry Pi with two INA228 power meters. `--read NAME.csv` shows the result again.
 - `ground/score.py --out FOLDER --card CARD --radio LOG LAT LON METRES --inbox LOG --record RECORD` compares a flight with section 3 of the mission plan. It writes a report, the clock measurements as a table and a chart. No position is in them. `--demo` scores a made-up flight.
 - `ground/score_check.py 1000` checks the flight scorer on random made-up flights, about half a second each.
