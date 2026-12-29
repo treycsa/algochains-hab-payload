@@ -27,8 +27,10 @@ int radio_poll(radio_t *r, const uint8_t *beacon, int busy, uint32_t now, uint8_
     size_t n = 0;
     if (!r->usable) return 0;
     if (r->step == IDLE) {
-        if (!beacon || (r->tried && (now - r->started < RADIO_EVERY_MS || !memcmp(beacon, r->beacon, BEACON_SIZE)))) return 0;
-        memcpy(r->beacon, beacon, BEACON_SIZE);
+        if (!beacon || (r->tried && now - r->started < RADIO_EVERY_MS)) return 0;
+        size_t size = (size_t)seal_length(beacon);
+        if (r->tried && !memcmp(beacon, r->beacon, size)) return 0;
+        memcpy(r->beacon, beacon, size);
         r->tried = 1;
         r->started = r->since = now;
         r->step = STANDBY;
@@ -45,6 +47,7 @@ int radio_poll(radio_t *r, const uint8_t *beacon, int busy, uint32_t now, uint8_
     }
     if (r->step == TCXO && r->config.tcxo == RADIO_NO_TCXO) r->step = CLEAR;
     if (r->step == SWITCH && !r->config.dio2_switch) r->step = LORA;
+    size_t size = (size_t)seal_length(r->beacon);
     switch (r->step) {
     case STANDBY:    COMMAND(0x80, 0); break;
     case TCXO:       COMMAND(0x97, 0, 0, 0x01, 0x40); out[1] = r->config.tcxo; break;   // 5 ms to settle
@@ -66,11 +69,11 @@ int radio_poll(radio_t *r, const uint8_t *beacon, int busy, uint32_t now, uint8_
     case MODULATION: COMMAND(0x8B, 12, 6, 1, 0); break;                 // SF12, 500 kHz, 4/5
     case READ_500K:  COMMAND(0x1D, 0x08, 0x89, 0, 0); break;            // datasheet 15.1: 500 kHz
     case WRITE_500K: COMMAND(0x0D, 0x08, 0x89, 0); out[3] = r->value & 0xFB; break;
-    case PACKET:     COMMAND(0x8C, 0, 8, 0, BEACON_SIZE, 1, 0); break;  // 8 symbols, header, checksum
+    case PACKET:     COMMAND(0x8C, 0, 8, 0, 0, 1, 0); out[4] = (uint8_t)size; break;       // 8 symbols, header, bytes, checksum
     case EVENTS:     COMMAND(0x08, 0x02, 0x01, 0, 0, 0, 0, 0, 0); break;   // sent, timed out
     case BASE:       COMMAND(0x8F, 0, 0); break;
-    case WRITE_DATA: COMMAND(0x0E, 0); memcpy(out + 2, r->beacon, BEACON_SIZE); n += BEACON_SIZE; break;
-    case READ_DATA:  memset(out, 0, n = BEACON_SIZE + 3); out[0] = 0x1E; break;
+    case WRITE_DATA: COMMAND(0x0E, 0); memcpy(out + 2, r->beacon, size); n += size; break;
+    case READ_DATA:  memset(out, 0, n = size + 3); out[0] = 0x1E; break;
     case ERRORS:     COMMAND(0x17, 0, 0, 0); break;
     case SEND:       COMMAND(0x83, 0, 0xFA, 0); break;                  // the chip stops after 1 s
     default:         COMMAND(0x12, 0, 0, 0); break;
@@ -87,7 +90,7 @@ void radio_reply(radio_t *r, const uint8_t *in, int size, uint32_t now) {
     if (!right || mode < 2 || mode > 6 || (result >= 3 && result <= 5)) { fail(r); return; }
     switch (r->step) {
     case READ_CLAMP: case READ_500K: r->value = in[4]; break;
-    case READ_DATA: if (memcmp(in + 3, r->beacon, BEACON_SIZE)) { fail(r); return; } break;
+    case READ_DATA: if (memcmp(in + 3, r->beacon, (size_t)size - 3)) { fail(r); return; } break;
     case ERRORS: if (in[2] | in[3]) { fail(r); return; } break;
     case WAIT:
         if (in[2] & 2) fail(r);

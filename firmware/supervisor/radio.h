@@ -6,9 +6,9 @@
 // or cleared, and no frequency has been picked, so the caller must give one.
 #ifndef RADIO_H
 #define RADIO_H
-#include "beacon.h"
+#include "seal.h"
 
-#define RADIO_OUT       (BEACON_SIZE + 3)
+#define RADIO_OUT       (SEAL_BEACON + 3)
 #define RADIO_RESET     (-1)
 #define RADIO_EVERY_MS  9000u           // never more often than this
 #define RADIO_LOW_HZ    903000000u      // keeps a 500 kHz signal well inside 902 to 928 MHz
@@ -26,7 +26,7 @@ typedef struct {
 typedef struct {
     radio_config_t config;
     uint8_t usable, step, asked, value, tried;
-    uint8_t beacon[BEACON_SIZE];
+    uint8_t beacon[SEAL_BEACON];
     uint32_t since, started, sent, failed;
 } radio_t;
 

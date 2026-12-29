@@ -15,11 +15,11 @@ Currents in DESIGN_BLUEPRINTS section 3.2 are [estimated] from component class. 
 | GPS MAX-M10S | 0.03 W | [estimated]; tracking under 25 mW is the parts-list published figure [typical] |
 | BME280 | 0.01 W | [estimated] |
 | ICM-20948 | 0.01 W | [estimated] |
-| LoRa module average | 0.02 W | [estimated]; the radio has not transmitted |
+| LoRa module average | 0.07 W | [estimated]: 0.25 A at 5 V, read off the planned module's data sheet, for 5.35% of the time. The radio has not transmitted |
 | RockBLOCK 9603 average | 0.15 W | [estimated] |
-| **Core total** | **0.52 W** | [estimated] sum. The blueprint rounded the same set to 0.51 W |
+| **Core total** | **0.57 W** | [estimated] sum. It was 0.52 W until 2026-12-28, with a guess for another radio |
 
-Flight duration design point: 6 h [estimated] — about 1 h ground ops, 1.7 h ascent, 0.75 h descent, and at least 2 h recovery beaconing. Core energy is 3.12 Wh [estimated]. Two experiment bays add at most 3.0 Wh [estimated] under the blueprint bay rule.
+Flight duration design point: 6 h [estimated] — about 1 h ground ops, 1.7 h ascent, 0.75 h descent, and at least 2 h recovery beaconing. Core energy is 3.42 Wh [estimated]. Two experiment bays add at most 3.0 Wh [estimated] under the blueprint bay rule.
 
 GoPro, SPOT Trace and AirTag run on their own cells. Their flight endurance is unknown until those cells are load-tested cold.
 
@@ -34,7 +34,7 @@ GoPro, SPOT Trace and AirTag run on their own cells. Their flight endurance is u
 | Operating temperature | −40 °C to 60 °C | [typical] same datasheet |
 | Usable after a 55% derate | 23.1 Wh | [estimated] blueprint section 3.3, deliberately harsh |
 | Cold delivered capacity of this pack | unknown | datasheet charts are not a measurement of our sled |
-| Core + bay energy | 6.12 Wh | [estimated] |
+| Core + bay energy | 6.42 Wh | [estimated] |
 
 On paper, typical room-temperature nameplate is several times the core energy. That is not a pass. Capacity of these cells in this box, at the flight temperature, is unknown. The 5 V rail was tight with four cells in series, so all eight now go in one string (section 7). The step-down converter must accept about 15 V. It has not been chosen, and its price is unknown.
 
@@ -48,7 +48,7 @@ Design cold case: −80 °C outside [estimated design case]. The two SondeHub fl
 | Outer area | 0.48 m² | [estimated] |
 | EPS conductivity | 0.035 W/m·K | [typical] white EPS, about 0.033 to 0.040 |
 | Conduction loss at 40 K | 33.6 W | [estimated] (k / thickness) × area × ΔT |
-| Electronics heat | 0.52 W | [estimated], and it sits on the upper deck |
+| Electronics heat | 0.52 W | [estimated], and it sits on the upper deck. The heat study keeps this older figure, because less heat is the careful side |
 | Hand-warmer heat output | unknown | not measured on the packs in the parts list |
 | Warmer output at 30 km | unknown | warmers need oxygen; at 30 km oxygen is about 1% of the sea-level amount [typical] |
 
@@ -94,13 +94,13 @@ Each cell shows the **cold case / middle case**. The cold case has no sunlight, 
 
 | Use, cold case | Energy | Basis |
 |---|---:|---|
-| Flight electronics, 0.52 W for 6 h, through a converter | 3.7 Wh | [estimated] 85% efficient |
+| Flight electronics, 0.57 W for 6 h, through a converter | 4.0 Wh | [estimated] 85% efficient |
 | Experiment bays | 3.5 Wh | [estimated] 3.0 Wh through the same converter |
 | Heater, straight from the batteries | 7.5 Wh | [estimated] section 5 |
-| **Total** | **14.7 Wh** | |
+| **Total** | **15.1 Wh** | |
 | Usable, from section 2 | 23.1 Wh | [estimated] |
 
-That is 57% more than needed, against a target of 50%. It is thin, and it rests on the 55% figure, which nobody has measured. Energizer's [handbook](https://data.energizer.com/pdfs/lithiuml91l92_appman.pdf) says these cells give about full capacity at −40 °C at 25 mA. Ours would supply about 60 mA on average, and about 0.6 A with the heater on. A cold load test must settle it.
+That is 53% more than needed, against a target of 50%. It is thin, and it rests on the 55% figure, which nobody has measured. Energizer's [handbook](https://data.energizer.com/pdfs/lithiuml91l92_appman.pdf) says these cells give about full capacity at −40 °C at 25 mA. Ours would supply about 70 mA on average, and about 0.6 A with the heater on. A cold load test must settle it.
 
 ## 7. The 5 V supply can be fixed by rewiring
 
@@ -200,13 +200,13 @@ These are read from the charts in Energizer's [handbook](https://data.energizer.
 | −30 °C, about 500 mA | 24 Wh at the most [estimated]: the handbook has no voltage curve there | 57% |
 | −40 °C, 250 mA (figure 3) | 14.8 Wh | 35% |
 
-**Eight cells are enough on paper at −30 °C, and not at −40 °C.** At −40 °C they would deliver about the 14.7 Wh of section 6 with no margin, although a −40 °C setting would also need 3 Wh less heat. That was with the heater on this string. It now has its own cells, which takes 7.5 Wh and about 0.6 A off the eight.
+**Eight cells are enough on paper at −30 °C, and not at −40 °C.** At −40 °C they would fall just short of the 15.1 Wh of section 6, although a −40 °C setting would also need 3 Wh less heat. That was with the heater on this string. It now has its own cells, which takes 7.5 Wh and about 0.6 A off the eight.
 
 **Pass marks.** The cold load test decides, for each string by itself, on flight cells held at −30 °C:
 
 | String | Need, cold case | With the plan's 50% margin | Label | Usable at the 55% guess |
 |---|---:|---:|---:|---:|
-| Main, 8 cells: electronics 3.7 Wh and bays 3.5 Wh | 7.2 Wh | 10.8 Wh | 42.0 Wh | 23.1 Wh |
+| Main, 8 cells: electronics 4.0 Wh and bays 3.5 Wh | 7.6 Wh | 11.4 Wh | 42.0 Wh | 23.1 Wh |
 | Heater, 4 cells | 7.5 Wh | 11.3 Wh | 21.0 Wh | 11.5 Wh |
 
 - **The figure with 50% margin is the pass mark for each string**, ruled 2026-12-27. Paper figures of batteries are upper limits, and the margin is there for that. If T2 measures less, the design changes, not the mark. Below its need, a string cannot fly at all.
@@ -248,7 +248,7 @@ Its polyester softens at 70 °C. The table is for the fabric, not for our exact 
 - The four cells sit in the inner box and share no wire with the main string. A heater that sticks on, for any reason, can only empty its own cells. The logger, GPS, modem and FPGA keep theirs. No program has to work for that to hold.
 - Four cells give about 5 to 6 V. Two pads side by side then give about 8 W, and by the table stay near 45 °C, warmer with fresh cells. One pad gives about 4.4 W, and the model's cold case falls to −36 °C, which misses the −30 °C rule. Each pad gets its own switch, because both together draw about 1.6 A and one switch is rated for 1.5 A.
 - Energy: four cells hold 21 Wh on the label, 11.5 Wh at the 55% guess. The cold case needs 7.5 Wh. That is 54% more than needed.
-- The main string then needs 7.2 Wh of its 23.1 Wh.
+- The main string then needs 7.6 Wh of its 23.1 Wh.
 - **What it does not fix:** with the heater stuck on from switch-on, the model empties the four cells in about 1.4 hours, warms the box to 46 to 49 °C on the ground, and then leaves it without heat. The main cells pass −40 °C 1.5 to 2 hours after launch and stay below it for 79 minutes in the cold case (down to −58 °C) and 37 minutes in the middle case (−45 °C). They still hold their energy, but they are outside their rating for that time, the same as with a heater that never starts (P3).
 - Weight: about 60 g of cells, counted in the landing figures (`FLIGHT_BUDGET.md` section 2). The holder and the second pad come on top and have no known weight.
 - **The thermal cut-off stays**, in the heater's own circuit. A switch that opens at 40 to 45 °C stops overheating. **Candidate, OPEN, accepted 2026-12-27:** Sensata Airpax 67L045. T2 still runs the stuck-heater case with the cut-offs watched.

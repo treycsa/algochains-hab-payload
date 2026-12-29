@@ -8,8 +8,8 @@ This table takes every requirement in [MISSION_PLAN.md](MISSION_PLAN.md) and ask
 
 | | Requirements |
 |---|---:|
-| The planned test would show it | 33 |
-| The test can pass and the requirement still fail | 4 |
+| The planned test would show it | 34 |
+| The test can pass and the requirement still fail | 3 |
 | No test in the plan | 1 |
 | At odds with the rest of the plan | 0 |
 | **All** | **38** |
@@ -27,7 +27,7 @@ The sheets for running the tests, with the proposed limits, are in [BENCH_TESTS.
 | Load of flight 1 | At most 450 g in the bays, until T5 has measured the parachute |
 | T5, parachute | The limit is for a landing at 1,500 m on a 35 °C day. That is 4.42 m/s at sea level |
 | T6, radio range | At least 20 dB to spare at 10 km. Then an hour outdoors with all radios on, once a radio is approved |
-| T2, cold | Energy measured for each string: main at least 10.8 Wh, heater at least 11.3 Wh, with the cells never below −30 °C. Camera and backup tracker in the same box. Hand warmers stay in the inner box, and a ground hold measures how hot they make the cells |
+| T2, cold | Energy measured for each string: main at least 11.4 Wh, heater at least 11.3 Wh, with the cells never below −30 °C. Camera and backup tracker in the same box. Hand warmers stay in the inner box, and a ground hold measures how hot they make the cells |
 | T9, cut-downs | Three cuts for each unit, one at −78 °C and one with a slack cord |
 | Weighing and cord | Added to T4 |
 | A command sent up | Not on flight 1 |
@@ -53,16 +53,15 @@ The table comes from `analysis/requirements.csv`, which also names the software 
 |---|---|---|---|---|---|---|
 | RQ5 | 3.1 | Stretch: one command sent up and acknowledged | - | none | Ruled out of flight 1. The flight program has no code that listens, and the ground receiver refuses to transmit on purpose | Decide again for a later flight |
 
-### The test can pass and the requirement still fail (4)
+### The test can pass and the requirement still fail (3)
 
 | # | Plan section | Requirement | Shown by | Evidence today | Gap | Proposed fix |
 |---|---|---|---|---|---|---|
 | RQ25 | 4.2 | The live screen shows the link against its limits | T10 | software | It has only seen made-up flights. The plan does not ask anyone to check its figures in T10. The bench sheet proposes it | Accept the proposed limit: the figures on the screen agree with a count by hand |
 | RQ35 | 8 | Works in thin air | T3 | paper | T3 only asks that it works afterwards. Without a chamber it becomes a review on paper. Thin air carries less heat away. On paper our own parts stay cool, but the converter of the bays overheats at full load without a small metal plate (THIN_AIR.md) | Keep it running during T3 and read its beacons through the glass or from the card. Load both bays to their cap and record the converter's temperature |
-| RQ36 | 8 | Survives the landing | T4 | none | The dummy falls 3 m, which is 7.7 m/s and enough. The real electronics fall from a "reduced height" that has no number | Drop the real set from at least 1.3 m. That is 5 m/s |
 | RQ38 | 4.1 | Everything from the parachute down to the box holds one that opens late | T4 | paper | T4 pulls one bridle leg with its knots and its mount or sling. The swivel and the parachute's lines rest on a maker's rating, and none is known for the lines | Ask the maker for the strength of the parachute's lines before buying it |
 
-### The planned test would show it (33)
+### The planned test would show it (34)
 
 | # | Plan section | Requirement | Shown by | Evidence today | Gap | Proposed fix |
 |---|---|---|---|---|---|---|
@@ -98,6 +97,7 @@ The table comes from `analysis/requirements.csv`, which also names the software 
 | RQ32 | 6.5 | Lands at 5 m/s or less | T5 | paper | With full bays the expected landing on a 35 C day at 1 500 m is 5.03 m/s and misses the limit. With the 450 g limit of flight 1 it is 4.60 m/s | - |
 | RQ33 | 6.5 | Lithium cells handled and carried safely | T10 | paper | - | - |
 | RQ34 | 8 | Works in the cold of the flight | T2 | paper | The heater has its own cells on paper but still no thermostat and no cut-off (P3 and P4 in the failure table). The alarm output of the MCP9601 may be tried as thermostat on the bench only | It has to hold -30 C in T2 to earn the job |
+| RQ36 | 8 | Survives the landing | T4 | paper | - | - |
 | RQ37 | 11 | Every test and every claim is on video with its data | T10 | paper | - | - |
 
 <!-- end of table -->

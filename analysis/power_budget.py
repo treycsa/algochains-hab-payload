@@ -13,10 +13,10 @@ LOADS_W = {
     "GPS MAX-M10S": 0.03,
     "BME280": 0.01,
     "ICM-20948": 0.01,
-    "LoRa module average": 0.02,
+    "LoRa module average": 0.07,  # 0.25 A at 5 V for 5.35% of the time, read off the module's data sheet
     "RockBLOCK 9603 average": 0.15,
 }
-CORE_W = sum(LOADS_W.values())  # 0.52 W; the blueprint rounded the same sum to 0.51 W
+CORE_W = sum(LOADS_W.values())  # 0.57 W
 HOURS = 6.0  # [estimated] ground ops + ascent + descent + recovery beaconing
 BAY_WH = 3.0  # [estimated] two bays at 1.5 Wh each
 
@@ -36,7 +36,7 @@ EPS_K = 0.035  # [typical] white EPS, about 0.033 to 0.040 W/m.K
 OUTSIDE_C = -80.0  # design cold case
 BATTERY_MIN_C = -40.0  # [typical] L91 operating limit
 WARMER_W = None  # unknown until a pack is measured
-ELECTRONICS_W = CORE_W
+ELECTRONICS_W = 0.52  # what the heat study counts as warmth: the figure from before the radio module was known. Less is the careful side in the cold
 
 
 def box_area():

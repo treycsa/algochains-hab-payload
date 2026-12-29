@@ -82,7 +82,7 @@ So by the method this filing used, SF12 at 17 dBm would read about 9.6 to 12 dBm
 
 ## 4. What that does to the link budget
 
-Margins and shares of beacons heard, from `analysis/link_budget.py` as it stands on main (payload at 30 km, ground left out, expected / cautious case). The page [LINK_BUDGET.md](LINK_BUDGET.md) owns the method and its limits. Powers are out of the module; the 45-byte beacon. All [estimated].
+Margins and shares of beacons heard, from `analysis/link_budget.py` (payload at 30 km, ground left out, expected / cautious case). The times on this page are for a beacon of 45 bytes. With its seal it has 50 and takes 8 % longer, 0.535 s at SF12; the margins stay as they are. The page [LINK_BUDGET.md](LINK_BUDGET.md) owns the method and its limits. Powers are out of the module; the 45-byte beacon. All [estimated].
 
 | Mode | 100 km | 200 km | 300 km | 400 km | On the air |
 |---|---|---|---|---|---|

@@ -74,7 +74,7 @@ The first comparison used the earlier blueprint table (1,852 g full, 952 g empty
 | Plywood for the rods of the camera's plate | +9 g |
 | Fuse for the heater's cells | +5 g |
 | Aluminium plate for the converter that feeds the bays, with its holder (`THIN_AIR.md`) | +4 g |
-| Four corner angles for the sling, in foam of 25 psi (46 g in foam of 15 psi) | +27 g |
+| Four corner angles for the sling, in foam of 25 psi (44 g in foam of 15 psi) | +27 g |
 | Outer box: walls 210 mm high instead of 250, window cut out | −23 g |
 | Printed bay rails out, foam stops in | −6 g |
 | **Together** | **+60 g** |

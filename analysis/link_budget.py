@@ -1,4 +1,4 @@
-"""Radio link budget for the 45-byte beacon out to 400 km. Standard library only.
+"""Radio link budget for the 50-byte beacon out to 400 km. Standard library only.
 
 python link_budget.py                  print the budget tables
 python link_budget.py --check          compare free-space loss with a real 2019 flight
@@ -19,7 +19,7 @@ MHZ = 915.0
 WAVELENGTH = 299.792458 / MHZ  # m
 EARTH = 6371.0  # km
 BENT_EARTH = EARTH * 4 / 3  # standard refraction
-BEACON_BYTES = 45
+BEACON_BYTES = 50                 # with its seal, 45 without
 BEACON_PERIOD = 10.0  # s
 
 # SX1276 typical sensitivity in dBm (datasheet rev 7, table 10), by bandwidth in kHz and spreading factor.
@@ -118,7 +118,7 @@ def mast_gain(site_noise=-SITE_NOISE, amplifier=False):
 
 
 def report():
-    print("Radio settings, 45-byte beacon every 10 s")
+    print(f"Radio settings, {BEACON_BYTES}-byte beacon every 10 s")
     for bw, sfs in SENSITIVITY.items():
         for sf, level in sfs.items():
             t = airtime(BEACON_BYTES, sf, bw)

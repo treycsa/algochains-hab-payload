@@ -2,6 +2,7 @@
 import os
 import pathlib
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -180,6 +181,38 @@ class Check(unittest.TestCase):
         code, out = self.check({"test_c.py": rig, "test_asks.py": asks}, PATH=self.tools(remove="cc"))
         self.assertRegex(out, r"skipped .* test_c.py: no cc")
         self.assertRegex(out, r"passed .* test_asks.py: 2 tests")
+
+    @unittest.skipUnless(os.name != "nt" and shutil.which("cc"), "no C compiler here")
+    def test_each_address_is_checked(self):
+        """The C code adds up 500 numbers, or one that is no longer its own. Nobody notices that without the checker."""
+        adds = "int f(const int *p, int n) { int s = 0; for (int i = 0; i < n; i++) s += p[i]; return s; }"
+        text = ("import ctypes, os, subprocess, tempfile, unittest\nclass T(unittest.TestCase):\n    def test_it(self):\n"
+                "        with tempfile.TemporaryDirectory() as d:\n"
+                f"            open(d + '/x.c', 'w').write({adds!r})\n"
+                f"            subprocess.run([{''.join('cc')!r}, '-shared', '-fPIC', 'x.c', '-o', 'x.so'], check=True, cwd=d)\n"
+                "            ctypes.CDLL(d + '/x.so').f((ctypes.c_int * 500)(), %d)\n")
+        files = {"test_good.py": text % 500, "test_bad.py": text % 501, "test_python.py": GOOD, "test_check.py": text % 501, BOARD: "exit 1\n"}
+        code, out = self.check(files, "test_good.py", "test_bad.py")
+        self.assertEqual(code, 0, out)
+        code, out = self.check({}, "--strict", "--addresses")
+        self.assertEqual(code, 1, out)
+        self.assertRegex(out, r"passed .* test_good.py: 1 test\n")
+        self.assertRegex(out, r"failed .* test_bad.py(?s:.*)heap-buffer-overflow")
+        self.assertIn("1 passed, 1 failed.", out)                                 # nothing that is not C, no FPGA file, not itself
+
+    @unittest.skipIf(os.name == "nt", "needs a computer with sh and links")
+    def test_an_address_checker_that_does_not_work(self):
+        """It is tried first. Without it the tests would pass as always, and look as if somebody had watched them."""
+        files = {"test_c.py": GOOD + "CC = '%s'\n" % "".join("cc")}
+        for script in "exit 0", "exit 1", "echo /bin/sh":
+            code, out = self.check(files, "--addresses", PATH=self.tools({"cc": script}))
+            self.assertRegex(out, r"skipped .* test_c.py: the address checker does not work here")
+            self.assertEqual((code, self.check({}, "--addresses", "--strict", PATH=self.tools())[0]), (0, 1))
+        if real := shutil.which("cc"):
+            drop = 'for a do shift; [ "$a" = -fsanitize=address ] || set -- "$@" "$a"; done\nexec %s "$@"\n' % shlex.quote(real)
+            code, out = self.check(files, "--addresses", PATH=self.tools({"cc": drop}))
+            self.assertRegex(out, r"skipped .* test_c.py: the address checker does not work here")
+            self.assertEqual((code, self.check({}, "--addresses", "--strict", PATH=self.tools())[0]), (0, 1))
 
     @unittest.skipIf(os.name == "nt", "needs a computer with sh and links")
     def test_flight_file(self):

@@ -79,7 +79,7 @@ def lost(output_w):
 
 PLACES = [("Ground, air at 35 °C", 35.0, SEA), ("30 km, surroundings at 20 °C", 20.0, HIGH), ("30 km, surroundings at −30 °C", -30.0, HIGH)]
 WAYS = [("bare board", {}), ("with four wires", {"wires": 4}), ("buried in foam", {"in_foam": True})]
-CASES = [("Our own parts, 0.52 W", lost(0.52)), ("One bay at its cap, 2.5 W", lost(2.5)), ("Two bays at their cap, 5 W", lost(5.0))]
+CASES = [("Our own parts, 0.57 W", lost(0.57)), ("One bay at its cap, 2.5 W", lost(2.5)), ("Two bays at their cap, 5 W", lost(5.0))]
 SIZES = [CONVERTER_MM, (20, 20), (30, 30), (40, 40), (60, 60)]
 
 
