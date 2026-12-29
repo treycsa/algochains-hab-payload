@@ -10,7 +10,7 @@ The rules for people come first. They are in [MISSION_PLAN.md](MISSION_PLAN.md),
 
 1. Leave the receiver, the satellite inbox and the screen running until the payload is found. A payload that has landed may still send, and the backup tracker may wake up late.
 2. Write the last position, the estimated landing place with its circle, and the time on paper. All three are on the crew's screen.
-3. Report the end of the flight to the FAA office that got the notice (section 6.1 of the plan).
+3. The Flight Director reports the end of the flight to the FAA office that got the notice (section 6.1 of the plan).
 
 **Before anybody leaves the car:** first-aid kit, lamp, whistle, a charged phone, and a map that works without a network. Tell the contact at home when you leave the car and when you are back. In great heat take a litre of water for each person and each hour on foot, and turn back when half of it is gone. On a hot summer day nobody walks between 10 am and 4 pm. The box can wait until the evening. (The advice for heat is what the National Park Service tells hikers.)
 
@@ -29,7 +29,7 @@ The rules for people come first. They are in [MISSION_PLAN.md](MISSION_PLAN.md),
 4. Then in this order:
    - Drive the public roads with the receiver on. Stop at high points, listen, and look with binoculars. Begin with the line from the last position to the estimate.
    - Ask landowners, and leave them the address that is on the box.
-   - Only then walk, side by side, with permission, from the middle outwards.
+   - Only then walk, side by side, with permission, from the middle outwards. Off maintained roads it takes at least two people (section 4.3 of the plan).
 5. Mark on one map what was searched, when, by how many people and how far apart. A place that was searched in vain is less likely from then on, so the next day begins where the chance is best now.
 6. Stop at the agreed time. Give up for now when one more day has less than one chance in ten (our own limit). A signal or a call opens the search again, and the label on the box goes on working without us.
 
@@ -37,15 +37,15 @@ The rules for people come first. They are in [MISSION_PLAN.md](MISSION_PLAN.md),
 
 ## 3. At the payload
 
-Look before you touch. If it hangs in a power line, lies on a road or a railway, or smokes, stay away and call for help. If it hangs in a tree, use the throw line. Nobody climbs, and nobody throws anything near a power line.
+Look before you touch. If it hangs in a power line, lies on a road or a railway, or smokes, stay away and call for help. If it hangs in a tree, use the throw line. Nobody climbs, and nobody throws anything near a power line. If the balloon is still on the line and pulls, stay away from the lines and hold on to nothing. Then the flight has not ended as planned: the Flight Director reports it at once and decides what comes next.
 
 | Step | Do |
 |---:|---|
 | 1 | Film and photograph it from far away and from all sides, before anyone touches it: how it lies, the parachute, the lines, what is left of the balloon, the antennas, the seals, any damage |
 | 2 | Write down the time, the place from a phone, the ground and the weather, who is there, how each switch stands, which lights are on, and what still sends |
-| 3 | Pull the parachute together and weigh it down, so that no gust drags the box. **Keep your hands off the two cut-downs. They lie beyond the parachute, and their hot wires can still fire** |
-| 4 | Switch off both cut-downs. The home-made one counts from the moment its pin came out, and putting the pin back does not stop it. Only its switch does. The bought one has no switch: it stops when one of its cells is taken out |
-| 5 | Look for smoke, a hot smell, hissing or a leak. If there is any, move away and follow "Stop at once" in [BENCH_TESTS.md](BENCH_TESTS.md) |
+| 3 | **Still from a few steps away,** look for smoke, a hot smell, hissing, a leak or a crushed cell. If there is any, move away and follow "Stop at once" in [BENCH_TESTS.md](BENCH_TESTS.md) |
+| 4 | **Switch off both cut-downs before anybody takes hold of the parachute or a line.** They lie beyond the parachute, and their hot wires can still fire. The home-made one counts once its pin has been out for 10 seconds, and putting the pin back does not stop it. Only its switch does, and it remembers its time: switched on again, it goes on where it was. So take its cells out too. The bought one has no switch: it stops when one of its cells is taken out |
+| 5 | Now pull the parachute together and weigh it down, so that no gust drags the box. If the wind drags the box before step 4 is done, hold it at the box, and not at the parachute |
 | 6 | Stop the camera's recording, if its button can be reached. A film that was not ended may be lost |
 | 7 | Switch off the heater, then the main switch. The logger needs no warning, because it saves every 10 seconds. **From now on nobody switches it on again before its card is copied.** It would add new files to the record |
 | 8 | Leave the backup tracker on until the payload is in the car |
@@ -59,10 +59,10 @@ Open the box at a table and on film, not at the landing place. Pictures and note
 **Try this before the flight:** slide a spare card to LOCK in the same adapter and reader, and try to save a file on it. Some readers do not obey the slider. If the file is saved, find another reader.
 
 1. Take the logger's memory card out with the power off. Put it into the adapter with the lock slid to LOCK. A computer writes hidden files to every card that it may write to.
-2. Make a list of the card's files with the SHA-256 of each **before** anything is copied. Run the first line in the card's folder (macOS and Linux). Then copy the whole card to two devices. The card also holds `SEAL.KEY`, the key of this flight's seals: see point 7. Run the second line in the folder of each copy, and at the end once more in the card's. Every file has to say OK. If one does not, copy again.
+2. Make a list of the card's files with the SHA-256 of each **before** anything is copied. Run the first line in the card's folder (macOS and Linux). Then copy the whole card to two devices. The card also holds `SEAL.KEY`, the key of this flight's seals. It is copied and checked like the other files, and it stays private: see point 7. Run the second line in the folder of each copy, and at the end once more in the card's. Every file has to say OK. If one does not, copy again.
 
    ```
-   shasum -a 256 *.BIN > ~/card.sha256
+   shasum -a 256 *.BIN SEAL.KEY > ~/card.sha256
    shasum -a 256 -c ~/card.sha256
    ```
 
