@@ -1262,6 +1262,79 @@ class Talk(Case):
         self.assertEqual(release, {i.name for i in ITEMS if i.keep <= 300 or "fill" not in i.polls})        # also wind, gusts, live checks
 
 
+class Key(Case):
+    """The live checks with the key of the flight: a beacon counts if it carries the seal of that key, and else not at all."""
+    KEY = bytes(range(16))
+    also, read, program = Strangers.also, Strangers.read, Talk.program
+
+    def setUp(self):
+        super().setUp()
+        self.options.key = self.KEY
+
+    def logs(self, *args, **more):
+        """What the payload sends has its seal."""
+        with mock.patch.object(beacon, "encode", lambda b: seal.close(self.KEY, b)):
+            return super().logs(*args, **more)
+
+    def test_all_is_as_without_seals_and_key(self):
+        sealed, self.options.key = self.read(), None
+        Case.logs(self)
+        self.assertEqual((sealed, self.bad()), (self.read(), set()))
+
+    def test_a_stranger_decides_nothing(self):
+        """The beacons that nothing told from ours before, or that made a check no-go: an odd one, the next count with a weak battery,
+        one with a seal of another key, one of ours a second time, and one in each second. Only the radio check speaks of them."""
+        clean, rows = self.read(), self.logs()
+        odd = sample(3, T - 125, battery_mv=5000, fpga_seq=1)
+        for more in ([(T - 2, odd)], [(T - 2, sample(501, T - 2, battery_mv=5000))], [(T - 2, rows[12][1])],
+                     [(T - 2, seal.close(bytes(16), beacon.decode(odd)[0][0]))],
+                     [(T - s - 0.5, sample(500 - s // 10, T - s - 0.5, alt_cm=300_000)) for s in range(300)]):
+            self.also(*more)
+            found = self.read()
+            self.assertEqual(found["radio"], (True, f"30 of 30, newest 4 s old, {len(more)} not ours by the seal"))
+            self.assertEqual({**found, "radio": 0}, {**clean, "radio": 0})
+        self.also((T - 311, odd))                                       # the value speaks of the last five minutes
+        self.assertEqual(self.read(), clean)
+        self.also((T - 150, bytes(45)))                                 # a damaged log: bytes that are no beacon
+        self.assertEqual(self.read(), {**clean, "radio": (True, "30 of 30, newest 4 s old, 1 not ours by the seal")})
+
+    def test_a_missed_count_that_somebody_else_sends(self):
+        """Without the key this made the check go: see Strangers."""
+        self.also((T - 22, sample(498, T - 22, outside_cc=1400)), lost=(1, 2, 3, 29))
+        self.assertEqual((self.read()["radio"], self.bad()), ((False, "26 of 30, newest 4 s old, 1 not ours by the seal"), {"radio"}))
+
+    def test_a_message_that_somebody_else_mails(self):
+        """The satellite check goes by the bytes that the radio heard. A beacon that a stranger sends by radio and mails is none."""
+        rows, odd = self.logs(), sample(480, T - 200, alt_cm=300_000)
+        self.also((T - 199, odd))
+        self.options.inbox.write_text(countdown.INBOX_LOG + "\n" + inbox_line(T - 160, odd))
+        self.assertEqual((self.bad(), self.read()["satellite"]), ({"satellite"}, (False, "none")))
+        self.options.inbox.write_text(countdown.INBOX_LOG + "\n" + inbox_line(T - 160, rows[20][1]))
+        self.assertEqual(self.bad(), set())
+
+    def test_a_payload_that_does_not_seal_must_not_fly(self):
+        """Its card has the key of another flight, or none. No beacon counts, every live check is no-go, and the radio check says why."""
+        self.options.key = bytes(16)
+        self.assertEqual((self.bad(), self.read()["radio"]), (LIVE, (False, "0 of 30, 31 not ours by the seal")))
+        self.options.key = self.KEY
+        Case.logs(self)
+        self.assertEqual((self.bad(), self.read()["radio"]), (LIVE, (False, "0 of 30, 31 not ours by the seal")))
+
+    def test_the_key_is_in_nothing_that_the_program_writes(self):
+        """Started with --key FILE, as on the day. Neither the flight record nor the screen has any eight digits of the key."""
+        path, name = self.folder / "a.key", str(self.folder / "real")
+        logs = ("--radio", str(self.options.radio), "--inbox", str(self.options.inbox), "--site-height", "1000", "--battery-min", "6")
+        path.write_text(seal.line(self.KEY))
+        code, out = self.program(name, *logs, "--key", str(path), typed=b"f\nq\n")
+        record = pathlib.Path(name + ".jsonl").read_text()
+        self.assertEqual((code, "FILL POLL: NO-GO" in out, '"name": "fill"' in record), (0, True, True))
+        for text in (out, record):
+            for i in range(25):
+                self.assertNotIn(self.KEY.hex()[i : i + 8], text.lower())
+        code, out = self.program(name, *logs, "--key", str(self.folder / "none.key"))
+        self.assertEqual((code, "none.key" in out, "Traceback" in out), (1, True, False))
+
+
 class Chain(Case):
     def setUp(self):
         super().setUp()

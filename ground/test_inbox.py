@@ -299,7 +299,7 @@ class Files(Case):
         self.assertEqual(inbox.Log(self.name, IMEI).newest, T + 20)
         s = summarise_beacons(self.bin.read_bytes())
         self.assertEqual((s["received"], s["lost"], s["bad_bytes"]), (2, 0, 0))
-        messages, bad, _ = logs.read_inbox(self.csv)
+        messages, bad, *_ = logs.read_inbox(self.csv)
         self.assertEqual((sorted(b.counter for b in messages), bad), ([1, 2], 0))
 
     def test_cut_off_with_sealed_beacons_at_every_byte(self):

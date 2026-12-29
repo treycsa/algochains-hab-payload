@@ -31,12 +31,12 @@ PUBLIC = """phase clock quiet plan marks map events height radio_s satellite_s o
 made_up old_s""".split()
 
 
-def look(now, radio=None, inbox=None, record=None, station=None, behind=0, jumps=(), sets=()):
+def look(now, radio=None, inbox=None, record=None, station=None, behind=0, jumps=(), sets=(), key=None):
     """All that the pages show. The first three are paths of logs. `now` is the clock of this computer. At the look before this one it was
-    found to be `behind` by so many seconds. `jumps`, `sets`: see score.Flight."""
+    found to be `behind` by so many seconds. `jumps`, `sets`, `key`: see score.Flight."""
     def flight(fast):
         return score.Flight(radio=[radio] if radio else [], stations=[station] if station else [], inbox=inbox, record=record, now=now,
-                            fast=fast, jumps=jumps, sets=sets)
+                            fast=fast, jumps=jumps, sets=sets, key=key)
     f = flight(0)
     fast = ahead(f, behind)
     if fast:
@@ -92,7 +92,8 @@ def look(now, radio=None, inbox=None, record=None, station=None, behind=0, jumps
                     out["lands_s"] = spot["in_s"]
         # From the launch site. If nobody heard it there, that is where the station stands.
         out["drift_km"] = math.dist(flat[0][1:3] if flat[0][3] < 1 else (0, 0), flat[-1][1:3])
-    out["warnings"], out["cautions"] = two(f, places, station) + warnings(f, out, zero, begin), cautions(f, out, zero, begin)
+    out["warnings"] = unsealed(f) + two(f, places, station) + warnings(f, out, zero, begin)
+    out["cautions"] = cautions(f, out, zero, begin)
     return out
 
 
@@ -176,6 +177,17 @@ def ahead(f, behind):
 def future(f):
     """So many seconds after now the newest beacon was made that has a date of its own. More than 0 cannot be: then our clock is behind."""
     return max((m.t for m in f.track if m.new), default=0) - f.told
+
+
+def unsealed(f):
+    """The warning that this page goes by beacons which no seal proves: see logs.by_seal(). None without the key of the flight, and
+    none while every beacon of the last 15 minutes is ours by its seal."""
+    late = [m for m in f.track if m.t > f.now - 900]
+    doubt = sum(m.b in f.unsure for m in late)
+    return [f"{doubt} of the {len(late)} beacons of the last 15 minutes do not carry the seal of this flight, and none that does was "
+            "heard near them. Either the payload has lost its key, or it is out of hearing and somebody else sends beacons like "
+            "ours. Nobody can tell which: believe no place, height or speed on this page until the backup tracker has confirmed "
+            "it."] if doubt else []
 
 
 def two(f, places, station):

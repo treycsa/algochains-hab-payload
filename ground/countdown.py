@@ -9,6 +9,7 @@ Two steps cannot be undone: the fill and the release. Each has a poll, which is 
 still good. Nothing overrides a no-go. After a crash start it again with the same NAME: all that it knows is in NAME.jsonl.
 Run it on the computer that writes the receive log, because the clock check can only see the clock of that one.
 It only reads the two logs, and it sends nothing. It has run with made-up logs only, never at a launch.
+With --key FILE, the key of the flight, only a beacon that carries its seal counts: by_key(). The key is never written down.
 """
 import argparse
 import bisect
@@ -26,7 +27,9 @@ import time
 
 import beacon
 import packets
+import seal
 from flight_record import WHY, Record, check, show
+from logs import OURS, WAIT, by_seal
 from stats import MAX_PPM, ppm
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "analysis"))
@@ -135,6 +138,17 @@ def log(path, header):
     return out
 
 
+def by_key(rows, key):
+    """What the seal says of each of these rows, [(time, bytes)]: see logs.by_seal(). Without a key all are ours, as before there
+    were seals. With the key of the flight only those that are OURS count here, however long none of ours was heard: before the
+    launch the payload stands beside the receiver, and one that has lost its key must not fly."""
+    if key is None:
+        return [OURS] * len(rows)
+    whole = [beacon.one(raw) for _, raw in rows]
+    marks = iter(by_seal(key, [(t, raw, one[0]) for (t, raw), one in zip(rows, whole) if one], WAIT[0]))
+    return [next(marks) if one else None for one in whole]
+
+
 def fits(run, at, b, ahead):
     """Whether the beacon `b`, heard at the time `at`, can be the next one of `run`. Its count is higher than the newest one's, and
     more than half of the run's newest five (FIT) agree with it. So one that fits a strange beacon before it, and not ours, starts a
@@ -188,18 +202,24 @@ def live(options, now):
     step is taken out of the times before it, with the 10 s that the payload lets pass from one beacon to the next. So a clock that
     is set back cuts no run and makes no old beacon new. One that is set forward by more than 30 s cuts the run: after a silence as
     long, nobody can tell the payload's next beacon from a stranger's.
-    What this does not catch, because a beacon carries no key yet: one with the payload's next count, sent before the payload's own,
+    What this does not catch without the key of the flight: one with the payload's next count, sent before the payload's own,
     joins its run. It can turn a check to no-go, and the payload's own beacon then counts as one of another run for 30 s. One with
     a count that this receiver missed, sent at the time that fits, is counted for the radio check like the payload's own: 26 of 30
     become 27 (test_a_missed_count_that_somebody_else_sends). A sender who covers every beacon of the payload with one of his own
-    is not noticed. And while no beacon of the payload is heard, a stranger's run is taken for it."""
-    rows, known, step, after = [], set(), 0.0, math.inf
-    for t, raw in reversed(log(options.radio, RADIO_LOG)):
+    is not noticed. And while no beacon of the payload is heard, a stranger's run is taken for it.
+    With that key (--key) only a beacon that carries its seal is taken, and no copy that comes after a newer one: by_key(). The
+    others are counted in the radio check's value. Then none of this is left, but what logs.by_seal() names stays open."""
+    radio = log(options.radio, RADIO_LOG)
+    rows, known, step, after, left = [], set(), 0.0, math.inf, 0
+    for (t, raw), mark in zip(reversed(radio), reversed(by_key(radio, getattr(options, "key", None)))):
         if t > after:
             step += t - after + 10
         after = t
         if not -CLOCK <= now - t + step <= MESSAGE:
             break                       # too old. Or newer than now: the clock was set back since, and no age is known
+        if mark != OURS:
+            left += now - t + step <= 10 * BEACONS + 10                 # heard in the last five minutes, and counted for nothing
+            continue
         known.add(raw)                  # an old beacon that comes late does not show that the modem works
         if now - t + step <= 10 * BEACONS + 10:                         # 30 counts and the newest one
             rows.append((t - step, raw, t))
@@ -271,7 +291,8 @@ def live(options, now):
 
     return {
         "radio": (count >= HEARD, f"{count} of {BEACONS}" + (f", newest {now - heard[0][0]:.0f} s old" if heard else "")
-                  + f", {len(other)} of another run" * bool(other) + f", {twice} heard twice" * bool(twice), f"at least {HEARD}"),
+                  + f", {len(other)} of another run" * bool(other) + f", {twice} heard twice" * bool(twice)
+                  + f", {left} not ours by the seal" * bool(left), f"at least {HEARD}"),
         "restarts": (10 * b.counter >= RESTART and both and not near, f"{strange} {max(0, other[0]):.0f} s ago" if near else
                      nothing if not fresh else few or f"none for {b.counter // 6} min", "none for 15 minutes"),
         "memory card": (fresh and both and not full, nothing if not fresh else
@@ -768,6 +789,7 @@ def main():
     parser.add_argument("--inbox", metavar="SATELLITE_LOG.csv")
     parser.add_argument("--site-height", type=float, metavar="METRES")
     parser.add_argument("--battery-min", type=float, metavar="VOLTS")
+    parser.add_argument("--key", type=seal.load, metavar="KEY_FILE")
     parser.add_argument("--check", nargs="+", metavar=("NAME.jsonl", "SEAL"))
     parser.add_argument("--paper", action="store_true")
     options = parser.parse_args()
