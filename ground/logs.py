@@ -1,13 +1,17 @@
 """Reads the receive log (receiver.py) and the satellite log (inbox.py). A row that cannot be read is counted and left out."""
 import math
+from bisect import bisect_left
 from collections import Counter
 from dataclasses import dataclass, field
 from statistics import median
 
 import beacon
+import seal
 from beacon import FIX
 
 REJECTED = "bad_crc", "no_crc", "not_ours"
+WAIT = 120, 900        # seconds without a beacon of ours, by radio and by satellite, after which one that no seal proves counts again
+OURS, LATE, STRANGE, UNSURE = "ours", "copy", "strange", "unsure"                      # what a seal says: see by_seal()
 APART = 40             # seconds between how far our clock is ahead of two beacons' dates, at most, if nobody set it between them
 LASTS = 6, 45          # beacons in a row, and seconds from the first to the last, that show a clock which was set back
 
@@ -29,8 +33,8 @@ def moment(value):
 
 
 def one_beacon(data):
-    """The beacon in these bytes if they are exactly one with a right checksum, with a seal or without, else None. Nobody here
-    looks at the seal: whether it is right, only the key of the flight can tell."""
+    """The beacon in these bytes if they are exactly one with a right checksum, with a seal or without, else None. This does not
+    look at the seal: by_seal() does, with the key of the flight."""
     found = beacon.one(data)
     return found[0] if found else None
 
@@ -51,6 +55,59 @@ def reading(text):
         return moment(text)
     except ValueError:
         return None
+
+
+def by_seal(key, heard, wait, known=()):
+    """What the seals say about beacons that came one way: by one receiver, or into the inbox. heard: [(time, bytes, beacon)] in the
+    order in which they came, the time by the clock that wrote the log. Without a key nobody is judged, and all are OURS. With the
+    key of the flight each is one of these:
+
+    OURS: it carries the seal of that key, or the payload's card has it (`known`). Only the payload can have made it.
+    LATE: it is ours, and it is a copy. The payload sends each beacon once, so somebody else sent this one. Either it came before, bit
+      for bit, or a beacon of ours that came before it has a count and a GPS time that are both as high, or higher. That one's date may
+      be ahead of our clock by `wait` seconds at most: a wrong date that stayed would take out all that comes after the logger starts
+      again. Mail can change the order of what it carries, so in the inbox a late one counts: read_inbox().
+    STRANGE: it does not carry that seal, and the last one of ours before it, or the next one after it, came within `wait` seconds.
+      The payload seals every beacon while it has its key, so this is somebody else's. In rare cases it is one of ours whose damage
+      does not show. A copy says nothing about who sends now, so it does not stand for ours here. And over a clock that was set back
+      by more than `wait` nobody can tell how much time went by.
+    UNSURE: it does not carry that seal, and none of ours came that near. Either the payload has lost its key, or it is out of
+      hearing and somebody else sends. Nobody can tell which. It counts as before there were seals, and who goes by it says so.
+
+    What stays open. Somebody can send a beacon of ours that we did not hear. If no newer one from the same start of the logger came
+    before it, or if it has no GPS time, it passes: it is true, and as late as he likes. It also stands for ours for `wait` seconds:
+    if the payload has lost its key, its own beacons are left out for so long. If our clock is behind by more than `wait`, only copies
+    bit for bit are found. After the logger has started again, a beacon of ours with a GPS time from before that is taken for a copy.
+    Each receiver is judged by itself, because the clocks of two can differ. A seal does not stop jamming or false GPS signals. And
+    whoever has the key, from a payload that was found or from a file that was shown, makes beacons that are OURS."""
+    if key is None:
+        return [OURS] * len(heard)
+    marks, top, seen = [], [], set()                 # top: (count, GPS time) of ours, the higher the count the older the time
+    for t, raw, b in heard:
+        if not seal.proven(key, raw) and b not in known:
+            marks.append(UNSURE)
+            continue
+        i = bisect_left(top, (b.counter,))
+        late = b in seen or bool(b.valid & FIX) and i < len(top) and top[i][1] >= b.time
+        marks.append(LATE if late else OURS)
+        seen.add(b)
+        if b.valid & FIX and b.time < t + wait:
+            while i and top[i - 1][1] <= b.time:
+                i -= 1
+                del top[i]
+            top.insert(i, (b.counter, b.time))
+    for way in (1, -1):                              # what the last of ours before each one says, then what the next one after it says
+        ours = past = None
+        for n in range(len(heard))[::way]:
+            t = heard[n][0]
+            if past is not None and way * (past - t) > wait:                    # the clock was set back here
+                ours = None
+            past = t
+            if marks[n] == OURS:
+                ours = t
+            elif marks[n] == UNSURE and ours is not None and abs(t - ours) <= wait:
+                marks[n] = STRANGE
+    return marks
 
 
 class Part:
@@ -142,29 +199,44 @@ class Run:
 
 class Log:
     """One receive log. sets: [(rows, seconds)]. The live screen saw that the clock of its computer was set by so many seconds, and at
-    its last look before that the log had so many rows."""
+    its last look before that the log had so many rows. key: the key of the flight. With it, a beacon that is not ours by its seal
+    is heard and not counted, as one with a wrong checksum is: see by_seal(). known: the beacons on the payload's card."""
 
-    def __init__(self, path, sets=()):
+    def __init__(self, path, sets=(), key=None, known=()):
         self.runs, self.rejected, self.sets = [], Counter(), [*sets]
         self.broken = self.wrong = 0
         self.snr = {}                                # {beacon: how far its signal was above the noise in dB, or None}
-        run, torn = None, False
+        rows = []                                    # (time, result, bytes, its beacon, signal), or None for a row that cannot be read
         for row in table(path):
             try:
                 t, result, data = moment(row["time"]), row["result"], bytes.fromhex(row["data"])
                 if result not in ("start", "stop", "restart", "good", *REJECTED) or len(data) != int(row["size"] or 0):
                     raise ValueError(result)
             except (ValueError, KeyError):
+                rows.append(None)
+                continue
+            rows.append((t, result, data, one_beacon(data) if result == "good" else None, row.get("snr_db")))
+        heard = [n for n, row in enumerate(rows) if row and row[3]]
+        marks = dict(zip(heard, by_seal(key, [(rows[n][0], rows[n][2], rows[n][3]) for n in heard], WAIT[0], known)))
+        self.sealed = sum(len(rows[n][2]) == beacon.SIZES[beacon.SEALED] for n in heard)           # beacons with a seal, whoever's
+        self.left = Counter(mark for mark in marks.values() if mark in (LATE, STRANGE))            # heard, and not counted
+        self.unsure = {rows[n][3] for n in heard if marks[n] == UNSURE} - {rows[n][3] for n in heard if marks[n] == OURS}
+        run, torn = None, False
+        for n, row in enumerate(rows):
+            if row is None:
                 self.broken, torn = self.broken + 1, True
                 continue
+            t, result, _, b, signal = row
             if run is None:
                 run = Run(result == "start" and not torn)
                 self.runs.append(run)
-            b, torn = one_beacon(data) if result == "good" else None, False
+            torn = False
+            self.wrong += result == "good" and b is None
+            if marks.get(n) in (LATE, STRANGE):
+                b = None
             run.rows.append((t, b))
             if b:
-                self.snr[b] = reading(row.get("snr_db"))
-            self.wrong += result == "good" and b is None
+                self.snr[b] = reading(signal)
             self.rejected[result] += result in REJECTED
             if result == "stop":
                 run.ended, run = True, None
@@ -281,23 +353,34 @@ class Log:
         return median([s for _, s in near] or self.spare or [0.0])
 
 
-def read_inbox(path, log=None):
-    """{beacon: (first arrival, transmitted, route)}, the number of rows that cannot be used, and the most seconds added to an arrival.
+def read_inbox(path, log=None, key=None, known=()):
+    """{beacon: (first arrival, transmitted, route)}, the number of rows that cannot be used, the most seconds added to an arrival,
+    the number of messages that are left out because their beacon is not ours by its seal, and the beacons that count although
+    no seal proves them: see by_seal(), with the key of the flight and the beacons on the payload's card.
 
-    What came over the web was dated by our own computer. If its clock was behind, by the receive log, that is added."""
-    messages, bad, added = {}, 0, 0
+    What came over the web was dated by our own computer. If its clock was behind, by the receive log, that is added. Mail can
+    come in another order than it was sent in, so an older beacon after a newer one is no copy here."""
+    messages, bad, added, rows = {}, 0, 0, []
     for row in table(path):
         try:
             if row["result"] == "not_ours":
                 continue
-            t, sent, route, b = moment(row["received"]), moment(row["transmitted"]), row["route"], one_beacon(bytes.fromhex(row["data"]))
+            t, sent, route, data = moment(row["received"]), moment(row["transmitted"]), row["route"], bytes.fromhex(row["data"])
+            b = one_beacon(data)
             if row["result"] != "good" or b is None:
                 raise ValueError
         except (ValueError, KeyError):
             bad += 1
             continue
+        rows.append((t, sent, route, data, b))
+    marks = by_seal(key, [(t, data, b) for t, _, _, data, b in rows], WAIT[1], known)
+    for (t, sent, route, _, b), mark in zip(rows, marks):
+        if mark == STRANGE:
+            continue
         behind = -log.shift(t) if log and route == "web" else 0
         if behind > 0:
             t, added = t + behind, max(added, behind)
         messages[b] = min(messages.get(b, (t, sent, route)), (t, sent, route))
-    return messages, bad, added
+    unsure = {row[4] for row, mark in zip(rows, marks) if mark == UNSURE}
+    unsure -= {row[4] for row, mark in zip(rows, marks) if mark in (OURS, LATE)}
+    return messages, bad, added, marks.count(STRANGE), unsure

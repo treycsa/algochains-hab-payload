@@ -15,9 +15,10 @@ flight. It is never put into this repository, shown on film or sent in a message
 The name of its file ends in .key, because .gitignore keeps such files out. Under another name check.py finds a key by the form above.
 The seal of the flight record (flight_record.py) is something else: a checksum, which is meant to be filmed.
 
-Not built yet: the flight program makes no seal so far, and no ground program checks one. The receiver and the inbox keep a sealed
-beacon as it came. And a seal does not stop jamming or false GPS signals, a copy of a real beacon carries a real seal, and the key
-is on the card of a payload that somebody finds."""
+The ground programs that are given the key (--key FILE) go by the seal: logs.by_seal() has the rule, and what it leaves open. The
+receiver and the inbox keep every beacon as it came, and judge none. Not built yet: the flight program makes no seal so far. And a
+seal does not stop jamming or false GPS signals, a copy of a real beacon carries a real seal, and the key is on the card of a
+payload that somebody finds."""
 import errno
 import hashlib
 import hmac
@@ -84,6 +85,16 @@ def read(text):
     return bytes.fromhex(m[1])
 
 
+def load(path):
+    """The key in the key file at this path. It ends the program with plain words if there is no whole key: a program that was told
+    to go by the seals must not go on without them."""
+    try:
+        with open(path, encoding="ascii", newline="") as f:
+            return read(f.read())
+    except (OSError, ValueError) as error:
+        sys.exit(f"{path}: {error}")
+
+
 def main(args):
     if len(args) != 2 or args[0] not in ("new", "check"):
         sys.exit("python seal.py new FILE     or     python seal.py check FILE")
@@ -107,11 +118,7 @@ def main(args):
         except OSError as error:                                # a full disk: a file without a key would stand in the way of the next try
             os.remove(path)
             sys.exit(f"{path}: {error.strerror}")
-    try:
-        with open(path, encoding="ascii", newline="") as f:
-            key = read(f.read())
-    except (OSError, ValueError) as error:
-        sys.exit(f"{path}: {error}")
+    key = load(path)
     print(f"{path}: a whole key, check digits {crc16(key):04x}. Keep it out of this repository, off film and out of every message.")
 
 

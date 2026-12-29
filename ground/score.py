@@ -4,6 +4,7 @@
     python score.py --out report --demo
 
 --radio comes once for each receive log, with the place of its station if that stood still.
+--key FILE is the key of the flight. With it the scorer goes by the seals on the beacons: logs.by_seal() has the rule.
 Writes report.md, drift.csv and drift.svg. No position is in them: the station may be somebody's home.
 An input may be missing. What depends on it is then NOT MEASURED, and that never counts as met.
 
@@ -50,8 +51,9 @@ from statistics import median, median_low
 import beacon
 import flight_record
 import packets
+import seal
 from beacon import BOARD, FIX, FPGA
-from logs import Log, goes_on, moment, read_inbox, steady
+from logs import LATE, STRANGE, WAIT, Log, goes_on, moment, read_inbox, steady
 from places import distance
 from stats import HZ, doubted, ppm
 
@@ -125,10 +127,15 @@ def dated(beacons, heard=None, sent=None):
             for a, b in zip(beacons[:1] + beacons, beacons)]
 
 
+def card_files(folder):
+    """[(file, its beacons)] for the files with beacons on the card, in the order of their names."""
+    return [(p, beacon.decode(p.read_bytes())[0]) for p in sorted(folder.iterdir()) if re.fullmatch(r"B\d+\.BIN", p.name, re.I)]
+
+
 def read_card(folder, heard, sent):
     """[(beacons, FPGA records or None, name of the file with the records)] for each start of the logger, the oldest first. And how many
     beacons are left out, because nothing tells when they were made."""
-    found = [(p, beacon.decode(p.read_bytes())[0]) for p in sorted(folder.iterdir()) if re.fullmatch(r"B\d+\.BIN", p.name, re.I)]
+    found = card_files(folder)
     # The first beacon of a start holds no measurement, so it is the same after each start and does not tell when this one was.
     copies = Counter(b for _, beacons in found for b in set(beacons))
     heard, sent = ({b: t for b, t in x.items() if copies[b] < 2 and b.valid & ~beacon.CARD} for x in (heard, sent))
@@ -239,15 +246,19 @@ class Flight:
     now, by the station's clock: the flight goes on. An end that nobody has seen yet is taken to be now.
     fast: by so many seconds that clock is ahead, or behind if it is negative, if no beacon by radio shows it.
     jumps: [(lines, seconds)]. It was set by so many seconds when the flight record had so many lines, and no beacon by radio shows it.
-    sets: [(rows, seconds)]. It was set by so many seconds when receive log 1 had so many rows: see logs.Log."""
+    sets: [(rows, seconds)]. It was set by so many seconds when receive log 1 had so many rows: see logs.Log.
+    key: the key of the flight. With it a beacon that is not ours by its seal is left out, and `unsure` holds those that count
+    although no seal proves them: see logs.by_seal(). What the card has is ours without a seal."""
 
     def __init__(self, card=None, radio=(), stations=(), inbox=None, record=None, launch=None, landing=None, now=None, fast=0, jumps=(),
-                 sets=()):
+                 sets=(), key=None):
         self.notes, self.stations, self.fast = [], [*stations, *[None] * (len(radio) - len(stations))], fast
         self.jumps = jumps
-        self.logs = [Log(p, () if n else sets) for n, p in enumerate(radio)]
+        known = {b for _, beacons in card_files(pathlib.Path(card)) for b in beacons} if card and key else ()
+        self.logs = [Log(p, () if n else sets, key, known) for n, p in enumerate(radio)]
         self.other_clocks()
-        self.messages, bad, added = read_inbox(inbox, self.logs[0] if self.logs else None) if inbox else (None, 0, 0)
+        self.messages, bad, added, strange, unsure = (read_inbox(inbox, self.logs[0] if self.logs else None, key, known) if inbox else
+                                                      (None, 0, 0, 0, set()))
         if fast and self.messages:                                    # our own computer dated what came over the web
             self.messages = {b: (t - fast * (route == "web"), sent, route) for b, (t, sent, route) in self.messages.items()}
         first = {}
@@ -282,12 +293,39 @@ class Flight:
         if added >= 1:
             self.notes.append("Our own computer dated what came over the web. By receive log 1 its clock was behind, so up to "
                               f"{added:,.0f} s are added to those arrivals.")
+        self.unsure = self.seals(key, strange, unsure)
         self.now = self.told = None if now is None else now - fast - self.late()                         # told: by the clock
         self.merge()
         self.phases(launch, landing)
         self.slots = self.fill()
         self.known = [(m.t, m.place) for _, m in self.slots if m and m.sure]
         self.off = self.silences(self.logs)
+
+    def seals(self, key, strange, unsure):
+        """The beacons that count although no seal proves them, with notes on what the seals said: see logs.by_seal(). strange,
+        unsure: what the satellite log gave."""
+        carry = sum(log.sealed for log in self.logs)
+        if key is None:
+            if carry:
+                self.notes.append(f"Beacons by radio that carry a seal: {carry:,}. No key was given (--key), so nobody looked at the "
+                                  "seals, and a beacon of somebody else's counts like ours.")
+            return set()
+        copies, off = (sum(log.left[mark] for log in self.logs) for mark in (LATE, STRANGE))
+        unsure = unsure.union(*(log.unsure for log in self.logs))
+        if off or strange:
+            self.notes.append("Left out, because they do not carry the seal of this flight and beacons of ours came in the same "
+                              f"minutes: {off:,} by radio and {strange:,} satellite messages. Somebody else sent them.")
+        if copies:
+            self.notes.append(f"Copies of our own beacons that came by radio after newer ones, and are left out: {copies:,}. The "
+                              "payload sends each beacon once, so somebody sent them again.")
+        if unsure:
+            counted = {b for log in self.logs for _, b in log.heard} | set(self.messages or ())
+            self.notes.append(f"Beacons that count although they do not carry the seal of this flight: {len(unsure):,}. None of ours "
+                              f"came to the same receiver within {WAIT[0] // 60} minutes of them, or by satellite within "
+                              f"{WAIT[1] // 60}. So the payload "
+                              "has lost its key, or somebody else sent them: nobody can tell."
+                              + " No beacon at all carries that seal: is --key the key of this flight?" * (counted <= unsure))
+        return unsure
 
     def other_clocks(self):
         """A time in which a receiver heard no beacon with a date goes by the beacons before it. A log without any goes by the nearest
@@ -836,8 +874,9 @@ def honest(f):
             how += f" The card contradicts {strange:,}."
         if absent := len(heard) - same_ - strange:
             how += f" The card has a hole where {absent:,} of them belong, so nobody can compare those."
-    rejected, words = sum((log.rejected for log in f.logs), Counter()), \
-        {"bad_crc": "with a wrong checksum", "no_crc": "without a checksum", "not_ours": "not from us"}
+    rejected, words = sum((log.rejected + log.left for log in f.logs), Counter()), \
+        {"bad_crc": "with a wrong checksum", "no_crc": "without a checksum", "not_ours": "not from us",
+         STRANGE: "without the seal of this flight", LATE: "copies of our own beacons"}
     how += f" Rejected and not counted: {', '.join(f'{n:,} {words[k]}' for k, n in sorted(rejected.items())) or 'none'}."
     return FAIL if wrong else PASS, f"{wrong:,} wrong of {accepted:,}", how
 
@@ -1243,6 +1282,7 @@ def main():
                    help="a receive log, and where its station stood if it had a fixed place. Once for each log, that of the station first")
     p.add_argument("--inbox", type=pathlib.Path, help="satellite log")
     p.add_argument("--record", type=pathlib.Path, help="flight record")
+    p.add_argument("--key", type=seal.load, metavar="FILE", help="the key of the flight: go by the seals on the beacons")
     p.add_argument("--recovered", choices=["yes", "no"], help="did the payload come back? Needed only without a readable card")
     p.add_argument("--launch", type=when, help="if no record shows it: unix seconds or 2027-05-01T14:03:20Z")
     p.add_argument("--landing", type=when, help="the same for the landing")
@@ -1254,12 +1294,14 @@ def main():
         places = [()]
     if any(place is not None and (len(place) != 3 or not (abs(place[0]) <= 90 and abs(place[1]) <= 180)) for place in places):
         p.error("--radio takes one log, and then nothing or LAT LON METRES of its station")
+    if a.demo and a.key:
+        p.error("--demo takes no --key: the made-up flight has no seals")
     if a.demo:
         import simulate_flight
         with tempfile.TemporaryDirectory() as folder:
             flight = Flight(**simulate_flight.demo().save(folder))
     elif a.card or a.radio or a.inbox:
-        flight = Flight(a.card, [pathlib.Path(log) for log, *_ in a.radio], places, a.inbox, a.record, a.launch, a.landing)
+        flight = Flight(a.card, [pathlib.Path(log) for log, *_ in a.radio], places, a.inbox, a.record, a.launch, a.landing, key=a.key)
     else:
         p.error("there is nothing to score: give --card, --radio or --inbox")
     score = Score(flight, {"yes": True, "no": False, None: None}[a.recovered])

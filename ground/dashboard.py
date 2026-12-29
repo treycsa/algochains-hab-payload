@@ -4,6 +4,8 @@
     python dashboard.py --beacons beacons.bin --sky sky.bin      # raw beacons and packets, from the bench
     python dashboard.py --demo                                   # a made-up flight, 60 times as fast
 
+With --key FILE, the key of the flight, the pages go by the seals on the beacons: logs.by_seal() has the rule. Never show that file.
+
 / is for the crew. /video is for the camera: it never gets a position. But its map shows how far and in which direction the
 payload is from the station, so do not show where the station is until the payload is back.
 Reads files that something else appends to. It listens on this computer only, never transmits and never writes to them.
@@ -19,6 +21,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import live
+import seal
 import simulate
 import simulate_flight
 from stats import summarise, summarise_beacons, write_csv
@@ -62,8 +65,8 @@ class Flight:
     """The flight as far as its logs know it. A log that is not there yet is left out, and the crew is told. One that was there and is gone
     is like one that cannot be read: the figures stay, and get older."""
 
-    def __init__(self, files, station=None, clock=None, ticks=None):
-        self.files, self.station, self.lock = files, station, threading.Lock()
+    def __init__(self, files, station=None, clock=None, ticks=None, key=None):
+        self.files, self.station, self.lock, self.key = files, station, threading.Lock(), key
         self.clock, self.ticks = clock or time.time, ticks or clock or steady
         self.at, self.now, self.good, self.since = None, {}, {}, 0     # `good`: the newest answer from logs that could be read
         self.seen, self.lead, self.ahead = set(), None, None
@@ -101,7 +104,7 @@ class Flight:
         for k in self.seen - set(there):
             raise FileNotFoundError(f"the {LOGS[k]} is gone: {self.files[k]}. Bring it back, or start this program again without it")
         self.seen |= set(there)
-        x = live.look(now, station=self.station, behind=self.behind, jumps=self.jumps, sets=self.sets, **there)
+        x = live.look(now, station=self.station, behind=self.behind, jumps=self.jumps, sets=self.sets, key=self.key, **there)
         x["cautions"] += [f"There is no {LOGS[k]} at {path}. Is its name right?" for k, path in self.files.items()
                           if path and k not in there]
         return x
@@ -190,6 +193,7 @@ def main():
     p.add_argument("--station", nargs=3, type=float, metavar=("LAT", "LON", "METRES"), help="where the receiver stands")
     p.add_argument("--inbox", type=pathlib.Path, help="satellite log")
     p.add_argument("--record", type=pathlib.Path, help="flight record")
+    p.add_argument("--key", type=seal.load, metavar="FILE", help="the key of the flight: go by the seals on the beacons")
     p.add_argument("--beacons", type=pathlib.Path, help="raw beacons")
     p.add_argument("--sky", type=pathlib.Path, help="flight board packets, wired or from its log")
     p.add_argument("--twin", type=pathlib.Path, help="ground twin packets")
@@ -199,8 +203,10 @@ def main():
     files = {"radio": a.radio, "inbox": a.inbox, "record": a.record}
     if a.demo == bool(a.sky or a.twin or a.beacons or any(files.values())):
         p.error("give --demo, or at least one file")
+    if a.key and not (a.radio or a.inbox):
+        p.error("--key is for the beacons of --radio and --inbox")
     sky, twin = (Source(data=d) for d in simulate.demo()) if a.demo else (Source(a.sky), Source(a.twin))
-    flight = Demo() if a.demo else Flight(files, a.station) if any(files.values()) else None
+    flight = Demo() if a.demo else Flight(files, a.station, key=a.key) if any(files.values()) else None
     server = make_server(sky, twin, a.demo, a.port, Source(a.beacons, parse=summarise_beacons), flight)
     print(f"http://127.0.0.1:{server.server_port}/ for the crew, http://127.0.0.1:{server.server_port}/video for the camera", flush=True)
     if a.station:
