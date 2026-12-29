@@ -59,11 +59,27 @@ def report():
     print(table())
 
 
-def write():
-    text = DOC.read_text(encoding="utf-8")
-    before, rest = text.split(START)
-    DOC.write_text(f"{before}{START}\n\n{table()}\n\n{END}{rest.split(END)[1]}", encoding="utf-8", newline="\n")
+def write(path=None):
+    """Put the table between the markers in the bench sheet. path is for tests."""
+    doc = pathlib.Path(path) if path is not None else DOC
+    try:
+        text = doc.read_text(encoding="utf-8")
+    except UnicodeDecodeError as error:
+        raise ValueError(f"{doc.name}: not UTF-8") from error
+    except OSError as error:
+        raise ValueError(f"{doc.name}: {error.strerror}") from error
+    if text.count(START) != 1 or text.count(END) != 1:
+        raise ValueError(f"{doc.name}: need one start marker and one end marker")
+    before, rest = text.split(START, 1)
+    if END not in rest:
+        raise ValueError(f"{doc.name}: end marker is before the start marker")
+    after = rest.split(END, 1)[1]
+    with open(doc, "w", encoding="utf-8", newline="\n") as file:
+        file.write(f"{before}{START}\n\n{table()}\n\n{END}{after}")
 
 
 if __name__ == "__main__":
-    write() if "--write" in sys.argv else report()
+    try:
+        write() if "--write" in sys.argv else report()
+    except ValueError as error:
+        sys.exit(str(error))
