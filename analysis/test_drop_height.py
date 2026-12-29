@@ -1,4 +1,5 @@
 import pathlib
+import tempfile
 import unittest
 
 import drop_height as m
@@ -51,6 +52,52 @@ class DropHeight(unittest.TestCase):
         self.assertIn(m.table(), text)
         self.assertIn("| Height for the real electronics (proposed) | At least 1.3 m, which hits at 5 m/s |", text)
         self.assertIn("7.7 m/s", text)
+
+    def test_write_empty_sheet_reports_input_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "BENCH_TESTS.md"
+            path.write_text("", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "need one start marker and one end marker"):
+                m.write(path)
+
+    def test_write_missing_end_marker_reports_input_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "BENCH_TESTS.md"
+            path.write_text(f"head\n{m.START}\nrest\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "need one start marker and one end marker"):
+                m.write(path)
+
+    def test_write_duplicate_start_marker_reports_input_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "BENCH_TESTS.md"
+            path.write_text(f"{m.START}\n{m.START}\n{m.END}\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "need one start marker and one end marker"):
+                m.write(path)
+
+    def test_write_end_before_start_reports_input_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "BENCH_TESTS.md"
+            path.write_text(f"{m.END}\n{m.START}\nmore\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "end marker is before the start marker"):
+                m.write(path)
+
+    def test_write_truncated_utf8_reports_input_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "BENCH_TESTS.md"
+            path.write_bytes(b"ok \xff\xfe " + m.START.encode() + b" " + m.END.encode())
+            with self.assertRaisesRegex(ValueError, "not UTF-8"):
+                m.write(path)
+
+    def test_write_keeps_the_rest_of_the_sheet(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "BENCH_TESTS.md"
+            path.write_text(f"head\n{m.START}\nold\n{m.END}\ntail\n", encoding="utf-8")
+            m.write(path)
+            text = path.read_text(encoding="utf-8")
+            self.assertTrue(text.startswith("head\n"))
+            self.assertTrue(text.endswith("tail\n"))
+            self.assertIn(m.table(), text)
+            self.assertNotIn("old", text)
 
 
 if __name__ == "__main__":
