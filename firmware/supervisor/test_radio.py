@@ -184,6 +184,21 @@ class TestRadio(unittest.TestCase):
         self.assertGreater(r.failed, 0)
         self.assertEqual([p["data"] for p in chip.packets], [packet(0, bytes(16))])
 
+    def test_without_its_clock_or_its_switch_the_module_sends_nothing(self):
+        """One command is lost on the wires, and the chip does not say so. Then the simulated chip alone, on which the first part rests."""
+        class Deaf(Chip):
+            def transfer(self, data, t):
+                return bytes([0xAA] + [0x22] * (len(data) - 1)) if data[0] == lost else super().transfer(data, t)
+
+        for lost, clock, switch in (0x97, False, True), (0x9D, True, False):
+            chip = Deaf()
+            r = run(chip, 30)
+            self.assertEqual((chip.packets, r.sent, r.failed), ([], 0, 3), lost)
+            chip = Chip()
+            chip.module_clock, chip.module_switch = clock, switch
+            chip.send(bytes(3), 0)
+            self.assertEqual((chip.packets, chip.result), ([], 4), lost)
+
     def test_refuses_settings_outside_the_limits(self):
         """13 is more than the module's maker recommends. 17 is what the link budget wants out of the module: as a setting it can break it.
         Voltage code 0 is less than the module's clock needs."""
