@@ -2,8 +2,9 @@
 // be tested on a computer. Commands are from Semtech's own driver and datasheet:
 // https://github.com/Lora-net/sx126x_driver
 //
-// STUDY CODE. The flight program does not use it. No radio module has been chosen
-// or cleared, and no frequency has been picked, so the caller must give one.
+// STUDY CODE. The flight program does not use it. It is for one module, the planned
+// Wio-SX1262-1W. That one is not cleared, and no frequency has been picked, so the
+// caller must give one.
 #ifndef RADIO_H
 #define RADIO_H
 #include "seal.h"
@@ -13,14 +14,15 @@
 #define RADIO_EVERY_MS  9000u           // never more often than this
 #define RADIO_LOW_HZ    903000000u      // keeps a 500 kHz signal well inside 902 to 928 MHz
 #define RADIO_HIGH_HZ   927000000u
-#define RADIO_MOST_DBM  17              // out of the chip: a module with an amplifier sends more
-#define RADIO_NO_TCXO   0xFFu
+// The chip's setting, not what leaves the module: that is 17 to 18 dB more. The module's
+// data sheet (page 8) recommends 12 at most. Above 15 the module can break.
+#define RADIO_MOST_DBM  12
 
 typedef struct {
     uint32_t hz;
     int8_t dbm;
-    uint8_t tcxo;                       // voltage code 0 to 7 if pin DIO3 powers the module's clock
-    uint8_t dio2_switch;                // 1 if pin DIO2 works the module's antenna switch
+    uint8_t tcxo;                       // voltage code of pin DIO3, 1 to 7 (1.7 to 3.3 V). It feeds the module's
+                                        // clock and switches its amplifier on. The bench has to find the right one
 } radio_config_t;
 
 typedef struct {
@@ -34,6 +36,7 @@ typedef struct {
 extern "C" {
 #endif
 // Returns 0, and never sends, if the settings are outside the limits above.
+// The chip's own current limit protects the chip, not the module's amplifier.
 int radio_init(radio_t *r, const radio_config_t *config);
 // Call often with the newest beacon, or null before the first, and the chip's BUSY pin.
 // RADIO_RESET: pull the reset pin low for 1 ms. More than 0: exchange that many bytes

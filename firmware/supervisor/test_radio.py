@@ -23,11 +23,11 @@ lib_path = pathlib.Path(folder.name, "radio.so")
 subprocess.run([CC, "-std=c99", "-Wall", "-Wextra", "-Werror", "-fsanitize=undefined", "-fsanitize-trap=undefined", "-shared", "-fPIC",
                 str(here / "radio.c"), "-o", str(lib_path)], check=True)
 lib = C.CDLL(str(lib_path))
-RESET, NO_TCXO, HZ = -1, 0xFF, 915_000_000
+RESET, TCXO_CODE, HZ = -1, 2, 915_000_000              # examples, not choices
 
 
 class Config(C.Structure):
-    _fields_ = [("hz", C.c_uint32), ("dbm", C.c_int8), ("tcxo", C.c_uint8), ("dio2", C.c_uint8)]
+    _fields_ = [("hz", C.c_uint32), ("dbm", C.c_int8), ("tcxo", C.c_uint8)]
 
 
 class Radio(C.Structure):
@@ -41,8 +41,8 @@ class Chip:
     SIZES = {0x80: 2, 0x97: 5, 0x07: 3, 0x89: 2, 0x98: 3, 0x9D: 2, 0x8A: 2, 0x86: 5, 0x95: 5, 0x8E: 3, 0x8B: 5, 0x8C: 7, 0x08: 9, 0x8F: 3,
              0x83: 4, 0x17: 4, 0x12: 4}
 
-    def __init__(self, tcxo=False):
-        self.tcxo, self.packets, self.resets, self.seen = tcxo, [], [], set()
+    def __init__(self):
+        self.packets, self.resets, self.seen = [], [], set()
         self.dead = self.never_done = self.stuck_busy = False
         self.pll_fault = 0
         self.reset(0)
@@ -53,7 +53,8 @@ class Chip:
         self.set, self.buffer, self.irq, self.result = {}, bytearray(256), 0, 0
         self.regs = {0x0889: 0x04, 0x08D8: 0xC8}
         self.mode, self.busy_to, self.done_at = 2, t + 4, None
-        self.errors = 0x20 if self.tcxo else 0
+        self.errors = 0x20                                             # the module's clock has no supply yet
+        self.module_clock = self.module_switch = False
 
     def busy(self, t):
         self.step(t)
@@ -87,9 +88,15 @@ class Chip:
             self.errors = 0
         elif op == 0x89:
             self.busy_to = t + 9
-            self.errors |= 0x20 if self.tcxo and 0x97 not in self.set else 0
+            self.errors |= 0 if self.module_clock else 0x20
         elif op == 0x17:
             back[2:] = (self.errors | self.pll_fault).to_bytes(2, "big")
+        elif op == 0x97:
+            self.set[op] = args
+            self.module_clock = 1 <= args[0] <= 7
+        elif op == 0x9D:
+            self.set[op] = args
+            self.module_switch = args == b"\x01"
         elif op == 0x12:
             back[2:] = self.irq.to_bytes(2, "big")
         elif op == 0x83:
@@ -101,12 +108,15 @@ class Chip:
         return bytes(back)
 
     def send(self, args, t):
+        if not self.module_clock or not self.module_switch:
+            self.result = 4
+            return
         s = self.set
         sf, bw, cr, slow = s[0x8B]
         size = s[0x8C][3]
         air = link_budget.airtime(size, sf, {4: 125, 5: 250, 6: 500}[bw], cr, s[0x8C][0] << 8 | s[0x8C][1]) * 1000
         limit = int.from_bytes(args, "big") / 64
-        self.packets.append(dict(t=t, sf=sf, bw=bw, slow=slow, air=air, power=C.c_int8(s[0x8E][0]).value, amplifier=s[0x95],
+        self.packets.append(dict(t=t, sf=sf, bw=bw, slow=slow, air=air, power=C.c_int8(s[0x8E][0]).value, amplifier=s[0x95], tcxo=s[0x97],
                                  hz=int.from_bytes(s[0x86], "big") * 32e6 / 2**25, r889=self.regs[0x0889], r8d8=self.regs[0x08D8],
                                  image=s[0x98], switch=s.get(0x9D), header=s[0x8C][2], crc=s[0x8C][4], limit=limit,
                                  data=bytes(self.buffer[s[0x8F][0]:s[0x8F][0] + size])))
@@ -121,7 +131,7 @@ def packet(counter, key=None):
 
 def run(chip, seconds, config=None, start=0, every=10000, damage=lambda out, back: (out, back), before=None, key=lambda counter: None):
     r, out = Radio(), C.create_string_buffer(53)
-    r.usable_config = lib.radio_init(C.byref(r), C.byref(config or Config(HZ, 17, NO_TCXO, 0)))
+    r.usable_config = lib.radio_init(C.byref(r), C.byref(config or Config(HZ, -1, TCXO_CODE)))
     for ms in range(int(seconds * 1000)):
         now = C.c_uint32((start + ms) & 0xFFFFFFFF)
         if before:
@@ -144,11 +154,12 @@ class TestRadio(unittest.TestCase):
         self.assertEqual([beacon.decode(p["data"])[0][0].counter for p in chip.packets], list(range(10)))
         self.assertEqual((r.sent, r.failed), (10, 0))
         for p in chip.packets:
-            self.assertEqual((p["sf"], p["bw"], p["slow"], p["power"], p["crc"], p["header"]), (12, 6, 0, 17, 1, 0))
+            self.assertEqual((p["sf"], p["bw"], p["slow"], p["power"], p["crc"], p["header"]), (12, 6, 0, -1, 1, 0))
             self.assertAlmostEqual(p["hz"], HZ, delta=1)
             self.assertEqual(p["r889"] & 4, 0)
             self.assertEqual(p["r8d8"] & 0x1E, 0x1E)
-            self.assertEqual((p["image"], p["amplifier"], p["switch"]), (b"\xe1\xe9", b"\x04\x07\x00\x01", None))
+            self.assertEqual((p["image"], p["amplifier"], p["tcxo"], p["switch"]),
+                             (b"\xe1\xe9", b"\x04\x07\x00\x01", bytes((TCXO_CODE, 0, 1, 0x40)), b"\x01"))
             self.assertAlmostEqual(p["air"], 494, delta=1)
             self.assertEqual(p["limit"], 1000)
 
@@ -173,24 +184,31 @@ class TestRadio(unittest.TestCase):
         self.assertGreater(r.failed, 0)
         self.assertEqual([p["data"] for p in chip.packets], [packet(0, bytes(16))])
 
-    def test_clock_module_and_antenna_switch(self):
-        chip = Chip(tcxo=True)
-        r = run(chip, 30, Config(HZ, 10, 2, 1))
-        self.assertEqual((r.sent, r.failed), (3, 0))
-        self.assertEqual(chip.packets[0]["switch"], b"\x01")
-        self.assertEqual(chip.set[0x97], b"\x02\x00\x01\x40")
-        chip = Chip(tcxo=True)                                         # set up for a crystal by mistake
-        r = run(chip, 30)
-        self.assertEqual((chip.packets, r.sent, r.failed), ([], 0, 3))
+    def test_without_its_clock_or_its_switch_the_module_sends_nothing(self):
+        """One command is lost on the wires, and the chip does not say so. Then the simulated chip alone, on which the first part rests."""
+        class Deaf(Chip):
+            def transfer(self, data, t):
+                return bytes([0xAA] + [0x22] * (len(data) - 1)) if data[0] == lost else super().transfer(data, t)
+
+        for lost, clock, switch in (0x97, False, True), (0x9D, True, False):
+            chip = Deaf()
+            r = run(chip, 30)
+            self.assertEqual((chip.packets, r.sent, r.failed), ([], 0, 3), lost)
+            chip = Chip()
+            chip.module_clock, chip.module_switch = clock, switch
+            chip.send(bytes(3), 0)
+            self.assertEqual((chip.packets, chip.result), ([], 4), lost)
 
     def test_refuses_settings_outside_the_limits(self):
-        good = dict(hz=HZ, dbm=17, tcxo=NO_TCXO, dio2=0)
-        for bad in (dict(hz=0), dict(hz=902_000_000), dict(hz=927_000_001), dict(hz=868_000_000), dict(dbm=18), dict(dbm=-10), dict(tcxo=8),
-                    dict(dio2=2)):
+        """13 is more than the module's maker recommends. 17 is what the link budget wants out of the module: as a setting it can break it.
+        Voltage code 0 is less than the module's clock needs."""
+        good = dict(hz=HZ, dbm=-1, tcxo=TCXO_CODE)
+        for bad in (dict(hz=0), dict(hz=902_000_000), dict(hz=927_000_001), dict(hz=868_000_000), dict(dbm=-10), dict(dbm=13), dict(dbm=17),
+                    dict(tcxo=0), dict(tcxo=8), dict(tcxo=255)):
             chip = Chip()
             r = run(chip, 11, Config(**{**good, **bad}))
             self.assertEqual((r.usable_config, chip.packets, chip.resets), (0, [], []), bad)
-        for fine in (dict(hz=903_000_000), dict(hz=927_000_000), dict(dbm=-9)):
+        for fine in (dict(hz=903_000_000), dict(hz=927_000_000), dict(dbm=-9), dict(dbm=12), dict(tcxo=1), dict(tcxo=7)):
             self.assertEqual(run(Chip(), 1, Config(**{**good, **fine})).sent, 1, fine)
 
     def test_never_more_often_than_9_seconds(self):
@@ -248,7 +266,7 @@ class TestRadio(unittest.TestCase):
         self.assertGreater(r.failed, 3)
         wrong = [p for p in chip.packets if len(beacon.decode(p["data"])[0]) != 1]
         self.assertEqual(wrong, [])
-        off = [p for p in chip.packets if abs(p["hz"] - HZ) > 1 or p["power"] != 17]
+        off = [p for p in chip.packets if abs(p["hz"] - HZ) > 1 or p["power"] != -1]
         print(f"\n{r.sent} sent, {r.failed} failed, {len(off)} with a damaged frequency or power", file=sys.stderr)
 
     def test_clock_wraps(self):

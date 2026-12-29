@@ -103,7 +103,7 @@ What the table says:
 - The tested mode alone loses 6 dB at the module's highest power and 11 dB at 17 dBm. At 400 km and the highest power it hears 38 % in the expected case, where the plan hears 82 %. The mission plan asks for 80 % of packets across the whole flight, so that goal would be in question, and a change of a goal goes to the coordinator as such.
 - A short beacon can be sent more than once. The link budget takes fading as changing from packet to packet. If that holds for copies a few seconds apart, at least one of three SF8 copies at 22 dBm arrives in 99 / 82 % of the 10-second periods at 200 km, 92 / 48 % at 300 km and 77 / 24 % at 400 km, with 0.12 s on the air instead of 0.49 s. Three SF9 copies at 22 dBm, 0.23 s on the air: 100 / 96 %, 99 / 78 % and 95 / 54 %. Nobody has measured how our gondola's fades hang together in time, so this is a reason to measure and not a result. Copies also need the ground programs to count a beacon once, which they are not written for today.
 
-At 22 dBm the sending current reaches the peak that the blueprints' line carries (120 mA [typical], before the board's own draw), and the average falls because the beacon is shorter: see section 8.
+At 22 dBm this module sends with 120 mA [typical], before the board's own draw. The average falls, because the beacon is shorter: see section 8.
 
 ## 5. Three ways in
 
@@ -120,6 +120,13 @@ At 22 dBm the sending current reaches the peak that the blueprints' line carries
 | What else it risks | Section 6 | Whether our program on the maker's library stays inside the approval is one more question for the maker | One more part that can hold the Qwiic wires down (failure row L2). Its module is the one the other pages name as the candidate: its wide-channel line reads 902 to 928 MHz at up to 0.68 W (FCC ID Z4T-WIO-SX1262-1W, granted November 9, 2026; see [LINK_BUDGET.md](LINK_BUDGET.md)), so 915.0 MHz lies inside it. Which spreading factors its report shows was not read for this page |
 
 Ways A and B use the same board and the same wire. So, before the ruling, the proposal was to try the board with way A first, and to move it to way B without touching the hardware if the bench shows that way A's gaps matter. The ruling puts way C first.
+
+**The power of way C's module has two numbers.** The setting goes to the chip, and an amplifier behind the chip adds about 17 to 18 dB. The graphs of the [module's data sheet](https://files.seeedstudio.com/products/100013283/src/Wio-SX1262-1W%20Wireless%20Module%20Datasheet.pdf), read off by eye (its pages 7 and 8):
+
+- A setting of -2 gives about 16.5 dBm out of the module, -1 about 17.4, and 12 about 28.8. So the budget's 17 dBm is a setting of about -1.
+- At 16.5 to 17.4 dBm out it draws 0.23 to 0.25 A at 5 V, or 0.34 to 0.37 A at 3.3 V.
+
+The sheet recommends a setting of 12 at most, and says that above 15 the risk of damage is extremely high [typical]. `radio.c` refuses more than 12. It does not read the setting back from the chip, so a bit that flips on the wires can still raise it for one beacon. Sending at high power without an antenna can break the module too [typical]. So whoever connects it puts an antenna or a dummy load on it first. No program checks that: neither the driver nor the chip can tell. The chip's own current limit protects the chip, not that amplifier [reading]. The chip's pin DIO3 feeds the module's clock and switches its amplifier on, and DIO2 selects sending [typical]. The sheet gives 1.7 to 3.3 V for the clock and no single value, so the bench has to find it.
 
 Also looked at, and not followed: a second serial adapter on the Qwiic bus so that the logger could read the radio's answers (one more part on the bus; it would buy a check of the settings before each beacon and a reset wire); moving the battery reading to free pin 11 (two pins are still not SPI, and whether pin 11 can be a receive pin of that port was not checked); another logger board (decided against on 2026-12-27).
 
@@ -183,7 +190,7 @@ The program on a real board was not compared with the published source, so every
 | Temperature | minus 20 to 85 °C in the maker's documents, minus 40 to 85 °C on its shop page | the documents give minus 20 °C for the module without a temperature-compensated clock, which is the one the board seems to carry |
 | Price | $15.00 with antenna and wires | [typical], stock not read |
 
-The design blueprints' power table carries the radio at 120 mA peak and 6 mA on average (4.9 % of the peak). The peak holds for 22 dBm. Sending alone comes to 2.9 to 4.8 mA in the plan's mode. That fits inside the 6 mA and leaves 1 to 3 mA of it. The blueprints' figure holds nothing for a module that stays awake, so the module's idle current has to fit in what is left, and it is unknown.
+The design blueprints' power table is for the module of way C now: 250 mA peak and 13 mA on average at 5 V, about 0.07 W. The module of this page's ways A and B needs less to send: 120 mA at most, and 2.9 to 4.8 mA on average at 3.3 V in the plan's mode, about 0.01 to 0.02 W [estimated]. Neither figure holds anything for a module that stays awake between two beacons, and that current is unknown for both.
 
 ## 9. What the ground receiver needs
 

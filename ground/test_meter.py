@@ -133,7 +133,7 @@ class Bench(unittest.TestCase):
         self.assertIn("lowest voltage before that: ", out)
 
     def test_weak_packs_fail(self):
-        for seconds, words, not_words in ((2880, "FAILS the 10.8 Wh of T2", "cannot fly"), (1800, "cannot fly", "meets")):
+        for seconds, words, not_words in ((2880, "FAILS the 11.4 Wh of T2", "cannot fly"), (1800, "cannot fly", "meets")):
             with self.subTest(seconds):                                         # 12 V x 1 A: 9.6 Wh and 6 Wh
                 self.name += "x"
                 self.now, chip = 0.0, Chip(12.0, 1.0)

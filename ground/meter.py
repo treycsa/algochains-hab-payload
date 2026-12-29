@@ -22,7 +22,7 @@ from receiver import signed
 
 ADDRESS = {"main": 0x40, "heater": 0x41}
 EMPTY_V = {"main": 5.9, "heater": 3.2}          # main: POWER_HEATING_BUDGET.md section 7. Heater: 0.8 V a cell, proposed
-MARKS_WH = {"main": (10.8, 7.2), "heater": (11.3, 7.5)}             # BENCH_TESTS.md T2: to pass, and to fly at all
+MARKS_WH = {"main": (11.4, 7.6), "heater": (11.3, 7.5)}             # BENCH_TESTS.md T2: to pass, and to fly at all
 
 CONFIG, ADC_CONFIG, SHUNT_CAL, VBUS, CURRENT, ENERGY, MAKER, DEVICE = 0x00, 0x01, 0x02, 0x05, 0x07, 0x09, 0x3E, 0x3F
 SHUNT_OHM = 0.015                               # on Adafruit's board
