@@ -327,8 +327,7 @@ static bool sector(bool writing) {
     pass(least(wait, 300000));
     if (wait > 300000) return false;    // without a card the data wire is taken to be low, as from a busy card
     pass(350);
-    if (w->card == CARD_OUT) return false;                  // taken out in the meantime
-    if (!writing) return true;
+    if (!writing) return w->card != CARD_OUT;               // it can have been taken out in the meantime
     w->busy_to = w->now + w->busy + w->pause;
     w->pause = 0;
     return w->card != CARD_REFUSES;

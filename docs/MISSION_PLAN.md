@@ -116,7 +116,7 @@ The link is "proved" only if the criteria below are met with logged data, not an
   - Recovery off maintained roads needs two helpers. If only one is there, leave the payload and come back.
   - No chase during the flight. Everyone stays with the ground station until landing, then drives to the last reported position.
   - A contact at home holds the route and raises the alarm if a check-in is missed.
-- **Key for the seals:** while the payload has its key, each beacon carries a seal, so that the ground can tell our beacons from somebody else's. The key is made for one flight, after the last rehearsal: `python ground/seal.py new NAME.key`. One copy goes to the payload's card as `SEAL.KEY`, one stays on the ground station's computer. It is never filmed, sent or published, also not after the flight: with it anybody can make beacons that pass as ours. A rehearsal has a key of its own.
+- **Key for the seals:** each beacon carries a seal, as long as the payload has a whole key in its memory, so that the ground can tell our beacons from somebody else's. The key is made for one flight, after the last rehearsal: `python ground/seal.py new NAME.key`. One copy goes to the payload's card as `SEAL.KEY`, one stays on the ground station's computer. It is never filmed, sent or published, also not after the flight: with it anybody can make beacons that pass as ours. A rehearsal has a key of its own.
 
 ---
 
