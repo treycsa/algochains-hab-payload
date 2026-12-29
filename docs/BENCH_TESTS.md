@@ -197,7 +197,7 @@ This finds loose plugs and cells. It proves no level of vibration: NASA's [stand
 | Restarts | None |
 | Coldest cell | Never below −30 °C. If the design cannot hold that, the design changes, not the number |
 | Hottest cell | Never above 60 °C, the maker's limit, also in the ground hold |
-| Energy until empty, main string of 8 cells at −30 °C | At least 10.8 Wh, measured. Below 7.2 Wh it cannot fly |
+| Energy until empty, main string of 8 cells at −30 °C | At least 11.4 Wh, measured. Below 7.6 Wh it cannot fly |
 | Energy until empty, heater string of 4 cells at −30 °C | At least 11.3 Wh, measured. Below 7.5 Wh it cannot fly |
 | Hottest air in the closed inner box, ground hold | Written down. Proposed limit: 55 °C (`THIN_AIR.md`) |
 | Lowest pack voltage while a radio sends (proposed) | At least 5.9 V, on the meter. The logger misses short dips |

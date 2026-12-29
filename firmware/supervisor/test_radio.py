@@ -14,6 +14,7 @@ here = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(here.parents[1] / "ground"))
 sys.path.insert(0, str(here.parents[1] / "analysis"))
 import beacon  # noqa: E402
+import seal  # noqa: E402
 import link_budget  # noqa: E402
 
 CC = sys.argv.pop() if sys.argv[-1] in ("cc", "clang", "gcc") else "cc"
@@ -30,7 +31,7 @@ class Config(C.Structure):
 
 
 class Radio(C.Structure):
-    _fields_ = [("config", Config), ("small", C.c_uint8 * 5), ("beacon", C.c_uint8 * 45),
+    _fields_ = [("config", Config), ("small", C.c_uint8 * 5), ("beacon", C.c_uint8 * 50),
                 ("since", C.c_uint32), ("started", C.c_uint32), ("sent", C.c_uint32), ("failed", C.c_uint32)]
 
 
@@ -112,19 +113,20 @@ class Chip:
         self.mode, self.sent_at, self.done_at = 6, t, t + min(air, limit)
 
 
-def packet(counter):
-    return beacon.encode(beacon.Beacon(valid=beacon.FIX, counter=counter, time=100, lat_e7=1, lon_e7=2, alt_cm=100000, outside_cc=0,
-                                       board_cc=0, pressure_pa=0, battery_mv=0, fpga_flags=0, fpga_seq=0, fpga_interval=0))
+def packet(counter, key=None):
+    b = beacon.Beacon(valid=beacon.FIX, counter=counter, time=100, lat_e7=1, lon_e7=2, alt_cm=100000, outside_cc=0,
+                      board_cc=0, pressure_pa=0, battery_mv=0, fpga_flags=0, fpga_seq=0, fpga_interval=0)
+    return seal.close(key, b) if key else beacon.encode(b)
 
 
-def run(chip, seconds, config=None, start=0, every=10000, damage=lambda out, back: (out, back), before=None):
-    r, out = Radio(), C.create_string_buffer(48)
+def run(chip, seconds, config=None, start=0, every=10000, damage=lambda out, back: (out, back), before=None, key=lambda counter: None):
+    r, out = Radio(), C.create_string_buffer(53)
     r.usable_config = lib.radio_init(C.byref(r), C.byref(config or Config(HZ, 17, NO_TCXO, 0)))
     for ms in range(int(seconds * 1000)):
         now = C.c_uint32((start + ms) & 0xFFFFFFFF)
         if before:
             before(ms)
-        newest = packet(ms // every) if every else None
+        newest = packet(ms // every, key(ms // every)) if every else None
         n = lib.radio_poll(C.byref(r), newest, C.c_int(chip.busy(ms)), now, out)
         if n == RESET:
             chip.reset(ms)
@@ -149,6 +151,27 @@ class TestRadio(unittest.TestCase):
             self.assertEqual((p["image"], p["amplifier"], p["switch"]), (b"\xe1\xe9", b"\x04\x07\x00\x01", None))
             self.assertAlmostEqual(p["air"], 494, delta=1)
             self.assertEqual(p["limit"], 1000)
+
+    def test_sends_a_beacon_with_its_seal(self):
+        """50 bytes, and 535 ms in the air instead of 494. A payload that loses its key goes on with 45. When it has it back, with 50."""
+        chip, key = Chip(), bytes(range(16))
+        r = run(chip, 90, key=lambda counter: key if counter // 3 % 2 == 0 else None)
+        self.assertEqual((r.sent, r.failed), (9, 0))
+        self.assertEqual([p["data"] for p in chip.packets], [packet(n, key if n // 3 % 2 == 0 else None) for n in range(9)])
+        self.assertEqual([(len(p["data"]), round(p["air"])) for p in chip.packets], [(50, 535)] * 3 + [(45, 494)] * 3 + [(50, 535)] * 3)
+
+    def test_a_seal_that_the_chip_did_not_keep(self):
+        """One flipped bit in the seal, in the chip's memory. The driver reads all back before it sends, and that beacon stays."""
+        class Bad(Chip):
+            def transfer(self, data, t):
+                back = super().transfer(data, t)
+                if data[0] == 0x0E and self.packets:                    # each time after the first packet
+                    self.buffer[data[1] + 46] ^= 1
+                return back
+        chip = Bad()
+        r = run(chip, 40, key=lambda counter: bytes(16))
+        self.assertGreater(r.failed, 0)
+        self.assertEqual([p["data"] for p in chip.packets], [packet(0, bytes(16))])
 
     def test_clock_module_and_antenna_switch(self):
         chip = Chip(tcxo=True)

@@ -15,7 +15,7 @@ The points as they were put:
    - **Proposed:** a V30 card for the camera, and a small card rated to −40 °C for the logger. It writes about 1 MB an hour, so the smallest size will do. [SanDisk](https://www.sandisk.com/products/memory-cards/microsd-cards/industrial-microsd?sku=SDSDQED-032G-XI) and [Transcend](https://us.transcend-info.com/embedded/product/embedded-memory-cards/usdc10i) make such cards. The one price found, [$97.02](https://www.digikey.com/en/products/detail/kingston-technology/SDCIT2-16GB/28521683) for a Kingston card, is too high.
    - **Cheaper candidate, OPEN, accepted 2026-12-27:** Transcend TS8GUSDC10I, 8 GB, rated −40 to 85 °C, [$12.99 at CDW](https://www.cdw.com/product/transcend-industrial-flash-memory-card-8-gb-microsdhc/3379010), on backorder with no date. That is a stored copy of the page, so the price may be old. Three shops ask $109 to $150 for the 16 GB one.
    - Setting the heater to −25 °C instead would take 9.1 Wh in place of 7.5 Wh, and still leave the card nothing to spare.
-3. **One 5 V converter cannot feed two full experiment bays.** Each converter gives 1.2 A. The one that feeds everything but the FPGA would need 1.68 A at the worst moment: 0.68 A for our own parts and 0.5 A for each bay. With one bay it is 1.18 A. **Proposed:** give the bays a converter of their own ($6.95), or lower their cap to 250 mA each.
+3. **One 5 V converter cannot feed our own parts and even one full experiment bay.** Each converter gives 1.2 A. The one that feeds everything but the FPGA would need 1.31 A at the worst moment: 0.81 A for our own parts, with the radio's real current, and 0.5 A for one bay. With both bays it is 1.81 A. So the bays need the converter of their own ($6.95) that was ruled on 2026-12-27.
 4. **Everything electronic goes in the inner box.** The plans do not say where the converters, heater switch, serial adapter, box sensor and motion sensor sit. The chips with a rating are rated to −40 °C, and the deck outside the box may reach −70 °C.
 5. **The camera's own battery does not last the flight. Ruled 2026-12-27: flight 1 films only part of it.** From the launch to the landing takes about 2.6 hours. The battery is built in and lasts [about 1 hour at the highest setting](https://www.bhphotovideo.com/c/product/1845689-REG/gopro_chdhf_131_af_hero.html), and [1 hour 40 minutes at 1080p by the maker's claim](https://actioncamlist.com/cameras/gopro-hero-2024). Both are shop or review pages, and both are for a warm camera.
    - The same shop page says that the camera runs on USB power while it films. At 1,255 mAh and about 3.85 V (assumed) it draws roughly 3 to 5 W, so 3.6 hours take 10 to 17 Wh [estimated]. That is more than the 7.2 Wh the main string needs for everything else, so it cannot simply join that string.
@@ -103,12 +103,12 @@ Only two makers state a height. The GPS works to 80,000 m, and the flight goes t
 
 | If all peaks meet | Amps | Against 1.2 A |
 |---|---:|---|
-| Our own parts | 0.68 | fits |
-| With one bay at its cap | 1.18 | just fits |
-| With both bays at their cap | 1.68 | **too much** |
+| Our own parts | 0.81 | fits |
+| With one bay at its cap | 1.31 | **too much** |
+| With both bays at their cap | 1.81 | **too much** |
 | No bays, radio at its full 1 W | 1.66 | **too much** |
 
-The modem's 0.47 A is its maker's maximum. The other figures are guesses from [DESIGN_BLUEPRINTS.md](DESIGN_BLUEPRINTS.md) section 3.2, which also asks for a 1.5 A converter. The radio is planned at 17 dBm, about 1/20 of its full power. Its current there is not published, so 0.12 A stands in for it.
+The modem's 0.47 A is its maker's maximum. The other figures are guesses from [DESIGN_BLUEPRINTS.md](DESIGN_BLUEPRINTS.md) section 3.2, which also asks for a 1.5 A converter. The radio is planned at 17 dBm, about 1/20 of its full power. Its [data sheet](https://files.seeedstudio.com/products/100013283/src/Wio-SX1262-1W%20Wireless%20Module%20Datasheet.pdf) (figure 6) shows about 0.25 A at 5 V there. Until 2026-12-28 this table used 0.12 A, a guess for another module, and one bay still seemed to fit.
 
 ## The flight board
 

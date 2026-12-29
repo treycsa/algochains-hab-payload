@@ -49,7 +49,7 @@ class ThinAir(unittest.TestCase):
         plate = m.lost(5.0)
         for _, ambient, pressure in m.PLACES:
             self.assertLess(ambient + m.rise(plate, (40, 40), ambient, pressure), m.FOAM_LIMIT_C - 10)
-        self.assertLess(55 + m.rise(m.lost(0.52), m.CONVERTER_MM, 55, m.SEA), m.FOAM_LIMIT_C)
+        self.assertLess(55 + m.rise(m.lost(0.57), m.CONVERTER_MM, 55, m.SEA), m.FOAM_LIMIT_C)
         self.assertLess(55, m.CELL_LIMIT_C)
 
     def test_document_has_these_figures(self):

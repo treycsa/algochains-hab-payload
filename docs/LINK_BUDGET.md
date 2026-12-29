@@ -28,18 +28,18 @@ Every number is **[estimated]**. The horizon is a smooth earth with a 3 m mast. 
 
 ## 2. Radio settings
 
-A beacon is 45 bytes, sent every 10 s. Two limits shape the choice:
+A beacon is 50 bytes, 5 of them its seal, sent every 10 s. Two limits shape the choice:
 
 - **The US rule.** [47 CFR 15.247](https://www.ecfr.gov/current/title-47/chapter-I/subchapter-A/part-15/subpart-C/subject-group-ECFR2f2e5828339709e/section-15.247) lets a signal at least 500 kHz wide stay on one channel. A 125 kHz signal must hop over at least 50 channels and stay at most 0.4 s on each in any 20 s.
 - **The chip.** The [SX1276 datasheet](https://cdn.sparkfun.com/assets/7/7/3/2/2/SX1276_Datasheet.pdf) (table 35) allows +20 dBm for only 1% of the time. Without that limit the maximum is +17 dBm.
 
 | Setting | Time on air | Share of time | Weakest signal | What the US rule needs | Margin at 400 km |
 |---|---:|---:|---:|---|---:|
-| SF9, 125 kHz | 0.31 s | 3.1% | -129 dBm | Hop over 50 channels | 3.5 dB |
-| SF10, 125 kHz | 0.58 s | 5.8% | -132 dBm | Hop in the middle of each packet | 6.5 dB |
-| SF12, 125 kHz | 2.14 s | 21% | -136 dBm | Hop in the middle of each packet | 10.5 dB |
-| SF11, 500 kHz | 0.27 s | 2.7% | -128 dBm | One fixed channel | 2.5 dB |
-| **SF12, 500 kHz** | **0.49 s** | **4.9%** | **-130 dBm** | **One fixed channel** | **4.5 dB** |
+| SF9, 125 kHz | 0.33 s | 3.3% | -129 dBm | Hop over 50 channels | 3.5 dB |
+| SF10, 125 kHz | 0.62 s | 6.2% | -132 dBm | Hop in the middle of each packet | 6.5 dB |
+| SF12, 125 kHz | 2.30 s | 23% | -136 dBm | Hop in the middle of each packet | 10.5 dB |
+| SF11, 500 kHz | 0.29 s | 2.9% | -128 dBm | One fixed channel | 2.5 dB |
+| **SF12, 500 kHz** | **0.53 s** | **5.3%** | **-130 dBm** | **One fixed channel** | **4.5 dB** |
 
 SF12 at 500 kHz is the choice because the receiver can stay on one channel. The wide signal also tolerates more clock error in the cold.
 
@@ -53,12 +53,13 @@ For whoever writes the radio code: the datasheet points to an errata note with e
 
 The project's launch rules review found no FCC approval for the planned RFM95W board, so plan to replace the one that flies. [47 CFR 15.23](https://www.law.cornell.edu/cfr/text/47/15.23) exempts some home-built devices, but only for personal use, which a sponsored flight may not be.
 
-The candidate is Seeed's Wio-SX1262-1W module, listed at [$9.90](https://www.seeedstudio.com/Wio-SX1262-1W-p-7007.html). It is not cleared for this flight yet. Nothing is ordered and the parts list is unchanged.
+The candidate is Seeed's Wio-SX1262-1W module, listed at [$9.90](https://www.seeedstudio.com/Wio-SX1262-1W-p-7007.html). It is not cleared for this flight yet. Nothing is ordered.
 
 | Point | What the sources say |
 |---|---|
 | Approval | [FCC ID Z4T-WIO-SX1262-1W](https://files.seeedstudio.com/Seeed_Certificate/documents_certificate/100013283-FCC.pdf), granted November 9, 2026. The approval class for a fixed wide channel lists 902 to 928 MHz at up to 0.68 W conducted |
-| Power | Seeed lists 7.5 to 30 dBm. Keep the +17 dBm used in this budget. At 30 dBm it draws about 0.96 A at 5 V, which our 5 V supply was not designed for |
+| Power | Keep the +17 dBm used in this budget. **That is the power out of the module, not the number that the program gives the chip.** By the [module's data sheet](https://files.seeedstudio.com/products/100013283/src/Wio-SX1262-1W%20Wireless%20Module%20Datasheet.pdf) (figure 7), chip setting -1 already gives about 17.4 dBm. The sheet recommends 12 at most, and above 15 it calls the risk of damage extremely high |
+| Current | About 0.23 to 0.25 A at 5 V while it sends at 16.5 to 17.4 dBm, read off the sheet's figure 6. At 30 dBm it is 1.1 A, which our 5 V supply was not designed for |
 | Range | At +17 dBm the results in section 1 do not change |
 | Transmit time | We found no 1% limit in the parts of the [SX1262 datasheet](https://media.digikey.com/pdf/Data%20Sheets/Semtech%20PDFs/SX1261-62_v1.2_Jun2019.pdf) we read. The module adds its own amplifier, so check the module's datasheet too |
 | Receiver | The ground board can stay, so the -130 dBm figure still applies |
@@ -69,7 +70,8 @@ The candidate is Seeed's Wio-SX1262-1W module, listed at [$9.90](https://www.see
 
 - **Other transmitters.** The gondola also carries the Iridium modem and the SPOT tracker. The approval allows transmitters that operate at the same time only if they are evaluated with the FCC's multi-transmitter procedure. That has not been done.
 - **The finished payload.** The approval makes whoever builds the module in responsible for checking that the whole product meets FCC rules. It also requires 20 cm between the antenna and people, and separate approval for a different antenna setup. Our whip has to be checked against the approved antennas.
-- **Our setting.** We have not confirmed that SF12 at 500 kHz was among the tested settings. It matters: measured with a peak detector, SF12 at 17 dBm could read above the limit of 8 dBm in any 3 kHz. Measured by averaging, it would be far inside. This is arithmetic for another module, not a measurement ([RADIO_CONNECTION.md](RADIO_CONNECTION.md), section 3).
+- **Our setting.** The [public test report](https://fccid.io/Z4T-WIO-SX1262-1W/Test-Report/Test-Report-1-9797940.pdf) (Ti-EE26071015-602, October 23, 2026) does not name a spreading factor anywhere in its text, so SF12 is not shown. It tested 500 kHz at the module's high power only: 27.8 to 28.3 dBm, reading 6.6 to 7.1 dBm in any 3 kHz with a peak detector, against a limit of 8. Slower settings read higher. If the lab used SF7, SF12 would pass only up to about 14 dBm, and we would lose about 3 dB. If it used SF8, 17 dBm would just pass [estimated, with the arithmetic of [RADIO_CONNECTION.md](RADIO_CONNECTION.md), section 3]. Only the maker can say which.
+- **The channel.** The report's 500 kHz channels do not include 915.0 MHz. The nearest one that was tested is 914.5 MHz. No frequency is chosen yet.
 - **The connection.** The logger board has one free pin and no SPI header, so this module can't be wired to it directly. The plan is a bridge on the Qwiic wires ([RADIO_CONNECTION.md](RADIO_CONNECTION.md), way C).
 
 The smaller [Wio-SX1262](https://fccid.io/Z4T-WIO-SX1262) was considered first and dropped. Its approval says it "must not be co-located or operating in conjunction with any other antenna or transmitter", which this gondola cannot meet.

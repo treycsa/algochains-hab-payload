@@ -188,7 +188,7 @@ Length from the balloon neck to the lid: **≈ 7.2 m** [estimated]: the segments
 - **Two legs can carry everything.** Four legs of slightly different length do not share a pull evenly. If they met 150 mm above the lid, one of two opposite legs would carry 0.87 of the pull, or 303 lb. At 600 mm it is 0.53, or 186 lb, and the box hangs straighter. So section 1.1 has 600 mm. The legs are taken to pull at the corners of the lid.
 - **The sling (proposed).** A mount in 20 mm foam may well fail at 186 lb. So two cords run under the box, and the foam is pressed and not torn. Each goes from the meeting point to a corner of the lid, down that edge, across the base to the opposite corner, and up again. That is about 2.2 m of cord each, without the knots.
   - **Nothing may slide.** Tie the cords together where they cross under the base, and hold them at all eight corners. If they can slide, the box can tip.
-  - **The cord cuts into bare foam.** At 186 lb it presses on each lower corner with about 1,170 N. Foam that gives way near 100 kPa [typical of light foam, ours is not known] would need about 120 cm² there. So every corner gets a stiff angle that spreads the load. Its size waits for the foam and the pull test. Angles with 45 mm sides, as first drawn in the 3D model, would hold only about 16 lb in each leg. In foam of 25 psi about 68 cm² at each corner are enough, and four angles of 1.5 mm plywood weigh about 27 g. In foam of 15 psi it is about 117 cm² and 46 g. So thin a sheet may bend instead of spreading the load, and the pull test in T4 has to show it [estimated].
+  - **The cord cuts into bare foam.** At 186 lb it presses on each lower corner with about 1,170 N. Foam that gives way near 100 kPa [typical of light foam, ours is not known] would need about 120 cm² there. So every corner gets a stiff angle that spreads the load. Its size waits for the foam and the pull test. Angles with 45 mm sides, as first drawn in the 3D model, would hold only about 16 lb in each leg. In foam of 25 psi about 68 cm² at each corner are enough, and four angles of 1.5 mm plywood weigh about 27 g. In foam of 15 psi it is about 113 cm² and 44 g. So thin a sheet may bend instead of spreading the load, and the pull test in T4 has to show it [estimated].
   - **Keep the base antenna, its plate and the port away from both diagonals.** On the walls the cords run along the edges, clear of the camera's window and the panels.
 - **Inside the box** 350 lb are about 60 times the weight of each part for a moment. Cells, camera and bays must stay in place.
 - **The maker gives no strength for the parachute's lines.** Ask before buying.
@@ -315,10 +315,10 @@ Currents **[estimated]** from component class/datasheet-typical behaviour unless
 | GPS MAX-M10S | 3.3 V | 10 mA | 25 mA (acquisition) | 0.03 W | < 25 mW tracking [from-parts-list published spec]; breakout overhead included in estimate |
 | BME280 | 3.3 V | 1 mA | 2 mA | < 0.01 W | Sampled 1 Hz |
 | ICM-20948 IMU | 3.3 V | 3 mA | 5 mA | 0.01 W | Sampled 10 Hz, logged decimated |
-| LoRa module (915 MHz) | 3.3 V | 6 mA avg (4.9% of the peak) | 120 mA [estimated peak] | 0.02 W avg | Current paper setting from [LINK_BUDGET.md](LINK_BUDGET.md): SF12, 500 kHz, 17 dBm. 400 km is not proven. TX burst 0.49 s per 10 s beacon [estimated LINK_BUDGET.md time on air] ≈ 4.9% duty. Peak current at 17 dBm has not been measured; 120 mA stays the earlier [estimated] figure. The volts and mA in this row were estimated for an RFM95W, which will not fly. The plan is a Wio-SX1262-1W behind a bridge, not bought and not cleared ([LINK_BUDGET.md](LINK_BUDGET.md)). It adds an amplifier and Seeed quotes its draw at 5 V, so this row still has to be redone for it. Packet cadence target remains MISSION_PLAN §3.1 |
+| LoRa module (915 MHz) | 5.0 V | 13 mA avg (5.3% of the peak) | 250 mA | 0.07 W avg | The plan is a Wio-SX1262-1W behind a bridge, not bought and not cleared ([LINK_BUDGET.md](LINK_BUDGET.md)). Current paper setting: SF12, 500 kHz, 17 dBm. 400 km is not proven. TX burst 0.54 s per 10 s beacon [estimated LINK_BUDGET.md time on air]. The peak is read off a graph in the maker's data sheet, 0.23 to 0.25 A at 16.5 to 17.4 dBm; ours has not been measured. Packet cadence target remains MISSION_PLAN §3.1 |
 | RockBLOCK 9603 (Iridium SBD) | 5.0 V | 30 mA avg | ~450 mA (TX burst) | 0.15 W avg | One SBD message / 5 min cruise, / 2 min above 25 km [target — sized to the §3.2 criterion of ≥ 10 messages] |
 | Experiment bays A+B (customer, worst case both at cap) | 5.0 V | — | 500 mA each (contract cap) | ≤ 2.5 W each at cap | **Not budgeted as continuous load** — see §3.3 rule |
-| **Core total (no customer load)** | — | — | **≈ 0.75 A bus peak** (Iridium TX + LoRa TX coincident) | **≈ 0.51 W avg** | |
+| **Core total (no customer load)** | — | — | **≈ 0.88 A bus peak** (Iridium TX + LoRa TX coincident) | **≈ 0.57 W avg** | |
 
 ### 3.3 Energy budget verdict
 
@@ -326,14 +326,14 @@ Currents **[estimated]** from component class/datasheet-typical behaviour unless
 |---|---:|---|
 | Nameplate energy (8× L91 in series) | 42.0 Wh | [typical] 8 × 3.5 Ah × 1.5 V at 21 °C |
 | Usable after a 55% derate | 23.1 Wh | [estimated] POWER_HEATING_BUDGET.md |
-| Core mission energy (0.52 W × 6 h) | 3.12 Wh | [estimated] |
+| Core mission energy (0.57 W × 6 h) | 3.42 Wh | [estimated] |
 | Customer-bay allowance | ≤ 3 Wh reserved | [estimated] |
 | Cold delivered capacity of this pack | unknown | not measured |
 | **Margin** | Room-temperature nameplate is several times the core energy. Cold capacity is unknown. The 5 V rail is still open | **not a pass** |
 
 **Experiment-bay power rule:** each bay is specified "5 V, ≤ 500 mA." Two bays at cap *continuously* would draw 5 W and eat the reserve — so the integration check includes a **duty/energy agreement**: each bay gets a 1.5 Wh flight energy budget, enforced by its polyfuse + the supervisor's per-bay energy counter, with graceful cutoff logged, never silent. This is the honest version of the 500 mA headline: 500 mA *peak*, 1.5 Wh *total*.
 
-**Peak-current check:** worst-case coincident peak ≈ 0.75 A at the bus [estimated] against a 2 A fuse. Cold pulse capability of this sled is unknown until a cold load test. The Iridium burst is the design driver. The 5 V buck remains open; see section 8 item 9.
+**Peak-current check:** worst-case coincident peak ≈ 0.88 A at the bus [estimated] against a 2 A fuse. Cold pulse capability of this sled is unknown until a cold load test. The Iridium burst is the design driver. The 5 V buck remains open; see section 8 item 9.
 
 ### 3.4 Wiring list (flight harness)
 

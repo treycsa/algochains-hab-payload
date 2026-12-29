@@ -1,6 +1,6 @@
 """The launch-day countdown: every item is go or no-go by a rule fixed in advance. Standard library only.
 
-python countdown.py NAME --radio RECEIVE_LOG.csv --inbox SATELLITE_LOG.csv --site-height METRES --battery-min VOLTS
+python countdown.py NAME --radio RECEIVE_LOG.csv --inbox SATELLITE_LOG.csv --site-height METRES --battery-min VOLTS --key KEY_FILE
 python countdown.py --check NAME.jsonl [SEAL]    check a flight record, and say which of its lines a seal belongs to. This seal is
                                                  a checksum, and is meant to be filmed. It is not the seal on a beacon (seal.py)
 python countdown.py --paper                      print the list for the helpers
@@ -9,7 +9,7 @@ Two steps cannot be undone: the fill and the release. Each has a poll, which is 
 still good. Nothing overrides a no-go. After a crash start it again with the same NAME: all that it knows is in NAME.jsonl.
 Run it on the computer that writes the receive log, because the clock check can only see the clock of that one.
 It only reads the two logs, and it sends nothing. It has run with made-up logs only, never at a launch.
-With --key FILE, the key of the flight, only a beacon that carries its seal counts: by_key(). The key is never written down.
+Only a beacon with the seal of this flight's key (--key) counts for the live checks: by_key(). The key is never written down.
 """
 import argparse
 import bisect
@@ -84,6 +84,7 @@ ITEMS = [Item(*row) for row in (
     ("tracker", "yes", "Backup tracker seen live this morning on its own service, not our beacon?", "yes", MORNING, BOTH, "G1"),
     ("contact", "yes", "Contact at home reached, with the route and the time to raise the alarm?", "yes", MORNING, BOTH, "4.3"),
     ("window", "window", "Radio-off window declared?", "15 minutes between 25 km and the ground in the planned case", DAY, BOTH, "3.2"),
+    ("key", "yes", "Seal key made after the last rehearsal, and never filmed or sent?", "yes", DAY, BOTH, "4.3"),
     ("bays", "whole", "What do all payload bays weigh together, grams (like 430)?", f"at most {BAYS} g on flight 1, until T5 allows more",
      DAY, BOTH, "4.1"),
     ("cut-down 1", "yes", "First cut-down set, on its own battery and its own trigger?", "yes", MORNING, BOTH, "4.1"),
@@ -801,8 +802,8 @@ def main():
             sys.exit(check(options.check[0], "".join(options.check[1:])))
         except OSError as error:
             sys.exit(str(error))
-    if None in (options.name, options.radio, options.inbox, options.site_height, options.battery_min):
-        parser.error("NAME, --radio, --inbox, --site-height and --battery-min are all needed: there are no defaults")
+    if None in (options.name, options.radio, options.inbox, options.site_height, options.battery_min, options.key):
+        parser.error("NAME, --radio, --inbox, --site-height, --battery-min and --key are all needed: there are no defaults")
     path = options.name.removesuffix(".jsonl") + ".jsonl"
     lock = sqlite3.connect(path + ".lock", timeout=0)       # an empty file. The system frees the lock when the program ends or crashes
     try:

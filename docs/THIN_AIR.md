@@ -16,9 +16,9 @@ Final temperature of its board in °C, if the load never stops:
 
 | Load on it | Heat | How it sits | Ground, air at 35 °C | 30 km, surroundings at 20 °C | 30 km, surroundings at −30 °C |
 |---|---:|---|---:|---:|---:|
-| Our own parts, 0.52 W | 0.09 W | bare board | 50 | 44 | 2 |
-| Our own parts, 0.52 W | 0.09 W | with four wires | 40 | 26 | −22 |
-| Our own parts, 0.52 W | 0.09 W | buried in foam | 79 | 64 | 14 |
+| Our own parts, 0.57 W | 0.10 W | bare board | 51 | 46 | 4 |
+| Our own parts, 0.57 W | 0.10 W | with four wires | 40 | 27 | −22 |
+| Our own parts, 0.57 W | 0.10 W | buried in foam | 83 | 68 | 18 |
 | One bay at its cap, 2.5 W | 0.44 W | bare board | 94 | 110 | 82 |
 | One bay at its cap, 2.5 W | 0.44 W | with four wires | 56 | 49 | 4 |
 | One bay at its cap, 2.5 W | 0.44 W | buried in foam | switches off | switches off | switches off |
@@ -43,7 +43,7 @@ The converters and the radio are not chosen for good, so here is the limit for a
 | 40 × 40 mm | 1.85 | 1.56 | 2.57 | 0.25 |
 | 60 × 60 mm | 3.84 | 3.28 | 5.36 | 0.37 |
 
-- **Radio candidate** (16 × 25 mm module): at full power it takes 5.5 W and sends 1 W, so 4.5 W become heat, but only for 0.49 s in every 10 s. That is 0.22 W on average, which fits. A radio stuck in transmit would not.
+- **Radio candidate** (16 × 25 mm module): at full power it takes 5.5 W and sends 1 W, so 4.5 W become heat, but only for 0.54 s in every 10 s. That is 0.24 W on average, which fits. A radio stuck in transmit would not.
 - For a part that touches foam, the last column counts.
 
 ## Proposed
@@ -53,7 +53,7 @@ The converters and the radio are not chosen for good, so here is the limit for a
 | Nothing that makes heat is packed in foam. Leave about 10 mm of air on both sides | none |
 | A converter that feeds the bays sits on an aluminium plate, 40 × 40 × 0.5 mm, insulated from it and covered with dull tape or paint, because bare metal radiates little. At full load it then stays at about 56 °C on the ground and 53 °C in thin air | about 2 g |
 | Its four wires are 22 AWG or thicker and run at least 100 mm through free air | in the wiring |
-| T2: the air in the closed inner box stays at 55 °C or below in the ground hold. The converters there then reach about 69 °C, and the cells keep 5 °C to their limit | none |
+| T2: the air in the closed inner box stays at 55 °C or below in the ground hold. The converters there then reach about 70 °C, and the cells keep 5 °C to their limit | none |
 | T3: both bays loaded to their cap with resistors, and a thermometer on the converter | none |
 
 The plate and its holder are in the list of [FLIGHT_BUDGET.md](FLIGHT_BUDGET.md) section 2 with 4 g. With them about 14 g are left on flight 1.
