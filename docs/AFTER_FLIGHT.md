@@ -37,7 +37,7 @@ The rules for people come first. They are in [MISSION_PLAN.md](MISSION_PLAN.md),
 
 ## 3. At the payload
 
-Look before you touch. If it hangs in a power line, lies on a road or a railway, or smokes, stay away and call for help. If it hangs in a tree, use the throw line. Nobody climbs, and nobody throws anything near a power line. If the balloon is still on, or any line of the train is still tight, go no further in this table: stay clear of the lines and hold on to nothing. If only the wind is in the parachute, wait until everything lies still. If the balloon is still on, the flight has not ended as planned: the Flight Director reports it at once and decides how the payload is recovered.
+Look before you touch. If it hangs in a power line, lies on a road or a railway, or smokes, stay away and call for help. If the balloon is still attached, or a line of the train is tight or caught on something, stop here: stay clear and hold on to nothing. The Flight Director reports it at once and decides how the payload is recovered. For a payload that only hangs in a tree, with the balloon gone, that can be the throw line. Nobody climbs, and nobody throws anything near a power line. If only the wind is in the parachute, wait until everything lies still.
 
 | Step | Do |
 |---:|---|
