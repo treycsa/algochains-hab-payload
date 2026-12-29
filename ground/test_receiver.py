@@ -19,7 +19,9 @@ import unittest
 from unittest import mock
 
 import beacon
+import logs
 import receiver
+import seal
 from beacon import FIX, Beacon
 from stats import summarise_beacons
 
@@ -132,6 +134,11 @@ def packet(counter=7, **fields):
     return beacon.encode(Beacon(counter=counter, **fields))
 
 
+def sealed(counter=7, **fields):
+    """The same beacon with a seal. The key is made up here: no flight has it."""
+    return seal.close(bytes(range(16)), Beacon(counter=counter, **fields))
+
+
 def results(rows):
     return [row["result"] for row in rows]
 
@@ -222,6 +229,29 @@ class Receiver(unittest.TestCase):
                 self.assertEqual((rows[1]["size"], rows[1]["data"], rows[1]["rssi_dbm"]), (str(len(data)), data.hex(), "-117"))
                 self.assertEqual(self.file(".bin"), (good if result == "good" else b"") + packet(8))
                 self.assertIn("beacon 7" if result == "good" else result, self.said[1])
+
+    def test_a_beacon_with_a_seal_is_taken_whole(self):
+        """50 bytes: version 02, the seal after what the beacon says, the checksum of both. Nobody here has the key of the flight, so
+        the seal is kept and not judged. With a byte missing, a byte more or one flipped bit in the seal it is not ours, and
+        neither is a beacon without a seal that five bytes follow. The crew's pages read the log with both kinds as three beacons."""
+        good = sealed()
+        for case, result, data in (("sealed", "good", good), ("no checksum", "not_ours", good[:48]), ("two", "not_ours", good * 2),
+                                   ("a byte short", "not_ours", good[:49]), ("a byte more", "not_ours", good + b"\0"),
+                                   ("a flipped bit in the seal", "not_ours", good[:45] + bytes([good[45] ^ 8]) + good[46:]),
+                                   ("five bytes after a beacon without a seal", "not_ours", packet() + good[43:48])):
+            with self.subTest(case):
+                self.setUp()
+                rows = self.run_program(self.hear(data), self.hear(packet(8)))
+                self.assertEqual(results(rows), ["start", result, "good", "stop"])
+                self.assertEqual((rows[1]["size"], rows[1]["data"]), (str(len(data)), data.hex()))
+                self.assertEqual(self.file(".bin"), (data if result == "good" else b"") + packet(8))
+                self.assertIn("beacon 7" if result == "good" else result, self.said[1])
+        self.setUp()
+        self.run_program(self.hear(good), self.hear(packet(8)), self.hear(sealed(9)))
+        s = summarise_beacons(self.file(".bin"))
+        self.assertEqual((s["received"], s["lost"], s["bad_bytes"], self.file(".bin")), (3, 0, 0, good + packet(8) + sealed(9)))
+        log = logs.Log(self.name + ".csv")
+        self.assertEqual((log.wrong, log.broken, [b.counter for _, b in log.runs[0].rows if b]), (0, 0, [7, 8, 9]))
 
     def test_packets_quickly_after_each_other(self):
         def half():

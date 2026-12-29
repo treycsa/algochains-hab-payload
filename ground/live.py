@@ -26,16 +26,17 @@ FRESH = 180                           # s after the burst: before that its speed
 SURE = 600, 1200                      # s after the estimate: by then every real flight lay on the ground, if its fall was measured or not
 RINGS = 1, 2, 5, 10, 20, 50, 100, 200, 500                                           # km
 POINTS = "N NE E SE S SW W NW".split()
+OTHER = 6                             # positions in 15 minutes that fit each other, but not the rest: a second track. Ours
 PUBLIC = """phase clock quiet plan marks map events height radio_s satellite_s outside_c height_m height_s rate_m_s away_km lands_s
 made_up old_s""".split()
 
 
-def look(now, radio=None, inbox=None, record=None, station=None, behind=0, jumps=()):
+def look(now, radio=None, inbox=None, record=None, station=None, behind=0, jumps=(), sets=()):
     """All that the pages show. The first three are paths of logs. `now` is the clock of this computer. At the look before this one it was
-    found to be `behind` by so many seconds. `jumps`: see score.Flight."""
+    found to be `behind` by so many seconds. `jumps`, `sets`: see score.Flight."""
     def flight(fast):
         return score.Flight(radio=[radio] if radio else [], stations=[station] if station else [], inbox=inbox, record=record, now=now,
-                            fast=fast, jumps=jumps)
+                            fast=fast, jumps=jumps, sets=sets)
     f = flight(0)
     fast = ahead(f, behind)
     if fast:
@@ -53,7 +54,7 @@ def look(now, radio=None, inbox=None, record=None, station=None, behind=0, jumps
     tile, quiet = receiver(f, phase, zero, fell)
     out = {"phase": phase, "clock": clock(f, zero, phase, now), "receiver": tile, "quiet": quiet, "marks": marks(f, phase, off, fell),
            "ahead": f.logs[0].newest() if f.logs else None,            # by the receive log, or None if it does not show that
-           "behind": max(0, -fast), "lines": len(f.record or ()),
+           "behind": max(0, -fast), "lines": len(f.record or ()), "rows": f.logs[0].rows if f.logs else 0,
            "plan": [] if zero is None and phase != "ground" else plan(f), "map": None, "events": [],
            "height": [[round(t - begin), x] for t, x in thin([p for p in f.h if p[0] > start and phase != "ground"])],
            "beacons": figures, "notes": f.notes, "station": bool(station),
@@ -91,7 +92,7 @@ def look(now, radio=None, inbox=None, record=None, station=None, behind=0, jumps
                     out["lands_s"] = spot["in_s"]
         # From the launch site. If nobody heard it there, that is where the station stands.
         out["drift_km"] = math.dist(flat[0][1:3] if flat[0][3] < 1 else (0, 0), flat[-1][1:3])
-    out["warnings"], out["cautions"] = warnings(f, out, zero, begin), cautions(f, out, zero, begin)
+    out["warnings"], out["cautions"] = two(f, places, station) + warnings(f, out, zero, begin), cautions(f, out, zero, begin)
     return out
 
 
@@ -175,6 +176,54 @@ def ahead(f, behind):
 def future(f):
     """So many seconds after now the newest beacon was made that has a date of its own. More than 0 cannot be: then our clock is behind."""
     return max((m.t for m in f.track if m.new), default=0) - f.told
+
+
+def two(f, places, station):
+    """A warning if the positions of the last 15 minutes do not form one track, else nothing. A beacon carries no key: whoever
+    knows our radio settings can send some that this page takes for ours, and nothing in them tells which are. So this says what is
+    seen: how many do not fit the longest row of them, which of the two this page follows, and where the newest of the others is.
+    A few wrong fixes are no reason. Six that fit each other are, or twelve of any kind, or two that came by satellite, which
+    sends one in five minutes. Both kinds must lie in those 15 minutes. After a silence a strange track alone is one track: if the
+    payload can have got there in that time, at 130 m/s, the page follows it and this says nothing.
+
+    The 15 minutes are those in which the beacons were heard, and a position that came by radio counts here whatever date its
+    beacon carries: the date is the sender's word. Before, a second track with dates an hour ahead was followed, and this said
+    nothing. So was one with more beacons than ours that were dated half a minute off: by the clock that they set, ours carried old
+    positions, and only new ones were compared. One thing is left out: a beacon with a date that does not fit this page's clock,
+    if it carries both the date and the position of an earlier one that is compared here itself and its date is not found wrong.
+    That is what a silent GPS sends. Before, the position alone told such a beacon, and a payload that lay still sent nothing
+    else: where a second sender set the clock, only his positions were compared. Then every earlier beacon made a repeat, also one
+    without a fix or from before the 15 minutes, which is not compared: whoever sent the date and the position of our next beacon
+    ahead of it kept ours out again, and while the payload lies still and repeats its position exactly, anybody can know both.
+    What stays open: such beacons with a fix, heard in the 15 minutes, are compared themselves, at the time at which they were
+    heard, and ours that follow with the same date and position are their repeats. All sent at one moment, they stand for ours
+    for as long as that moment lies in the 15 minutes: a track that leaves our place meanwhile forms one track with them, and
+    this says nothing. Beacons that are ours bit for bit have no such end: the track keeps a beacon once, at the time at which it
+    was first heard, so ours never comes here."""
+    odd, known, recent = {b for log in f.logs for b in log.misdated}, set(), {}
+    for m in f.track:                                                  # in the order of their times
+        pair = m.b.time, m.place
+        if m.t > f.now - 900 and (m.new or m.heard and m.b.valid & beacon.FIX and (m.b in odd or pair not in known)):
+            recent[m.t, *m.place] = m
+            known.add(pair)
+    apart = {(t + i / 1e4, *p): (t, *p) for i, (t, *p) in enumerate(sorted(recent))}       # tidy() takes only one for each time
+    row = [apart[p] for p in predict.tidy(apart, 0)]
+    left = set(recent) - set(row)
+    rest, fit = sorted(left), [apart[p] for p in predict.tidy([p for p in apart if apart[p] in left], 0)]
+    if len(fit) < OTHER and len(rest) < 2 * OTHER and sum(recent[p].b in (f.messages or ()) for p in fit) < 2:
+        return []
+    mine, others = (rest, row) if places and places[-1] in rest else (row, rest)
+    t, *place = others[-1]
+    near = [q for q in mine if q[0] <= t][-1:] + [q for q in mine if q[0] > t][:1]
+    km, aim = max(math.hypot(*seen(q[1:], place)) for q in near) / 1000, ""
+    if station:
+        east, north, _ = seen(station, place)
+        aim = f", bearing {math.degrees(math.atan2(east, north)) % 360:.0f}\u00b0"
+    return [f"{len(rest):,} of the {len(recent):,} positions of the last 15 minutes do not fit the other {len(row):,}: nothing flies "
+            "from one to the next that fast. " + f"This page follows the {len(mine):,}. " * bool(places and places[-1] in recent)
+            + f"The newest of the {len(others):,}, {span(f.now - t)} ago: {place[0]:.5f}, {place[1]:.5f} at {place[2] / 1000:.1f} km{aim}, "
+            f"{km:,.1f} km away. Either somebody else sends beacons like ours, or its GPS is broken. Believe no place, height or "
+            "speed on this page until the backup tracker has told which is true."]
 
 
 def warnings(f, x, zero, begin):
@@ -418,9 +467,9 @@ def advice(f, phase, zero, fell):
 
 
 def sent(f):
-    """Seconds since the payload sent the newest message that has come, or None. An old one can come late. Our own clock dates what comes
-    over the web, and it can have been wrong."""
-    return max(0, f.now - max(made if way == "web" else min(t, made) for t, made, way in f.messages.values())) if f.messages else None
+    """Seconds since the payload sent the newest message that has come, or None. An old one can come late. What a mail says about that
+    itself counts as far as score.Flight.said() believes it."""
+    return max(0, f.now - max(f.said().values())) if f.messages else None
 
 
 def span(seconds):

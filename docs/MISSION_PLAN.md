@@ -73,7 +73,7 @@ The link is "proved" only if the criteria below are met with logged data, not an
 |-----------|--------|--------------|
 | Clock-drift dataset | Continuous paired samples (GPS PPS time vs. FPGA free-running counter) for ≥ 90% of flight duration | Onboard SD/flash log, post-flight analysis |
 | Temperature correlation | Drift samples paired with onboard temperature over the full flight temperature range (design cold case −80 °C outside, see DESIGN_BLUEPRINTS section 8 item 11; earlier basis: **[typical — standard-atmosphere temperature near 30 km is ≈ −46 °C; HAB payload exteriors commonly see −50 to −60 °C]**) | Onboard temperature sensor logged with each sample |
-| Publishable output | One drift-vs-temperature chart + raw CSV released with the flight video | Post-flight analysis deliverable |
+| Publishable output | One drift-vs-temperature chart + raw CSV released with the flight video. If the board's clock part is the silicon clock it seems to be ([PART_LIMITS.md](PART_LIMITS.md)), it probably corrects itself, and the chart says that it shows what is left over | Post-flight analysis deliverable |
 
 ### 3.4 Mission-level success / failure definitions
 

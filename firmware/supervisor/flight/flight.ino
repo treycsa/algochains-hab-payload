@@ -4,7 +4,8 @@
 // It logs and prints beacons. Nothing here can transmit unless it is built with
 // ../build.sh --satellite, which adds the RockBLOCK 9603 satellite modem.
 //
-//   RX (pin 13)     FPGA packets, 115200 baud, 3.3 V
+//   RX (pin 13)     FPGA packets, 115200 baud, 3.3 V. The board that this is built
+//                   for has that port on other pins: see fpga_wire()
 //   Pin 32          FPGA power switch, high = on. Pull it up so that the FPGA
 //                   keeps running while this board restarts.
 //   Pin 11          battery voltage, through 100 kohm from the battery's + side and
@@ -32,7 +33,7 @@
 #define PROGRAM "00000000"
 
 const uint8_t PIN_SD_CS = 23, PIN_SD_POWER = 15, PIN_IMU_CS = 44, PIN_QWIIC_POWER = 18;
-const uint8_t PIN_FPGA_POWER = 32, PIN_BATTERY = 11;
+const uint8_t PIN_FPGA_POWER = 32, PIN_FPGA_DATA = 13, PIN_BATTERY = 11;
 const uint8_t GPS = 0x42, MOTION = 0x69;
 const float BATTERY_VOLTS = 11 * 2.0f / 16384;   // the divider, then 14 bits over 2 V
 const uint32_t FPGA_OFF_MS = 500, WIRES_OFF_MS = 2000, SD_RETRY_MS = 60000;
@@ -107,6 +108,21 @@ void output(uint8_t pin, uint8_t level) {
   pinMode(pin, OUTPUT);
   pin_config(PinName(pin), g_AM_HAL_GPIO_OUTPUT);
   digitalWrite(pin, level);
+}
+
+// Serial1 is the chip's second serial port. This is built for the Artemis ATP board, whose Serial1 takes pins 24 and 25 when the
+// program starts, and begin() sets no pin. This board's RX pin is 13, so it is given to the port here, the way SparkFun's own
+// program for this board does it. Without this no byte of the FPGA would arrive: read from the sources, not seen on a board. The
+// weak pull-up (13 to 27 kohm by the chip's data sheet) is theirs too: an open wire, or an FPGA that is still loading its file,
+// then reads as silence. It stays on while the FPGA's power is cut. An FPGA without power holds the wire near its dead supply
+// through a diode in its pin (Lattice's data sheet), so the pull-up feeds that supply, 0.25 mA at most. Whether the FPGA then
+// still restarts in full, only a bench test can show.
+void fpga_wire() {
+  static_assert(PIN_FPGA_DATA == 13, "AM_HAL_PIN_13_UART1RX is the setting of pin 13 only");
+  am_hal_gpio_pincfg_t rx = g_AM_BSP_GPIO_COM_UART_RX;
+  rx.uFuncSel = AM_HAL_PIN_13_UART1RX;
+  rx.ePullup = AM_HAL_GPIO_PIN_PULLUP_WEAK;
+  pin_config(PinName(PIN_FPGA_DATA), rx);
 }
 
 // Each look for a name in the folder takes the longer the more files there are, so the watchdog is fed before it.
@@ -221,6 +237,7 @@ void setup() {
   output(PIN_SD_CS, HIGH);
   output(PIN_QWIIC_POWER, HIGH);
   Serial.begin(115200);
+  fpga_wire();
   Serial1.begin(115200);
   SPI.begin();
   delay(5);
