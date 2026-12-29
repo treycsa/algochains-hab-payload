@@ -252,6 +252,17 @@ class Read(unittest.TestCase):
             self.assertRaises(SystemExit, c.rebuild)
             self.assertEqual(c.TABLE.read_text(), "the old one")
 
+    def test_what_a_day_on_foot_can_find(self):
+        """The table in AFTER_FLIGHT.md: four people, four hours at 1.75 km/h, 15% lost, a strip 100 m wide. Half of the flights landed
+        outside the circle, so a day that sees every metre of it finds the payload half of the time."""
+        sheet = (c.HERE.parent / "docs" / "AFTER_FLIGHT.md").read_text(encoding="utf-8")
+        swept = 4 * 4 * 1.75 * 0.85 * 0.1
+        for heard, moment in (("Right after a burst above 31 km", "burst high"), ("5 km above the ground", "down 5"),
+                              ("1 km above the ground", "down 1")):
+            half = c.predict.MISS["radio"][moment][0]
+            found = 50 * (1 - math.exp(-swept / (math.pi * half ** 2)))
+            self.assertIn(f"| {heard} | {half} km | {'under 1' if found < 1 else round(found)}% |", sheet)
+
     def test_a_rebuild_writes_the_table(self):
         page = "packettime,altitude_m,latitude,longitude\n" + "".join(
             f"2020-07-11T{t // 3600:02}:{t // 60 % 60:02}:{t % 60:02}.000,{z},0.00001,{x}\n" for t, _, x, z in record(*GOOD))
