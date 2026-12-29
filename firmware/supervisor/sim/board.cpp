@@ -75,6 +75,7 @@ struct World {
     void (*said)(int size);                                 // on Serial, for the radio
     int (*find)(const char *name);                          // the file's place in the folder, or -1
     void (*save)(const char *name, const uint8_t *data, int size, int synced);
+    int (*load)(const char *name);                          // puts what is in the file into `data`, and says how many bytes
 };
 static World *w;
 static jmp_buf out;
@@ -326,6 +327,7 @@ static bool sector(bool writing) {
     pass(least(wait, 300000));
     if (wait > 300000) return false;    // without a card the data wire is taken to be low, as from a busy card
     pass(350);
+    if (w->card == CARD_OUT) return false;                  // taken out in the meantime
     if (!writing) return true;
     w->busy_to = w->now + w->busy + w->pause;
     w->pause = 0;
@@ -364,14 +366,27 @@ bool SdFs::exists(const char *name) {
     return search(name, &found) && found;
 }
 
-bool FsFile::open(const char *new_name, int how) {      // only to write a new file. Anything else could write over an old one
+bool FsFile::open(const char *new_name, int how) {      // to read, or to write a new file. Anything else could write over an old one
     bool found;
+    if (how == O_RDONLY) {
+        is_open = search(new_name, &found) && found && w->load(new_name) >= 0;      // a full folder says that every name is taken
+        snprintf(name, sizeof name, "%s", new_name);
+        return is_open;
+    }
     if (how != (O_WRONLY | O_CREAT | O_EXCL) || !search(new_name, &found) || found || !sector(true)) return false;
     snprintf(name, sizeof name, "%s", new_name);
     is_open = true;
     size = 0;
     w->save(name, fresh, 0, 1);
     return true;
+}
+
+int FsFile::read(void *data, size_t count) {            // the first bytes of a small file
+    if (!is_open || !hold(this, false)) return -1;
+    int there = w->load(name);
+    if (there > (int)count) there = (int)count;
+    if (there > 0) memcpy(data, w->data, (size_t)there);
+    return there;
 }
 
 size_t FsFile::write(const void *data, size_t count) {

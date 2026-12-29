@@ -19,6 +19,8 @@
 // 10 s, and the position until the GPS receiver has a fix again:
 //   Bnnnnn.BIN  beacons (ground/beacon.py)    Fnnnnn.BIN  raw FPGA bytes (ground/packets.py)
 //   Mnnnnn.BIN  motion readings (ground/motion.py)     Pnnnnn.BIN  the number of this program (../number.py)
+// The card also holds SEAL.KEY, the key of this flight (ground/seal.py makes it). With it each beacon goes out with a seal that shows
+// who made it. Without it, or if it is damaged, they go out without one: a beacon matters more than its seal.
 #include <SPI.h>
 #include <SdFat.h>
 #include <SparkFunBME280.h>
@@ -27,6 +29,7 @@
 #include "motion.h"
 #include "probe.h"
 #include "satellite.h"
+#include "seal.h"
 #include "supervisor.h"
 
 #define SATELLITE 0
@@ -45,8 +48,9 @@ FsFile beacons, packets, motions, program;
 supervisor_t sup;
 motion_t motion;
 probe_t probe;
-bool bme_ok, sd_ok, fpga_off, wires_off;
-uint32_t second, sd_tried, fpga_off_at, wires_off_at;
+seal_t key;
+bool bme_ok, sd_ok, has_key, fpga_off, wires_off;
+uint32_t second, sd_tried, key_tried, fpga_off_at, wires_off_at;
 
 #if SATELLITE
 // Serial adapter registers. The divisor is for a 14.7456 MHz crystal: check the
@@ -54,7 +58,7 @@ uint32_t second, sd_tried, fpga_off_at, wires_off_at;
 const uint8_t UART = 0x4D, UART_DATA = 0, UART_FIFO = 2, UART_LINE = 3, UART_WAITING = 9;
 const uint8_t UART_DIVISOR = 14745600 / 16 / 19200;
 satellite_t sat;
-uint8_t newest[BEACON_SIZE];
+uint8_t newest[SEAL_BEACON];
 bool have_newest, uart_ok;
 uint32_t uart_read;
 
@@ -92,7 +96,7 @@ void satellite_run(uint32_t now) {
   }
   uint8_t out[SATELLITE_OUT];
   int size = satellite_poll(&sat, have_newest ? newest : nullptr, now, out);
-  for (int at = 0; at < size; at += 24) {      // never more than 47 bytes, so they fit
+  for (int at = 0; at < size; at += 24) {      // never more than 52 bytes, so they fit
     qwiic.beginTransmission(UART);
     qwiic.write((uint8_t)(UART_DATA << 3));
     qwiic.write(out + at, size - at < 24 ? size - at : 24);
@@ -142,6 +146,17 @@ bool open_new(FsFile &file, char *name, char kind) {
   return file.open(name, O_WRONLY | O_CREAT | O_EXCL);
 }
 
+void read_key() {
+  FsFile file;
+  char text[SEAL_TEXT + 3];                    // what follows the key and the end of its line makes it no key
+  key_tried = millis();
+  wdt.restart();
+  if (!file.open("SEAL.KEY", O_RDONLY)) return;
+  int size = file.read(text, sizeof text);
+  file.close();
+  if (size > 0 && seal_load(&key, text, size)) has_key = true;
+}
+
 void open_files() {
   sd_tried = millis();
   beacons.close();
@@ -150,6 +165,7 @@ void open_files() {
   program.close();
   sd_ok = false;
   if (!sd.begin(SdSpiConfig(PIN_SD_CS, SHARED_SPI, SD_SCK_MHZ(12)))) return;
+  if (!seal_whole(&key)) read_key();
   uint32_t sets = 0, step = 1;                 // sets of files on the card. In steps that double, then halve, 500 take 17 looks
   while (step < 65536 && taken(sets + step - 1)) { sets += step; step *= 2; }
   while (step /= 2) if (taken(sets + step - 1)) sets += step;
@@ -296,9 +312,9 @@ void loop() {
     sd_ok = motions.write(record, sizeof record) == sizeof record;
   }
 
-  uint8_t beacon[BEACON_SIZE], setup_message[GPS_SETUP_SIZE];
+  uint8_t said[BEACON_SIZE], beacon[SEAL_BEACON], setup_message[GPS_SETUP_SIZE];
   supervisor_card(&sup, sd_ok);
-  int todo = supervisor_poll(&sup, millis(), beacon);  // not `now`: with slow wires it is seconds old, and so would be the readings
+  int todo = supervisor_poll(&sup, millis(), said);  // not `now`: with slow wires it is seconds old, and so would be the readings
   if (todo & SUPERVISOR_RESET_WIRES) {         // one stuck part can block all the others
     digitalWrite(PIN_QWIIC_POWER, LOW);        // without qwiic.end(): in core 2.2.1 the next transfer would crash
     wires_off = true;
@@ -319,13 +335,17 @@ void loop() {
   }
   if (todo & SUPERVISOR_BEACON) {
     bme_ok = false;                            // set up again: a calibration word that was misread would spoil every reading
-    Serial.write(beacon, sizeof beacon);
+    // If a bit has flipped in the key, it is read again before this beacon, but not more than once a minute. A card that had no key is
+    // not searched again: with many old files that takes seconds.
+    if (sd_ok && has_key && !seal_whole(&key) && now - key_tried >= SD_RETRY_MS) read_key();
+    size_t size = seal_beacon(&key, said, beacon);       // the same bytes go everywhere: the ground compares what came which way
+    Serial.write(beacon, size);
 #if SATELLITE
-    memcpy(newest, beacon, sizeof newest);
+    memcpy(newest, beacon, size);
     have_newest = true;
 #endif
     if (sd_ok) {
-      sd_ok = beacons.write(beacon, sizeof beacon) == sizeof beacon && beacons.sync() && packets.sync() && motions.sync();
+      sd_ok = beacons.write(beacon, size) == size && beacons.sync() && packets.sync() && motions.sync();
     }
   }
 #if SATELLITE

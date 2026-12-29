@@ -6,11 +6,11 @@
 // the count again.
 #ifndef SATELLITE_H
 #define SATELLITE_H
-#include "beacon.h"
+#include "seal.h"
 
-#define SATELLITE_OUT        (BEACON_SIZE + 2)
-#if BEACON_SIZE != 45
-#error "satellite.c asks the modem for 45 bytes"
+#define SATELLITE_OUT        (SEAL_BEACON + 2)
+#if BEACON_SIZE != 45 || SEAL_SIZE != 5
+#error "satellite.c asks the modem for 45 or 50 bytes"
 #endif
 #define SATELLITE_EVERY_MS   300000u    // plan section 3.2: one message per 5 minutes,
 #define SATELLITE_HIGH_MS    120000u    // or per 2 minutes above 25 km
@@ -22,7 +22,7 @@
 #define SATELLITE_AGAIN_MS   60000u     // after it, if it had none
 
 typedef struct {
-    uint8_t state, ready, len, failures, placed;
+    uint8_t state, ready, len, failures, placed, size;
     char line[64];
     uint32_t since, wait_from, wait_ms, random;
     uint32_t sent, sent_again;      // messages delivered, counted twice

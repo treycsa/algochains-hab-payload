@@ -12,7 +12,7 @@ import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 FILES = ["build.sh", "flight/flight.ino",
-         *(f"{part}.{end}" for part in ("supervisor", "beacon", "motion", "probe", "satellite") for end in "ch")]
+         *(f"{part}.{end}" for part in ("supervisor", "beacon", "seal", "motion", "probe", "satellite") for end in "ch")]
 
 
 def number(satellite, folder=HERE):

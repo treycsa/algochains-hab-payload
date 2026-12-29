@@ -16,9 +16,9 @@ The name of its file ends in .key, because .gitignore keeps such files out. Unde
 The seal of the flight record (flight_record.py) is something else: a checksum, which is meant to be filmed.
 
 The ground programs that are given the key (--key FILE) go by the seal: logs.by_seal() has the rule, and what it leaves open. The
-receiver and the inbox keep every beacon as it came, and judge none. Not built yet: the flight program makes no seal so far. And a
-seal does not stop jamming or false GPS signals, a copy of a real beacon carries a real seal, and the key is on the card of a
-payload that somebody finds."""
+receiver and the inbox keep every beacon as it came, and judge none. The payload reads the key from the file SEAL.KEY on its card:
+python seal.py new SEAL.KEY there, or copy the file. A seal does not stop jamming or false GPS signals, a copy of a real beacon
+carries a real seal, and the key is on the card of a payload that somebody finds."""
 import errno
 import hashlib
 import hmac

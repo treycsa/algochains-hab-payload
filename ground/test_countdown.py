@@ -926,7 +926,7 @@ def hhmm(t):
 
 # What is typed for every open question before the fill, in the order of the table
 FILL = [hhmm(T + 1800), "T3 T6", "the cold box was not cold enough", "heard at 8 km only", "y", "y", "y", "y", "1", "120", "150.5",
-        "y", "y", "y", "y", "5.0", "32000", "4.5", "y", "430", "y", "125", "y", "y", "y", "4", "6"]
+        "y", "y", "y", "y", "5.0", "32000", "4.5", "y", "y", "430", "y", "125", "y", "y", "y", "4", "6"]
 # From the start to a release poll that is go: neck lift, pin, camera, clear, and a new T-0, because the balloon is ready early
 READY = [600, "", *FILL, "f", "", "y", "y", "y", "y", "1", hhmm(T + 840), "4", "y", "r"]
 BAYS, MINUTES, LIFT, PIN, WIND, GUSTS, RADIO = (str([item.name for item in ITEMS].index(name) + 1) for name in (
@@ -955,7 +955,7 @@ class Talk(Case):
             self.assertEqual((len(rows), rows), (len(ITEMS), sorted(rows)))
         t0 = time.strftime("%a %d %b %H:%M", time.localtime(T + 1800))
         site.script = [
-            saw("may be published", "\n 1 NO-GO  T-0: not answered\n 2 NO-GO  ", "\n27 NO-GO  radio: 0 of 30 (at least 27)\n",
+            saw("may be published", "\n 1 NO-GO  T-0: not answered\n 2 NO-GO  ", "\n28 NO-GO  radio: 0 of 30 (at least 27)\n",
                 "[T-0: not answered]\nEnter ="),
             "1", saw("Planned release, local time (hh:mm)?"), hhmm(T + 1800), saw(f"GO     T-0: {t0} (T-30 min)\n[T-0: {t0} (T-30 min)]\n"),
             RADIO, saw("NO-GO  radio: 0 of 30 (at least 27)\nThis is measured, not asked."),
@@ -966,7 +966,7 @@ class Talk(Case):
             "4", ("y",), saw("within 30 min of their time? (y/n)\nTyped too fast"), "maybe", saw("Not understood.\nNotice and NOTAM"),
             "n", saw("NO-GO  notam: no\n"), "f", saw("FILL POLL: NO-GO. Do not fill.\nNO-GO  tests: not answered\nNO-GO  rules: not"),
             "override", saw(countdown.HELP), "0", saw(countdown.HELP), str(len(ITEMS) + 1), saw(countdown.HELP), "n", "the wind turns", 400,
-            "l", no_go_last, saw("\n23 NO-GO  wind: the answer is too old, 7 min\n"),
+            "l", no_go_last, saw("\n24 NO-GO  wind: the answer is too old, 7 min\n"),
             "r", lambda: self.assertNotIn("Type  released", site.text()), saw("RELEASE POLL: NO-GO. Do not release.\nNO-GO  T-0", "SEAL  "),
             "h", saw("HOLD. Why?"), "", saw(f"[T-0: {t0} (HOLD, a new T-0 ends it)]\nEnter ="),
             "released", 5, saw("The poll was NO-GO:\nNO-GO  T-0: ", "SEAL  ", "T+0 min  Receiver ON: no window was declared"),
@@ -1226,8 +1226,11 @@ class Talk(Case):
             return p.wait(), out.decode()
 
     def test_the_keyboard_and_the_command_line(self):
-        name = str(self.folder / "real")
+        name, key = str(self.folder / "real"), self.folder / "a.key"
+        key.write_text(seal.line(bytes(range(16))))
         logs = ("--radio", str(self.options.radio), "--inbox", str(self.options.inbox), "--site-height", "1000", "--battery-min", "6")
+        self.assertEqual(self.program(name, *logs)[0], 2)                                   # no countdown without a key
+        logs += "--key", str(key)
         code, out = self.program(name, *logs, typed=b"\xff\xc3\nf\nq\n")                  # first, what is left of a half deleted character
         self.assertEqual((code, "FILL POLL: NO-GO" in out, "may be published" in out, "carries on with it" in out), (0, True, True, True))
         self.program(name, *logs, meanwhile=subprocess.Popen.kill)                          # a crash, after which it starts again

@@ -73,10 +73,11 @@ struct FsFile {
     bool open(const char *name, int flags);
     size_t write(uint8_t byte) { return write(&byte, 1); }
     size_t write(const void *data, size_t size);
+    int read(void *data, size_t count);
     bool sync();
     bool close();
     char name[12];
-    bool is_open, changed;
+    bool is_open = false, changed = false;
     uint32_t size;
     uint8_t fresh[4096];         // written since the last sync, before it is given to fly.py
     size_t used;
