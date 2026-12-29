@@ -1,4 +1,5 @@
 """python -m unittest test_ground   (from this folder)"""
+import io
 import json
 import os
 import pathlib
@@ -11,10 +12,10 @@ from http.server import ThreadingHTTPServer
 import beacon
 from beacon import Beacon
 from dashboard import Source, make_server
-from packets import NO_INTERVAL, NO_PPS, Record, decode, encode
+from packets import DROPPED, NO_INTERVAL, NO_PPS, Record, decode, encode
 from simulate import capture, demo
 from record import open_port, record
-from stats import HZ, summarise, summarise_beacons
+from stats import HZ, joined, summarise, summarise_beacons, write_csv
 
 
 def stream(*records):
@@ -44,6 +45,64 @@ class Ground(unittest.TestCase):
     def test_noise_pulse_is_counted_not_plotted(self):
         s = summarise(stream((0, 0, HZ, HZ), (0, 1, HZ + 9_000_000, 9_000_000)))
         self.assertEqual((s["odd_intervals"], len(s["series"])), (1, 1))
+
+    def test_a_count_that_does_not_fit_its_interval(self):
+        """High up, radiation can flip one bit in the FPGA, and the packet still has a right checksum (docs/RADIATION.md). Some of
+        these wrong intervals pass for a clock reading. The count beside them tells: from one record to the next it goes on by the
+        interval. Where it does not, neither reading is used, and both count with the odd intervals."""
+        good, tick = [(0, k, (k + 1) * HZ, HZ) for k in range(6)], round(1e6 / HZ, 4)
+        for name, change, odd, errors in (("the interval, by one tick", (0, 3, 4 * HZ, HZ + 1), 2, {0}),
+                                          ("the interval, by 341 ppm", (0, 3, 4 * HZ, HZ + 4096), 2, {0}),
+                                          ("the count in the packet", (0, 3, 4 * HZ + 1024, HZ), 3, {0}),
+                                          ("the first one's interval: nothing stands before it", (0, 0, HZ, HZ + 1), 0, {0, tick}),
+                                          ("nothing", good[3], 0, {0})):
+            s = summarise(stream(*(change if r[1] == change[1] else r for r in good)))
+            self.assertEqual((s["odd_intervals"], len(s["series"]), {error for _, error in s["series"]}, s["received"], s["lost"],
+                              s["restarts"]), (odd, 6 - odd, errors, 6, 0, 0), name)
+        self.assertEqual(summarise(stream(*good[:3], (0, 3, 4 * HZ, HZ + 1)))["ppm_now"], 0)      # not the doubted one at the end
+        # What looks the same and is in order: a packet is missing between them, or the one before is a heartbeat or the one after.
+        for name, rows, readings in (("a packet between them is lost", [(0, 0, HZ, HZ), (0, 2, 3 * HZ, HZ)], 2),
+                                     ("a heartbeat before it", [(0, 0, HZ, HZ), (NO_PPS | NO_INTERVAL, 1, 2 * HZ + HZ // 2, 0),
+                                                                (0, 2, 4 * HZ, 3 * HZ)], 2),
+                                     ("a heartbeat after it", [(0, 0, HZ, HZ), (0, 1, 2 * HZ, HZ),
+                                                               (NO_PPS | NO_INTERVAL, 2, 3 * HZ + HZ // 2, 0)], 2)):
+            s = summarise(stream(*rows))
+            self.assertEqual((s["odd_intervals"], len(s["series"])), (0, readings), name)
+
+    def test_joined_stops_at_the_heartbeat_limit(self):
+        earlier = Record(0, 0, 0, 0)
+        self.assertTrue(joined(earlier, Record(0, 1, 18_000_000 - 1, 18_000_000 - 1)))
+        self.assertFalse(joined(earlier, Record(0, 1, 18_000_000, 18_000_000)))
+
+    def test_a_dropped_earlier_pulse_is_still_compared(self):
+        summary = summarise(stream((DROPPED, 0, HZ, HZ), (0, 1, 2 * HZ, HZ + 12)))
+        self.assertEqual((summary["odd_intervals"], summary["series"]), (2, []))
+
+    def test_a_flipped_bit_in_the_number_of_a_record(self):
+        """The FPGA numbers its records. One flipped bit in that number looked like a million lost packets, or like a restart
+        (docs/RADIATION.md). The count shows that one second went by and no pulse was missed. A real loss still counts."""
+        for bit in 3, 20:
+            for sign in 1, -1:
+                first = 0 if sign > 0 else 1 << bit                      # so that the bit can rise, or fall
+                rows = [(0, first + k + sign * (k > 2) * (1 << bit), (k + 1) * HZ, HZ) for k in range(6)]
+                s = summarise(stream(*rows))
+                self.assertEqual((s["lost"], s["restarts"], s["received"], s["delivery_pct"], s["elapsed_s"], s["longest_gap_s"]),
+                                 (0, 0, 6, 100, 5.0, 1.0), (bit, sign))
+        for name, rows, lost in (("two pulses are missed, and the heartbeat between is lost", [(0, 0, HZ, HZ), (0, 2, 4 * HZ, 3 * HZ)], 1),
+                                 ("a pulse too many between them is lost", [(0, 0, HZ, HZ), (0, 2, 2 * HZ, HZ * 3 // 5)], 1),
+                                 ("a pulse after 1.4 s, and its number jumped", [(0, 0, HZ, HZ), (0, 9, HZ * 24 // 10, HZ * 14 // 10)], 0),
+                                 ("a pulse after 1.6 s: the heartbeat before it is lost",
+                                  [(0, 0, HZ, HZ), (0, 2, HZ * 26 // 10, HZ * 16 // 10)], 1),
+                                 ("the FPGA says that it dropped one before it", [(0, 0, HZ, HZ), (DROPPED, 2, 2 * HZ, HZ)], 1),
+                                 ("a record between two heartbeats is lost", [(NO_PPS | NO_INTERVAL, 0, HZ, 0),
+                                                                              (NO_PPS | NO_INTERVAL, 2, 4 * HZ, 0)], 1)):
+            self.assertEqual(summarise(stream(*rows))["lost"], lost, name)
+
+    def test_the_table_of_records_leaves_a_doubted_reading_empty(self):
+        """12 ticks too many are 1 ppm, which any crystal can be off. The table would give it to whoever works with the readings."""
+        out = io.StringIO()
+        write_csv(stream((0, 0, HZ, HZ), (0, 1, 2 * HZ, HZ), (0, 2, 3 * HZ, HZ + 12), (0, 3, 4 * HZ, HZ)), out)
+        self.assertEqual([line.split(",")[-1] for line in out.getvalue().splitlines()], ["ppm", "0.0000", "", "", "0.0000"])
 
     def test_partial_packet_is_not_an_error_but_junk_is(self):
         one = encode(Record(0, 0, HZ, HZ))
