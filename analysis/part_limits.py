@@ -20,7 +20,7 @@ BURST_M = 32000.0
 CONVERTER_A = 1.2  # each, [typical] Adafruit 4739
 # Peaks at 5 V, A. The boards' 3.3 V regulators are linear, so they draw the same current at 5 V. DESIGN_BLUEPRINTS.md section 3.2 [estimated],
 # except the modem: https://docs.groundcontrol.com/iot/rockblock/electrical/power-supply [typical, the maker's maximum]
-SHARED_A = {"satellite modem": 0.470, "logger": 0.060, "GPS": 0.025, "box and motion sensors": 0.007, "radio": 0.120}
+SHARED_A = {"satellite modem": 0.470, "logger": 0.060, "GPS": 0.025, "box and motion sensors": 0.007, "radio": 0.250}  # radio: 17 dBm out, read off its data sheet
 BAY_A = 0.5  # the cap in the bay terms
 RADIO_FULL_A = 1.1  # Wio-SX1262-1W at 30 dBm on 5 V, [typical]
 
