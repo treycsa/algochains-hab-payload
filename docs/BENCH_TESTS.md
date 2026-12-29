@@ -101,6 +101,8 @@ What costs least and can stop the project comes first. A line needs all the line
 
 **Hanging weights can kill.** Keep the cans a hand's breadth above the floor, stand to the side, and keep feet and faces away from the cord.
 
+A 45 mm triangle holds 16 lb at 100 kPa [assumed] and 27.7 lb at 25 psi; a two-face L holds 64 lb and 111 lb. Reproduce with `python analysis/corner_angle.py`.
+
 The scale must read past 50 lb. If the weak link does not part by then, it fails: stop pulling. The rule (14 CFR 101.1(a)(4)(iv)) speaks of an impact, and a slow pull only stands in for it.
 
 ## B. Faults to look for on the real logger board (proposed)
