@@ -129,7 +129,7 @@ This allows 0.4 V for the diode and 0.5 V for a step-down converter [estimated].
 
 - **It has not been validated.** The one flight with published inside temperatures is the student payload in section 3, which stayed about 21 °C warmer than the outside air. As drawn, our middle case ends up about 22 °C warmer than the coldest air. That agrees, but their box, warmers and outside air were different.
 - **A freezer result could not test it.** The same students reported −3.8 °C inside after 20 minutes in a −80 °C freezer. Their box size and contents are not published, and reasonable guesses give anything from −62 to +9 °C.
-- **The weight inside matters most.** Halving it raises the cold-case heater energy to 8.6 Wh, and doubling it lowers it to 4.5 Wh. The model has 0.35 kg in the inner box. The layout of 2026-12-27 puts about 0.55 kg there with the heater's cells and four hand warmers, and then the cold case takes about 6.4 Wh, or 7.1 Wh without the warmers. The figures and pass marks in this file stay on 7.5 Wh, which is the safer side.
+- **The weight inside matters most.** Halving every mass the model carries raises the cold-case heater energy to 8.6 Wh, and doubling those masses lowers it to 4.5 Wh. The model has 0.35 kg in the inner box. The layout of 2026-12-27 puts 546 g there with the heater's cells and four hand warmers, and then the cold case takes 6.3 Wh, or 7.0 Wh without the warmers. The figures and pass marks in this file stay on 7.5 Wh, which is the safer side.
 - **Warmers fading in step with oxygen is an assumption.** Real ones may do better or worse.
 - Air leaking through the vent is left out, and so is heat stored in the foam.
 

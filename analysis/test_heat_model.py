@@ -38,6 +38,25 @@ class Heat(unittest.TestCase):
     def test_thermostat_holds(self):
         self.assertGreater(h.run("cold", nested="core", hold=-30.0)["cells"], -31)
 
+    def test_heater_energy_follows_the_weight_inside(self):
+        # Half and double of every mass the model carries, then the inner-box table:
+        # 546 g with the heater cells and four warmers, 427.2 g once the warmers are left out.
+        saved = (h.UPPER_KG, h.LOWER_KG, h.CELLS_KG, h.CORE_KG)
+        try:
+            for scale, expect in ((0.5, 8.597), (2.0, 4.528)):
+                h.UPPER_KG, h.LOWER_KG, h.CELLS_KG, h.CORE_KG = (value * scale for value in saved)
+                wh = h.run("cold", nested="core", hold=-30.0)["wh"]
+                self.assertAlmostEqual(wh, expect, delta=0.001)
+                self.assertEqual(f"{wh:.1f}", f"{expect:.1f}")
+            h.UPPER_KG, h.LOWER_KG, h.CORE_KG = saved[0], saved[1], saved[3]
+            for kg, expect in ((0.546, 6.333), (0.4272, 7.042)):
+                h.CELLS_KG = kg - saved[3]
+                wh = h.run("cold", nested="core", hold=-30.0)["wh"]
+                self.assertAlmostEqual(wh, expect, delta=0.001)
+                self.assertEqual(f"{wh:.1f}", f"{expect:.1f}")
+        finally:
+            h.UPPER_KG, h.LOWER_KG, h.CELLS_KG, h.CORE_KG = saved
+
     def test_warmers_that_fade_do_not_save_the_cells(self):
         for case in h.CASES:
             self.assertLess(h.run(case, warmer_w=4.0)["cells"], h.p.BATTERY_MIN_C)
