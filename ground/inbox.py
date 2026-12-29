@@ -65,9 +65,10 @@ def utc(text, form):
 
 
 def single(data):
-    """The beacon, if the message is exactly one valid beacon."""
-    beacons, _ = beacon.decode(data)
-    return beacons[0] if beacons and len(data) == beacon.SIZE else None
+    """The beacon, if the message is exactly one valid beacon, with a seal or without. Nobody here has the key of the flight: a seal
+    is kept as it came and is not judged."""
+    found = beacon.one(data)
+    return found[0] if found else None
 
 
 def append(path, data):
@@ -94,7 +95,7 @@ class Log:
             sys.exit(f"{self.csv} or {self.bin} belongs to something else. Choose another name.")
         # a power failure can cut off the last row, or a beacon that has no row yet: that message comes again
         rows = rows[:rows.rfind(b"\n") + 1]
-        while beacons and not single(beacons[-beacon.SIZE:]):
+        while beacons and not any(single(beacons[-size:]) for size in beacon.SIZES.values()):
             beacons = beacons[:-1]
         for path, old, keep in zip((self.csv, self.bin), found, (rows, beacons)):
             with open(path, "ab") as f:

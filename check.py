@@ -22,6 +22,7 @@ import time
 ROOT = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "ground"))
 from beacon import FIX, decode
+from seal import found as seal_keys
 
 BOARDS = "firmware/boards/icebreaker/build.sh", "firmware/boards/upduino/build.sh"
 PROOFS = "firmware/timestamp/formal/prove.py"
@@ -110,6 +111,7 @@ def private(raw):
     text = raw.decode("utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8", "replace")
     found = {(text.count("\n", 0, m.start()) + 1, kind) for kind, pattern in PRIVATE.items() for m in re.finditer(pattern, text)}
     found |= {(line, "a position") for line in places(text)}
+    found |= {(text.count("\n", 0, at) + 1, "the key of a seal") for at, _ in seal_keys(text)}     # its form and its CRC
     at = raw.find(b"\xa5\x5b") if beacon_place(raw) else min((raw.find(p) for p in PHOTO_WITH_PLACE if p in raw), default=-1)
     if at >= 0:
         found.add((raw.count(b"\n", 0, at) + 1, "a position"))

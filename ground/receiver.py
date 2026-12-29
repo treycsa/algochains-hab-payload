@@ -17,7 +17,7 @@ import struct
 import sys
 import time
 
-from beacon import FIX, SIZE, decode
+from beacon import FIX, one
 
 LOW_HZ, HIGH_HZ = 903_000_000, 927_000_000      # as in firmware/supervisor/radio.h
 POLL_S = 0.05                                   # the shortest packet takes 0.15 s, so only a slow memory card lets two end between polls
@@ -136,7 +136,7 @@ class Radio:
         elif r[IRQ_FLAGS] & 0x20:               # PayloadCrcError
             result = "bad_crc"
         else:
-            result = "good" if size == SIZE and decode(data)[0] else "not_ours"
+            result = "good" if one(data) else "not_ours"            # exactly one whole beacon, with a seal or without
         snr = signed(r[0x19], 8) / 4            # RegPktSnrValue
         dbm = -157 + r[0x1A] + min(snr, 0)      # RegPktRssiValue (3.5.5: the -157 varies by board, and above -100 dBm the chip reads low)
         # RegFei at 500 kHz (4.1.5). Positive means that this receiver is tuned higher than the payload (4.1.6).
@@ -173,7 +173,7 @@ class Log:
         if result != "good":
             return say(now, result, f"{len(data)} bytes", *figures)
         self.save(self.beacons, data)
-        b = decode(data)[0][0]
+        b = one(data)[0]
         missed = max(0, b.counter - self.expected)                  # 0 too when the counter has started again
         self.expected = b.counter + 1
         say(now, f"beacon {b.counter}", f"{b.alt_cm / 100:.0f} m" if b.valid & FIX else "no fix", *figures, f"missed {missed}")

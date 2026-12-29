@@ -37,6 +37,8 @@ from unittest import mock
 
 import beacon
 import inbox
+import logs
+import seal
 from dashboard import Source, make_server
 from stats import summarise_beacons
 
@@ -87,6 +89,11 @@ def form(message, n=507, sent=T, imei=IMEI, **change):
         "imei": imei, "serial": "12345", "momsn": n, "transmit_time": time.strftime("%y-%m-%d %H:%M:%S", time.gmtime(sent)),
         "iridium_latitude": "0.0012", "iridium_longitude": "0.0034", "iridium_cep": "3",
         "data": " ".join(digits[i:i + 16] for i in range(0, len(digits), 16)), **change})
+
+
+def sealed(n=1):
+    """Beacon n as packet() has it, with a seal. The key is made up here: no flight has it."""
+    return seal.close(bytes(range(16)), beacon.Beacon(beacon.FIX, n, T + 10 * n, 300 * n, 900 * n, 100_000 * n))
 
 
 class Case(unittest.TestCase):
@@ -275,6 +282,49 @@ class Files(Case):
                 self.bin.unlink() if cut < head else self.bin.write_bytes(beacons[:90 if cut % 2 else 45 + cut % 45] + junk)
                 fill()
                 self.assertEqual(self.files(), (rows, beacons), cut)
+
+    def test_a_beacon_with_a_seal_is_recorded_whole(self):
+        """50 bytes, which one credit pays for. The seal stays on it in both files. Nobody here has the key of the flight, so nobody
+        judges it. A sealed beacon that lacks a byte, has one more or has one flipped bit in its seal is not ours, and neither is
+        a beacon without a seal that five bytes follow. The crew's pages and the scorer read both sealed messages from the log."""
+        log, one, two = inbox.Log(self.name, IMEI), sealed(1), sealed(2)
+        text = log.take(T + 51.5, "mail", IMEI, 507, T + 12, one)
+        others = one[:45], one[:49], one + b"\0", packet(3) + one[43:48], one[:47] + bytes([one[47] ^ 1]) + one[48:]
+        for n, data in enumerate((*others, two)):
+            log.take(T + 60, "web", IMEI, n, T + 40, data)
+        self.assertEqual([(r[4], r[5]) for r in self.rows()],
+                         [("good", one.hex()), *(("not_ours", data.hex()) for data in others), ("good", two.hex())])
+        self.assertEqual(self.bin.read_bytes(), one + two)
+        self.assertEqual(text, "15 Jan 08:00:51Z message 507 by mail: 1.00 km, 42 s after its GPS time")
+        self.assertEqual(inbox.Log(self.name, IMEI).newest, T + 20)
+        s = summarise_beacons(self.bin.read_bytes())
+        self.assertEqual((s["received"], s["lost"], s["bad_bytes"]), (2, 0, 0))
+        messages, bad, _ = logs.read_inbox(self.csv)
+        self.assertEqual((sorted(b.counter for b in messages), bad), ([1, 2], 0))
+
+    def test_cut_off_with_sealed_beacons_at_every_byte(self):
+        """Both kinds in the file of beacons, cut at every byte, with and without the zeros that some disks leave behind. A start
+        keeps the whole beacons before the cut, and the messages that come again fill the rest. The checksum of a sealed beacon
+        covers its seal, so zeros in the place of a seal pass for nothing."""
+        kinds = [packet(1), sealed(2), sealed(3), packet(4)]
+
+        def fill():
+            log = inbox.Log(self.name, IMEI)
+            for n, data in enumerate(kinds, 1):
+                log.take(T + n, "mail", IMEI, n, T, data)
+
+        fill()
+        rows, beacons = self.files()
+        self.assertEqual(beacons, b"".join(kinds))
+        lines, ends = rows.splitlines(keepends=True), [0, 45, 95, 145, 190]
+        for cut in range(len(beacons)):
+            whole = max(n for n in range(5) if ends[n] <= cut)
+            for junk in (b"", b"\0" * 7):
+                for recorded in {whole, max(whole - 1, 0)}:                # the row of the last whole one may not be there yet
+                    self.csv.write_bytes(b"".join(lines[:1 + recorded]))
+                    self.bin.write_bytes(beacons[:cut] + junk)
+                    fill()
+                    self.assertEqual(self.files(), (rows, beacons), (cut, junk, recorded))
 
     def test_a_start_deletes_only_what_is_cut_off(self):
         log, really_open = inbox.Log(self.name, IMEI), open
