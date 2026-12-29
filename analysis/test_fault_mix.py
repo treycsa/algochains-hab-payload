@@ -1,4 +1,6 @@
 """Tests of fault_mix.py: does it see what it should see? Three short checks need no compiler.   python test_fault_mix.py"""
+import contextlib
+import io
 import json
 import os
 import pathlib
@@ -32,6 +34,40 @@ class TestJudge(unittest.TestCase):
         lie = {**FINE, "false": 1, "wrong": ["outside"]}
         self.assertEqual(mix.judge(FINE, FINE, lie), {"false": ([], [], ["outside"])})
         self.assertEqual(mix.judge(lie, FINE, lie), {})
+
+
+class TestRows(unittest.TestCase):
+    def test_a_damaged_log_keeps_the_good_rows(self):
+        # A power cut, a binary tail, and JSON that is not a trial row: the farm still reports.
+        with tempfile.TemporaryDirectory() as out:
+            out = pathlib.Path(out)
+            (out / "rows-0.jsonl").write_bytes(
+                b'{"seed": 1, "more": {}, "together": {"unfed": 10}, "faults": [["card-slow", 100.0]]}\n'
+                b'{"seed": 2, "tog\n'
+                b'null\n'
+                b'[1, 2]\n'
+                b'{"seed": 3, "together": {}, "more": null}\n'
+                b'{"note": "not a row"}\n'
+                b'{"seed": 4, "together": {"unfed": 20}, "more": {"false": [[], [], ["outside"]]},'
+                b' "faults": [["restart-every-minute", 200.0]]}\n'
+                b'{"seed": 5, "more": {}}\xc3'
+            )
+            self.assertEqual([r["seed"] for r in mix.rows([out])], [1, 3, 4])
+            with contextlib.redirect_stdout(io.StringIO()) as printed:
+                mix.report([out])
+            text = printed.getvalue()
+            self.assertIn("3 seeds", text)
+            self.assertIn("20 ms", text)
+            self.assertIn("false: 1 seeds, such as [4]", text)
+            self.assertIn("restart-every-minute (1)", text)
+
+    def test_an_empty_log_prints_zero(self):
+        with tempfile.TemporaryDirectory() as out:
+            out = pathlib.Path(out)
+            (out / "rows-0.jsonl").write_bytes(b"")
+            with contextlib.redirect_stdout(io.StringIO()) as printed:
+                mix.report([out])
+            self.assertIn("0 seeds, 0 flights", printed.getvalue())
 
 
 @unittest.skipUnless(hasattr(os, "fork"), "the planted worker needs fork")

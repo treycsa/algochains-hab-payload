@@ -161,11 +161,13 @@ def rows(folders):
     """The rows of these folders. A line that was cut short by a power cut is left out, so its seed is flown again."""
     for folder in folders:
         for path in sorted(pathlib.Path(folder).glob("rows-*.jsonl")):
-            for line in path.read_text(encoding="utf-8").splitlines():
+            for line in path.read_bytes().splitlines():
                 try:
-                    yield json.loads(line)
-                except ValueError:
-                    pass
+                    row = json.loads(line.decode("utf-8"))
+                except (ValueError, UnicodeDecodeError):
+                    continue
+                if isinstance(row, dict) and "seed" in row:
+                    yield row
 
 
 def report(folders):
@@ -173,12 +175,19 @@ def report(folders):
     for row in all_:
         if "died" in row:
             seen["died"].append(row)
-        for what in row.get("more", ()):
-            seen[what].append(row)
-    print(f"{len(all_)} seeds, {3 * len(all_)} flights. With a lead: {sum('died' in r or bool(r.get('more')) for r in all_)}")
-    print(f"Longest time without feeding the watchdog: {max((r['together']['unfed'] for r in all_ if 'together' in r), default=0)} ms. It restarts the chip after 8000")
+        more = row.get("more")
+        if isinstance(more, dict):
+            for what in more:
+                seen[what].append(row)
+    unfed = (r["together"]["unfed"] for r in all_
+             if isinstance(r.get("together"), dict) and isinstance(r["together"].get("unfed"), (int, float)))
+    print(f"{len(all_)} seeds, {3 * len(all_)} flights. With a lead: {sum('died' in r or (isinstance(r.get('more'), dict) and bool(r['more'])) for r in all_)}")
+    print(f"Longest time without feeding the watchdog: {max(unfed, default=0)} ms. It restarts the chip after 8000")
     for what, some in sorted(seen.items(), key=lambda x: -len(x[1])):
-        faults = collections.Counter(name for r in some for name, _ in r.get("faults", ()))
+        faults = collections.Counter(
+            item[0] for r in some for item in (r.get("faults") or ())
+            if isinstance(item, (list, tuple)) and item
+        )
         print(f"{what}: {len(some)} seeds, such as {[r['seed'] for r in some[:6]]}. Most often with {', '.join(f'{n} ({k})' for n, k in faults.most_common(4))}")
 
 
