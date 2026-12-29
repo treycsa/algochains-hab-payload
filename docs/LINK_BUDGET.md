@@ -65,7 +65,7 @@ The candidate is Seeed's Wio-SX1262-1W module, listed at [$9.90](https://www.see
 | Radio code | For 500 kHz, the SX1262 datasheet (section 15.1) says to clear bit 2 of register 0x0889 before each packet. Otherwise receivers may hear it less well |
 | Cold | Rated -40 to 85 °C, so it must stay inside the box |
 
-**To settle before it is chosen:**
+**This module is the plan since 2026-12-28, and it is not cleared. To settle before it flies:**
 
 - **Other transmitters.** The gondola also carries the Iridium modem and the SPOT tracker. The approval allows transmitters that operate at the same time only if they are evaluated with the FCC's multi-transmitter procedure. That has not been done.
 - **The finished payload.** The approval makes whoever builds the module in responsible for checking that the whole product meets FCC rules. It also requires 20 cm between the antenna and people, and separate approval for a different antenna setup. Our whip has to be checked against the approved antennas.
