@@ -8,8 +8,8 @@ This table takes every requirement in [MISSION_PLAN.md](MISSION_PLAN.md) and ask
 
 | | Requirements |
 |---|---:|
-| The planned test would show it | 31 |
-| The test can pass and the requirement still fail | 6 |
+| The planned test would show it | 33 |
+| The test can pass and the requirement still fail | 4 |
 | No test in the plan | 1 |
 | At odds with the rest of the plan | 0 |
 | **All** | **38** |
@@ -53,18 +53,16 @@ The table comes from `analysis/requirements.csv`, which also names the software 
 |---|---|---|---|---|---|---|
 | RQ5 | 3.1 | Stretch: one command sent up and acknowledged | - | none | Ruled out of flight 1. The flight program has no code that listens, and the ground receiver refuses to transmit on purpose | Decide again for a later flight |
 
-### The test can pass and the requirement still fail (6)
+### The test can pass and the requirement still fail (4)
 
 | # | Plan section | Requirement | Shown by | Evidence today | Gap | Proposed fix |
 |---|---|---|---|---|---|---|
-| RQ11 | 3.3 | Each clock reading has a temperature with it | T2, Flight | compiled | The temperature is that of the logger's own chip, not of the FPGA's clock part, and it is only a rough reading. T2 now compares the two, with a proposed limit | Rule on the limit of 2 C from the line. The mark on the clock part does not show its grade, so T2 has to show that it runs at -30 C |
-| RQ21 | 4.1 | The card holds everything sent and every clock packet | T1, T2 | compiled | T1 and T2 now count the packets on the card, with proposed limits. Packets lost just before a new start of the FPGA do not show | Rule on the proposed rows of T1 and T2 |
 | RQ25 | 4.2 | The live screen shows the link against its limits | T10 | software | It has only seen made-up flights. The plan does not ask anyone to check its figures in T10. The bench sheet proposes it | Accept the proposed limit: the figures on the screen agree with a count by hand |
 | RQ35 | 8 | Works in thin air | T3 | paper | T3 only asks that it works afterwards. Without a chamber it becomes a review on paper. Thin air carries less heat away. On paper our own parts stay cool, but the converter of the bays overheats at full load without a small metal plate (THIN_AIR.md) | Keep it running during T3 and read its beacons through the glass or from the card. Load both bays to their cap and record the converter's temperature |
 | RQ36 | 8 | Survives the landing | T4 | none | The dummy falls 3 m, which is 7.7 m/s and enough. The real electronics fall from a "reduced height" that has no number | Drop the real set from at least 1.3 m. That is 5 m/s |
 | RQ38 | 4.1 | Everything from the parachute down to the box holds one that opens late | T4 | paper | T4 pulls one bridle leg with its knots and its mount or sling. The swivel and the parachute's lines rest on a maker's rating, and none is known for the lines | Ask the maker for the strength of the parachute's lines before buying it |
 
-### The planned test would show it (31)
+### The planned test would show it (33)
 
 | # | Plan section | Requirement | Shown by | Evidence today | Gap | Proposed fix |
 |---|---|---|---|---|---|---|
@@ -77,6 +75,7 @@ The table comes from `analysis/requirements.csv`, which also names the software 
 | RQ8 | 3.4 | After the flight, the card and ground logs are compared with every limit in section 3 | Flight | software | The flight scorer has only seen made-up flights | Score the logs of T10 with it |
 | RQ9 | 3.2 | Satellite messages keep coming with the radio ground station off for 15 minutes | T7, Flight | software | The window now lies in the fall below 25 km, which lasts about 48 minutes. The main link is then off while the landing place is being tracked | Do it in T7 too, so that a flight that has to skip it still has a result |
 | RQ10 | 3.3 | Clock compared with GPS time for at least 90% of the flight | T8, Flight | software | - | - |
+| RQ11 | 3.3 | Each clock reading has a temperature with it | T2, Flight | compiled | The temperature is that of the logger's own chip, not of the FPGA's clock part, and it is only a rough reading. T2 compares the two, with a limit of 2 C from the line (ruled 2026-12-28) | The mark on the clock part does not show its grade, so T2 has to show that it runs at -30 C |
 | RQ12 | 3.4 | Reach 30 km | Flight | paper | The model gives 76% with full bays, 84% with 450 g and 90% with empty ones, before the heavier cut-downs and the reflector. A full success is not certain even if everything works | Flight 1 carries at most 450 g in the bays |
 | RQ13 | 3.4 | Payload recovered with its log intact | T4, T5, T10, Flight | compiled | - | - |
 | RQ14 | 2.1 | Flight board and ground twin run the same logic and packet format | Check | software | Built with free tools and proved the same as the source, on paper. No file has been loaded on its board, and the maker's tool has not confirmed the timing | Run build.tcl in Vivado, then load that file for T1 |
@@ -86,6 +85,7 @@ The table comes from `analysis/requirements.csv`, which also names the software 
 | RQ18 | 4.1 | Two independent cut-downs, and either one can end the flight | T9 | software | - | - |
 | RQ19 | 4.1 | A cut-down releases the torn balloon after burst | T9 | paper | - | - |
 | RQ20 | 4.1 | Batteries last the flight with at least 50% to spare | T2 | paper | The logger measures no current. T2 needs a meter on the main string and on the heater string, and none is owned or bought. ground/meter.py records both, tested against simulated meters only. On paper the heater string has 54% to spare | Fund the two INA228 candidates and a Raspberry Pi to read them |
+| RQ21 | 4.1 | The card holds everything sent and every clock packet | T1, T2 | compiled | T1 and T2 count the packets on the card (limits ruled 2026-12-28). Packets lost just before a new start of the FPGA do not show | - |
 | RQ22 | 4.1 | The camera films the flight | T2 | none | Ruled: part of flight 1 is filmed. The camera is rated to -10 C, and its battery lasts 1 to 1.7 hours when warm. The burst comes after about 1.8 | Measure in T2 how long it films, then finish the filming plan |
 | RQ23 | 4.1 | A backup tracker reports the landing place by itself | T2 | none | It is rated to -30 C and 6 500 m | - |
 | RQ24 | 4.1 | GPS, both radio links and the tracker work at the same time | T6 | none | Waits for an approved long-range radio | - |
