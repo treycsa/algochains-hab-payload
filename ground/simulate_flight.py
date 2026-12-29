@@ -54,11 +54,18 @@ def drift(t, burst=BURST):
     return 2.5 - 0.0035 * (board(t, burst) - 25) ** 2 + (0.8 if t > burst else 0)
 
 
+COUNTS = {}                            # {(start, burst): the FPGA's count at each pulse from `start` on}
+
+
 def record(t, start=FIRST - 60, burst=BURST):
-    """What the FPGA sends for the pulse at second t if it was switched on just before `start`."""
+    """What the FPGA sends for the pulse at second t (not before `start`) if it was switched on just before `start`. Its count
+    goes on by the interval of each second, as the real counter does. So count and interval agree, as the ground checks."""
     if t == start:
         return Record(NO_INTERVAL, 0, HZ // 3, 0)
-    return Record(0, t - start, HZ // 3 + (t - start) * HZ, round(HZ * (1 + drift(t, burst) / 1e6)))
+    counts = COUNTS.setdefault((start, burst), [HZ // 3])
+    while len(counts) <= t - start:
+        counts.append(counts[-1] + round(HZ * (1 + drift(start + len(counts), burst) / 1e6)))
+    return Record(0, t - start, counts[t - start], round(HZ * (1 + drift(t, burst) / 1e6)))
 
 
 def made(t, number, fpga=FIRST - 60):
@@ -152,8 +159,12 @@ def demo():
             east, north = east + e, north + n * (1 if t <= burst else 0.7)
         way[t] = z, east, north
     times = range(FIRST, f.last + 1, 10)
-    f.packets = [{t: record(t, burst=burst) for t in way}]
-    f.packets = [{t: replace(r, interval=r.interval + rng.choice((-2, -1, 0, 0, 1, 2))) for t, r in f.packets[0].items()}]
+    f.packets, count = [{}], None
+    for t in way:                                                         # the count goes on by each interval as it was measured
+        r = record(t, burst=burst)
+        r = replace(r, interval=r.interval + rng.choice((-2, -1, 0, 0, 1, 2)))
+        count = r.ticks if count is None else count + r.interval
+        f.packets[0][t] = replace(r, ticks=count)
     f.beacons = [{}]
     for number, t in enumerate(times):
         r, (z, e, n) = f.packets[0][t], way[t]

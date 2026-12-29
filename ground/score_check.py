@@ -105,6 +105,10 @@ class Made:
         self.trouble = r.choice(("none", "none", "none", "card misses some", "card stops in the air", "logger restarts", "no fixes for a while",
                                  "FPGA restarts", "no pulses for a while"))
         self.kind = r.random() < 0.5                                          # half of the flights go well but for one trouble
+        own = random.Random(f"a bit sticks {seed}")                           # its own dice: every other flight stays as it was
+        self.stuck = None                                                     # (from when, which bit) of the register of the last pulse
+        if self.trouble == "none" and own.random() < 0.5:
+            self.trouble, self.stuck = "a bit sticks in the FPGA", (own.randrange(300, trip.landing - 300), own.randrange(13))
         self.beacons()
         self.station()
         self.satellite()
@@ -130,31 +134,40 @@ class Made:
         nofix = self.dark if self.trouble == "no fixes for a while" else (0, 0)
         nopps = self.dark if self.trouble == "no pulses for a while" else (0, 0)
         again = r.uniform(300, trip.landing - 300)
-        # The FPGA: one record for each pulse, and one 1.501 s after a pulse that no other followed.
-        self.records, self.pulses = [[]], []                                  # [(time, 20 bytes, fields for the beacon)], one list per file
-        seq, tick, before, power = 0, 0, None, False
+        # The FPGA: one record for each pulse, and one 1.501 s after a pulse that no other followed. Its count goes on with its own
+        # crystal, so the interval of a pulse is how far the count went on since the pulse before. The scorer compares the two.
+        # A stuck bit: from then on that bit of the register which holds the count of the last pulse reads as 1. Where it was 0, the
+        # interval of the next pulse is too short, by up to 341 ppm, and looks like a reading. The count beside it shows that it is
+        # not one. Nobody can tell which of the two records is wrong, so the reading of neither counts.
+        self.records, self.pulses, wrong = [[]], [], set()                    # [(time, 20 bytes, fields for the beacon)], one list per file
+        zero = round(r.uniform(0.1, 0.9) * HZ)
+        seq, count, before, power = 0, zero, None, False
         t = self.first - 5
-        zero = r.uniform(0.1, 0.9)
         while t <= self.last:
             if self.trouble == "FPGA restarts" and not power and t > again:
-                seq, tick, before, power = 0, 0, None, True
+                seq, count, before, power = 0, zero, None, True
             here = not nopps[0] <= t < nopps[1]
             if here or before is not None and (t - before) % 3 == 2:          # in an outage: about two in three seconds have a record
                 flags, gap = (0, 0) if here else (3, 0)
                 if here and before is None:
                     flags = 2
                 elif here:
-                    gap = round(HZ * sum(1 + self.error(s) / 1e6 for s in range(before, t)))
+                    gap = count - last
                     if gap < 2 ** 32:
                         self.pulses.append(t)
                     else:
                         flags, gap = 8, 2 ** 32 - 1
-                self.records[-1].append((t, struct.pack(">HBBI", 0xA55A, 1, flags, seq) + round((tick + zero) * HZ + (not here) * 0.002 * HZ)
+                self.records[-1].append((t, struct.pack(">HBBI", 0xA55A, 1, flags, seq) + (count + (not here) * HZ // 500)
                                          .to_bytes(6, "big") + struct.pack(">I", gap), (flags, seq, gap)))
                 seq += 1
-                before = t if here else before
-            tick += 1
+                if here:
+                    before, last = t, count
+                    if self.stuck and t >= self.stuck[0] and not last >> self.stuck[1] & 1:
+                        last |= 1 << self.stuck[1]
+                        wrong.update((t, t + 1))                              # the interval of the next pulse, and this one beside it
+            count += round(HZ * (1 + self.error(t) / 1e6))
             t += 1
+        self.pulses = [p for p in self.pulses if p not in wrong]
         # The logger: a beacon about every 10 s. A new start begins with an empty one.
         self.made, starts, t, number = [], [0], self.first + r.random(), 0    # made: [(time, 45 bytes, place or None, number of the start)]
         newest = 0

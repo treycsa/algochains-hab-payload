@@ -28,6 +28,8 @@ How the plan is read. This was settled before the first flight:
   "Log intact" means that the card holds every beacon of the flight, and one from after the landing: it did not end in the air.
   A start of the logger that nothing dates counts only where it fills the time between two others. It can be from the bench.
   The flight record is taken to have the clock of the first receive log: both programs run on the station's computer.
+  If consecutive FPGA records have consecutive numbers, the earlier has a pulse and the later is unflagged, their count and
+  interval must fit or neither reading is a clock reading.
   A launch or landing that is given by hand counts only where no record shows it, and only if the payload can have been there.
 """
 from __future__ import annotations
@@ -51,7 +53,7 @@ import packets
 from beacon import BOARD, FIX, FPGA
 from logs import Log, goes_on, moment, read_inbox, steady
 from places import distance
-from stats import HZ, ppm
+from stats import HZ, doubted, ppm
 
 PASS, FAIL, NOT = "PASS", "FAIL", "NOT MEASURED"
 HIGH = 25_000          # metres: "above 25 km" in the plan
@@ -640,7 +642,8 @@ class Flight:
     def samples(self):
         """{GPS second: clock error in ppm} for every pulse that ends a real interval. No second counts twice.
 
-        The FPGA's records carry no time of day. A beacon names the newest record at its time, and the ticks give the rest."""
+        The FPGA's records carry no time of day. A beacon names the newest record at its time, and the ticks give the rest. A record
+        whose count does not fit its interval gives no clock error: a flipped bit would be published as one."""
         starts, last = [], None
         for made, records, name in self.files:
             named = None if records is None else names(made, records)
@@ -648,6 +651,7 @@ class Flight:
                 self.notes.append(f"{name} " + ("is not on the card." if records is None else
                                                 "does not fit the beacons that were made with it. It is left out."))
                 continue
+            doubt = doubted(records)
             for i, r in enumerate(records):
                 if last is None or r.seq <= last.seq or r.ticks <= last.ticks:      # the FPGA started again
                     pulses, places, second, tick = [], [], 0, r.ticks
@@ -655,7 +659,7 @@ class Flight:
                 last = r
                 if not r.flags & packets.NO_PPS:
                     second, tick = second + round((r.ticks - tick) / HZ), r.ticks
-                    if ppm(r) is not None:
+                    if i not in doubt and ppm(r) is not None:
                         pulses.append((second, ppm(r)))
                 if i in named:
                     places.append(named[i] - second - (r.ticks - tick) / HZ)
@@ -952,7 +956,8 @@ def covered(f):
         raise Missing("There is no card.")
     seconds, n = need(f.landing, NO_LANDING) - need(f.launch, NO_LAUNCH), len(f.drift)
     good = 100 * n >= 90 * seconds
-    how = f"{n:,} of {seconds:,.0f} s of flight have a pulse from the GPS and a real count since the one before."
+    how = (f"{n:,} of {seconds:,.0f} s of flight have a pulse from the GPS and a real count since the one before, which the FPGA's "
+           "running count does not contradict.")
     state = FAIL if not good else NOT if f.cut else PASS
     return state, figure(100 * n / seconds, lambda v: v >= 90) + "%", how + CUT * (state == NOT)
 

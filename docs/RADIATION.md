@@ -9,7 +9,8 @@ Cosmic radiation can flip a bit in a chip. This asks three questions about the t
 - On a balloon flight this is rare: about **one flight in 1,800** has a flip anywhere in the FPGA [estimated], or one in 180 with ten times as many particles. Most of those do no harm. Nothing has to change for flight 1.
 - Nearly all of that is the FPGA's **configuration**, about 2,300 times as many bits as the core's registers. The proof does not cover a flip there. Section 6 tries them on the finished file: 88% do nothing, 1.6% give wrong numbers, and 10% are not known.
 - A flip in a register spoils **at most one clock reading** in the simulation. That one can look real: up to 341 ppm wrong between two packets, and the ground programs believe anything up to 500 ppm.
-- Two small checks on the ground would find all but errors of 0.67 ppm or less. They are proposed in section 4, not built.
+- Checks 1 and 3 are built in the ground record summary; check 1 is also used by the flight scorer. Check 2, the comparison
+  with neighboring seconds, is still proposed; its limit waits for bench test T2.
 - In orbit, flips are a normal event to plan for.
 
 ## 1. What a flip does [simulated]
@@ -38,23 +39,25 @@ This agrees with the proof in `firmware/timestamp/formal`: the core went on by i
 
 **The ground programs** take an interval for a clock reading if it is within 500 ppm of a whole number of seconds. These flips pass:
 
-| Bits | Error in the one reading | Would the proposed checks find it? |
+| Bits | Error in the one reading | Check described in section 4 |
 |---|---|---|
 | `ticks` 0 to 3 | 0.08 to 0.67 ppm | **No.** Nobody would notice |
-| `ticks` 4 to 12 | 1.3 to 341 ppm | Yes, check 2 |
-| `ticks` 31 | About 240 ppm, and 179 s are added to the time | Yes, check 2 |
+| `ticks` 4 to 12 | 1.3 to 341 ppm | Proposed check 2 |
+| `ticks` 31 | About 240 ppm, and 179 s are added to the time | Proposed check 2 |
 | `last_pps` 0 to 12 and 31 | 0.08 to 341 ppm | Yes, check 1 |
 | The interval inside `shift`, same bits, while sending | 0.08 to 341 ppm | Yes, check 1 |
-| `sync` and `pps_q` while sending | Up to 500 ppm short | Yes, check 2 |
+| `sync` and `pps_q` while sending | Up to 500 ppm short | Proposed check 2 |
 
 That is 324 of 4,320 flips between two packets, or 7.5%. All other wrong intervals are far from whole seconds and are counted as odd.
 
 **Two more that mislead:**
 
-- **A flip in `seq`** looks like lost packets. In a made-up flight of 13,320 packets in which bit 20 flips once, `ground/stats.py` reports 1,048,576 lost and 1.3% delivered, although every packet arrived.
-- **A wrong count inside `shift`** leaves the interval right. No program compares the two today. Check 1 would find all 288 cases.
+- **A flip in `seq`** looks like lost packets. Before check 3 was built, a made-up flight of 13,320 packets in which bit 20 flips once made
+  `ground/stats.py` report 1,048,576 lost and 1.3% delivered, although every packet arrived.
+- **A wrong count inside `shift`** leaves the interval right. Check 1 now compares the two and finds all 288 cases in this
+  simulation.
 
-What such a packet does to the marks of `ground/score.py` was not tried.
+The effect on the marks of `ground/score.py` is covered by `ground/test_score.py`.
 
 ## 3. How often [estimated]
 
@@ -78,13 +81,18 @@ Most flips in the configuration do no harm, because the design uses few of those
 
 **In orbit:** a [Sandia proton test](https://www.osti.gov/servlets/purl/1641040) of a Zynq UltraScale+ RFSoC calculated one flip in its 202 million configuration bits every 41.6 days, at 550 km and 45° with 2.5 mm of aluminium. Heavy ions do not seem to be in it. **One hour of our design on such a chip in that orbit would then see a flip somewhere in the chip about once in 1,000 tries**, and far fewer in the small part that our design fills. For our own satellite with an iCE40 there is no basis for a number yet, only for this: it runs for months, not hours, and its 40 nm cells were about 50 times easier to flip than 16 nm ones in AMD's neutron tests.
 
-## 4. Proposals
+## 4. Ground checks
 
 For the ground programs:
 
-1. **Compare count and interval.** Between two packets with consecutive numbers, the first from a pulse and the second without flags, the counts must differ by exactly the second's interval. After a heartbeat the rule does not apply, because an interval runs from the last pulse. If not, use neither. `disagrees()` in `upset.py` shows it.
-2. **Compare each reading with its neighbours.** One that is more than 1 ppm from both the second before and the second after is marked, not used. The limit is a guess until the crystal has been measured in the cold (T2).
-3. **Do not count a jump in the numbers as loss** if the count shows that only one second went by.
+1. **Built: compare count and interval.** Between two packets with consecutive numbers, the first from a pulse and the second
+   without flags, the counts must differ by exactly the second's interval. After a heartbeat the rule does not apply, because
+   an interval runs from the last pulse. If not, use neither. `stats.doubted()` applies it to the ground record summary and
+   `score.Flight.samples()` applies it to the flight scorer.
+2. **Proposed: compare each reading with its neighbours.** One that is more than 1 ppm from both the second before and the
+   second after is marked, not used. The limit is a guess until the crystal has been measured in the cold (T2).
+3. **Built: do not count a jump in the numbers as loss** if the count shows that only one second went by. `stats.joined()`
+   applies this to the ground record summary.
 
 For a design that goes to orbit, not for flight 1:
 
