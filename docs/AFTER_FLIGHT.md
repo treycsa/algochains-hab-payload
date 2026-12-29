@@ -37,15 +37,15 @@ The rules for people come first. They are in [MISSION_PLAN.md](MISSION_PLAN.md),
 
 ## 3. At the payload
 
-Look before you touch. If it hangs in a power line, lies on a road or a railway, or smokes, stay away and call for help. If it hangs in a tree, use the throw line. Nobody climbs, and nobody throws anything near a power line. If the balloon is still on the line and pulls, stay away from the lines and hold on to nothing. Then the flight has not ended as planned: the Flight Director reports it at once and decides what comes next.
+Look before you touch. If it hangs in a power line, lies on a road or a railway, or smokes, stay away and call for help. If it hangs in a tree, use the throw line. Nobody climbs, and nobody throws anything near a power line. If the balloon is still on, or any line of the train is still tight, go no further in this table: stay clear of the lines and hold on to nothing. If only the wind is in the parachute, wait until everything lies still. If the balloon is still on, the flight has not ended as planned: the Flight Director reports it at once and decides how the payload is recovered.
 
 | Step | Do |
 |---:|---|
 | 1 | Film and photograph it from far away and from all sides, before anyone touches it: how it lies, the parachute, the lines, what is left of the balloon, the antennas, the seals, any damage |
 | 2 | Write down the time, the place from a phone, the ground and the weather, who is there, how each switch stands, which lights are on, and what still sends |
-| 3 | **Still from a few steps away,** look for smoke, a hot smell, hissing, a leak or a crushed cell. If there is any, move away and follow "Stop at once" in [BENCH_TESTS.md](BENCH_TESTS.md) |
+| 3 | **Still from a few steps away,** look for heat, smoke, a hot smell, hissing, a leak and any damaged cell. If there is any, move away and follow "Stop at once" in [BENCH_TESTS.md](BENCH_TESTS.md) |
 | 4 | **Switch off both cut-downs before anybody takes hold of the parachute or a line.** They lie beyond the parachute, and their hot wires can still fire. The home-made one counts once its pin has been out for 10 seconds, and putting the pin back does not stop it. Only its switch does, and it remembers its time: switched on again, it goes on where it was. So take its cells out too. The bought one has no switch: it stops when one of its cells is taken out |
-| 5 | Now pull the parachute together and weigh it down, so that no gust drags the box. If the wind drags the box before step 4 is done, hold it at the box, and not at the parachute |
+| 5 | Now pull the parachute together and weigh it down, so that no gust drags the box. If the box moves before step 4 is done, nobody holds it: stay clear of the lines and wait until it lies still |
 | 6 | Stop the camera's recording, if its button can be reached. A film that was not ended may be lost |
 | 7 | Switch off the heater, then the main switch. The logger needs no warning, because it saves every 10 seconds. **From now on nobody switches it on again before its card is copied.** It would add new files to the record |
 | 8 | Leave the backup tracker on until the payload is in the car |
