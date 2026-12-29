@@ -1,0 +1,26 @@
+# Reruns selected C tests under AddressSanitizer, which can stop some out-of-bounds reads and writes (check.py --addresses).
+# That takes much longer than the usual check, so it runs only when something changed that matters for it. Why it costs nothing: check.yml
+name: addresses
+on:
+  push:
+    branches: [main]
+    paths: ["firmware/**", "check.py", ".github/workflows/addresses.yml"]
+  pull_request:
+    paths: ["firmware/**", "check.py", ".github/workflows/addresses.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: addresses-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  addresses:
+    # If the repo ever goes private, or GitHub stops sending this value, nothing runs and nothing can be billed.
+    if: github.event.repository.visibility == 'public'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Rerun selected C tests under AddressSanitizer
+        run: python3 check.py --strict --addresses --limit 4500
