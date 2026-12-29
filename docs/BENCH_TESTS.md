@@ -261,7 +261,27 @@ No chamber: write down that the test was not done. A paper review is not a pass,
 
 Every speed in that table is [estimated] except the 5 m/s limit, which is the mission target. The first two rows are FLIGHT_BUDGET.md section 1, rounded as that table is. The third is the landing that decides on paper. The real electronics fall from the last row's height and not from the third's: every mass and the parachute's drag are still estimates, and the wind adds to the speed. A set that only survives the landing we expect has nothing to spare.
 
-**The flat drop may be the hardest one (proposed, [estimated]).** The base is large and stiff for so light a box. Without feet the foam would hardly give way, and the bays on that floor could feel up to about 920 times their weight for an instant. So the box has four foam feet (`DESIGN_BLUEPRINTS.md` section 1.2). By calculation they bring it down to about 100 times at 5 m/s. From 3 m they may be crushed flat, so use new feet for each drop from that height and measure how far the old ones were crushed. Look at the inner box too: it stands on two short strips and must still be level. Look also at the slit in the south strip that holds the converter's plate.
+**The flat drop may be the hardest one (proposed, [estimated]).** The base is large and stiff for so light a box. Without feet the foam would hardly give way, and the bays on that floor could feel up to about 920 times their weight for an instant. So the box has four foam feet (`DESIGN_BLUEPRINTS.md` section 1.2). By calculation they bring it down to about 100 times at 5 m/s. From 3 m they may be crushed flat, so use new feet for each drop from that height and measure how far the old ones were crushed. Look at the inner box too: it stands on two short strips and must still be level. Look also at the slit in the south strip that holds the converter's plate. Reproduce with `python analysis/foam_crush.py`. Yield is 25 psi (172 kPa) on page 1 of the [FOAMULAR 250 sheet](https://cdn.shopify.com/s/files/1/0211/4276/5617/files/Foamular_250_XPS_Data_Sheet.pdf). The 100 kPa figure for light foam is [assumed].
+
+<!-- table: python analysis/foam_crush.py --write -->
+
+| Case | Area | Yield at 25 psi | Times the weight |
+|---|---:|---:|---:|
+| Bare 300 × 300 mm base, flight 1 gondola | 900 cm² | 15,513 N | 923 |
+| Four foam feet | 99 cm² | 1,712 N | 102 |
+| Inner-box strips, 130 × 20 mm × 2 | 52 cm² | 896 N | 151 |
+| Inner-box strips, 220 × 20 mm × 2 | 88 cm² | 1,517 N | 256 |
+
+| Drop | Hit speed | Crush of 40 mm feet |
+|---|---:|---:|
+| 5 m/s landing | 5.0 m/s | 13 mm |
+| Dummy from 3 m | 7.7 m/s | 29 mm |
+
+| Sling corner | Force into the foam | Area at 25 psi | Area at 100 kPa [assumed] |
+|---|---:|---:|---:|
+| 186 lb leg turns 90° | 1,170 N | 68 cm² | 117 cm² |
+
+<!-- end of table -->
 
 Check the cells for dents before touching anything else.
 
