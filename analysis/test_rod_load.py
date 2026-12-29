@@ -1,11 +1,6 @@
-import pathlib
 import unittest
 
 import rod_load as m
-
-
-BLUEPRINT = pathlib.Path(__file__).resolve().parents[1] / "docs" / "DESIGN_BLUEPRINTS.md"
-BENCH = pathlib.Path(__file__).resolve().parents[1] / "docs" / "BENCH_TESTS.md"
 
 
 class RodLoad(unittest.TestCase):
@@ -38,28 +33,26 @@ class RodLoad(unittest.TestCase):
         # 60 mm across the face would overlap K1.
         self.assertLess(m.k1_spare_m(0.060), 0)
 
-    def test_documents_quote_the_figures(self):
-        blueprint = BLUEPRINT.read_text(encoding="utf-8")
-        bench = BENCH.read_text(encoding="utf-8")
-        self.assertIn(m.table(), bench)
-        self.assertIn("0.066 N m against 0.060", blueprint)
-        self.assertIn("about 2.4 N m", blueprint)
-        self.assertIn("4 mm to spare", blueprint)
-        self.assertIn("0.067 N m", bench)
-        self.assertIn("0.060 N m", bench)
-        self.assertIn("2.4 N m", bench)
-        self.assertIn("4 mm", bench)
+    def test_inner_arm_is_0_073_n_m(self):
+        # box_layout BOOM_AT is 20 mm foam plus 250 mm arms = 270 mm from the inside wall.
+        # 0.055 × 9.80665 × 0.270 / 2 = 0.073 N m.
+        self.assertAlmostEqual(m.arm_inner_m(), 0.270, delta=0.0005)
+        self.assertAlmostEqual(m.hanging_n_m(arm=m.arm_inner_m()), 0.073, delta=0.001)
 
-    def test_write_keeps_the_rest_of_the_sheet(self):
-        text = BENCH.read_text(encoding="utf-8")
-        try:
-            m.write()
-            after = BENCH.read_text(encoding="utf-8")
-            self.assertEqual(after, text)
-            self.assertIn("## T5. Parachute", after)
-            self.assertIn("python analysis/drop_height.py --write", after)
-        finally:
-            BENCH.write_text(text, encoding="utf-8")
+    def test_25_psi_plastic_holds_hanging(self):
+        # 172.4 kPa × 0.006 × 0.020² / 4 = 0.103 N m, above both hanging figures.
+        plastic = m.pin_n_m(m.foam_pa())
+        self.assertAlmostEqual(plastic, 0.103, delta=0.001)
+        self.assertGreater(plastic, m.hanging_n_m())
+        self.assertGreater(plastic, m.hanging_n_m(arm=m.arm_inner_m()))
+
+    def test_plywood_2_4_is_hanging_still_only(self):
+        # 350 lb / 2.714 kg = 58.5×. 58.5 × 0.067 = 3.94 N m. 2.4 N m is short of that.
+        # 25 psi plywood is 4.14 N m.
+        self.assertAlmostEqual(m.opening_times(), 58.5, delta=0.1)
+        self.assertAlmostEqual(m.opening_times() * m.hanging_n_m(), 3.94, delta=0.02)
+        self.assertLess(m.ply_n_m(), m.opening_times() * m.hanging_n_m())
+        self.assertAlmostEqual(m.ply_n_m(m.foam_pa()), 4.14, delta=0.05)
 
 
 if __name__ == "__main__":

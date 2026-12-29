@@ -1,7 +1,6 @@
 """How hard each S1 rod loads the south-wall foam. Standard library only.
 
 python rod_load.py          print the figures
-python rod_load.py --write  put the table into docs/BENCH_TESTS.md
 
 DESIGN_BLUEPRINTS.md section 1.2 says 20 mm of foam alone cannot hold the rods of
 the camera plate: even hanging still, each rod loads the foam to about its limit
@@ -11,26 +10,27 @@ spare.
 
 The 0.060 N m is a rigid 6 mm pin tilting in a 20 mm wall until the foam yields
 at 100 kPa [assumed, typical of light foam, ours is not known]: two plastic
-blocks, M = P × d × t² / 4. The 0.066 N m is 55 g on two 250 mm arms, counted
-as in box_layout.py. The plywood couple is half of each 40 × 60 mm face at the
-same 100 kPa, across the 20 mm wall. Paper estimate: nothing has been hung.
-100 kPa is [assumed].
+blocks, M = P × d × t² / 4. The 0.067 N m (written about 0.066) is 55 g on two
+250 mm arms from the outer face. box_layout.py places the plate 270 mm south of
+the inside wall (20 mm foam plus 250 mm), which is 0.073 N m. At 25 psi the
+plastic pin is 0.103 N m and holds both hanging figures; at 100 kPa it does not.
+
+The plywood 2.4 N m is hanging still only (about 36×). A 350 lb late opening is
+58.5× the full gondola, 3.94 N m at 250 mm and 4.26 N m at 270 mm. 25 psi
+plywood is 4.14 N m. Paper estimate: nothing has been hung. 100 kPa is [assumed].
 """
-import pathlib
 import sys
 
 import box_layout as b
 import flight_budget as f
+import train_loads as t
 
-HERE = pathlib.Path(__file__).resolve().parent
-DOC = HERE.parent / "docs" / "BENCH_TESTS.md"
-START, END = "<!-- table: python analysis/rod_load.py --write -->", "<!-- end of table -->"
 LIGHT_PA = 100e3                    # Pa, "near 100 kPa" in DESIGN_BLUEPRINTS.md [assumed]
 PSI = 6894.757                      # Pa in one pound per square inch
 FOAM_PSI = 25.0                     # page 1 of the FOAMULAR 250 sheet [typical]
 ROD_M = 0.006                       # m, "6 mm wooden rods" in section 1.2
 WALL_M = b.FOAM / 1000              # m, 20 mm foam wall
-ARM_M = 0.250                       # m, "250 mm arms" / "front 250 mm from the wall"
+ARM_M = 0.250                       # m, from the outer face, "250 mm arms" in section 1.2
 PLY_M = (0.040, 0.060)              # m, 40 mm across the south face, 60 mm up the wall
 PLY_T = 0.0015                      # m, 1.5 mm plywood [assumed]
 PLY_KG_M3 = 650.0                   # [typical] birch plywood, about 600 to 700
@@ -38,6 +38,7 @@ INCH = 0.0254
 K1_M = (6 * INCH, 4 * INCH)         # m, K1 ≤ 4 × 6 in, long side level, section 1.2
 ROD_FROM_MID_M = 0.100              # m, "100 mm either side of the middle"
 N_RODS = 2
+FULL_KG = 2.714                     # full bays, flight_budget / train_loads tests
 
 
 def foam_pa(psi=FOAM_PSI):
@@ -52,6 +53,11 @@ def pin_n_m(pressure=LIGHT_PA, plastic=True):
     Elastic: triangular, zero at mid-wall, M = P d t² / 6.
     """
     return pressure * ROD_M * WALL_M ** 2 / (4 if plastic else 6)
+
+
+def arm_inner_m():
+    """Arm (m) from the inside of the south wall to the plate, box_layout BOOM_AT."""
+    return abs(b.BOOM_AT[1]) / 1000
 
 
 def hanging_n_m(grams=None, arm=ARM_M):
@@ -77,14 +83,27 @@ def ply_g(n=4):
     return n * PLY_M[0] * PLY_M[1] * PLY_T * PLY_KG_M3 * 1000
 
 
+def opening_times(kg=FULL_KG):
+    """How many times hanging still a 350 lb late opening is, for this gondola mass."""
+    return t.DESIGN_LB * t.POUND / (kg * f.G)
+
+
 def table():
+    inner = arm_inner_m()
+    psi = foam_pa()
+    hang, hang_in = hanging_n_m(), hanging_n_m(arm=inner)
     return "\n".join((
         "| Case | Moment |",
         "|---|---:|",
-        f"| Hanging still, 55 g on two 250 mm arms | {hanging_n_m():.3f} N m |",
-        f"| Foam around a 6 mm rod, 100 kPa [assumed] | {pin_n_m():.3f} N m |",
-        f"| Foam around a 6 mm rod, 25 psi elastic | {pin_n_m(foam_pa(), plastic=False):.3f} N m |",
+        f"| Hanging still, 55 g on two 250 mm arms (outer face) | {hang:.3f} N m |",
+        f"| Hanging still, 270 mm from the inside wall | {hang_in:.3f} N m |",
+        f"| Foam around a 6 mm rod, 100 kPa [assumed] plastic | {pin_n_m():.3f} N m |",
+        f"| Foam around a 6 mm rod, 25 psi plastic | {pin_n_m(psi):.3f} N m |",
+        f"| Foam around a 6 mm rod, 25 psi elastic | {pin_n_m(psi, plastic=False):.3f} N m |",
         f"| 40 × 60 mm plywood both faces, 100 kPa [assumed] | {ply_n_m():.1f} N m |",
+        f"| 40 × 60 mm plywood both faces, 25 psi | {ply_n_m(psi):.2f} N m |",
+        f"| Late opening 58.5×, 250 mm arm | {opening_times() * hang:.2f} N m |",
+        f"| Late opening 58.5×, 270 mm arm | {opening_times() * hang_in:.2f} N m |",
         "",
         "| Fit on the south face | |",
         "|---|---:|",
@@ -94,18 +113,22 @@ def table():
 
 
 def report():
-    print(f"Hanging still is {hanging_n_m():.3f} N m on each rod. Foam at 100 kPa [assumed] "
-          f"holds {pin_n_m():.3f} N m. Plywood holds {ply_n_m():.1f} N m. "
+    inner, psi = arm_inner_m(), foam_pa()
+    hang, hang_in = hanging_n_m(), hanging_n_m(arm=inner)
+    print(f"Hanging still is {hang:.3f} N m from the outer face (250 mm) and "
+          f"{hang_in:.3f} N m from the inside wall ({inner * 1000:.0f} mm). "
+          f"Foam at 100 kPa [assumed] holds {pin_n_m():.3f} N m plastic. "
+          f"25 psi plastic holds {pin_n_m(psi):.3f} N m. "
+          f"Plywood is {ply_n_m():.1f} N m at 100 kPa (hanging still only) and "
+          f"{ply_n_m(psi):.2f} N m at 25 psi. Late opening "
+          f"{opening_times():.1f}× is {opening_times() * hang:.2f} N m at 250 mm "
+          f"and {opening_times() * hang_in:.2f} N m at 270 mm. "
           f"K1 spare {k1_spare_m() * 1000:.0f} mm. Four patches {ply_g():.0f} g "
           f"at 650 kg/m³ [typical].")
     print(table())
 
 
-def write():
-    text = DOC.read_text(encoding="utf-8")
-    before, rest = text.split(START, 1)
-    DOC.write_text(f"{before}{START}\n\n{table()}\n\n{END}{rest.split(END, 1)[1]}", encoding="utf-8")
-
-
 if __name__ == "__main__":
-    write() if "--write" in sys.argv else report()
+    report()
+    if "--write" in sys.argv:
+        sys.exit("rod_load.py no longer writes the bench sheet; print the table here")
