@@ -14,6 +14,7 @@ import unittest
 here = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(here.parents[1] / "ground"))
 import beacon  # noqa: E402
+import seal  # noqa: E402
 
 CC = sys.argv.pop() if sys.argv[-1] in ("cc", "clang", "gcc") else "cc"
 folder = tempfile.TemporaryDirectory()
@@ -83,19 +84,20 @@ class Modem:
         return out
 
 
-def packet(counter, alt_m=1000.0, fix=True):
-    return beacon.encode(beacon.Beacon(valid=beacon.FIX if fix else 0, counter=counter, time=100, lat_e7=1, lon_e7=2,
-                                       alt_cm=round(alt_m * 100)))
+def packet(counter, alt_m=1000.0, fix=True, key=None):
+    b = beacon.Beacon(valid=beacon.FIX if fix else 0, counter=counter, time=100, lat_e7=1, lon_e7=2, alt_cm=round(alt_m * 100))
+    return seal.close(key, b) if key else beacon.encode(b)
 
 
-def fly(modem, minutes, altitude=lambda s: 1000.0, start=0, have_beacon=True, first_fix=0):
-    s, out = C.create_string_buffer(256), C.create_string_buffer(47)
+def fly(modem, minutes, altitude=lambda s: 1000.0, start=0, have_beacon=True, first_fix=0, key=lambda ms: None):
+    """key(ms): the key with which the beacon of that moment is sealed, or None."""
+    s, out = C.create_string_buffer(256), C.create_string_buffer(52)
     lib.satellite_init(s, C.c_uint32(start))
     newest = None
     for ms in range(0, int(minutes * 60000), 100):
         now = C.c_uint32((start + ms) & 0xFFFFFFFF)
         if have_beacon and ms % 10000 == 0:
-            newest = packet(ms // 10000, altitude(ms / 1000), ms / 1000 >= first_fix)
+            newest = packet(ms // 10000, altitude(ms / 1000), ms / 1000 >= first_fix, key(ms))
         for x in modem.read(ms):
             lib.satellite_byte(s, C.c_uint8(x), now)
         n = lib.satellite_poll(s, newest, now, out)
@@ -105,7 +107,7 @@ def fly(modem, minutes, altitude=lambda s: 1000.0, start=0, have_beacon=True, fi
 
 def run(s, modem, newest, t, end):
     """The same for a memory that is already in use, with fewer looks at it in a pause. Its state comes first in it, and 0 is a pause."""
-    out = C.create_string_buffer(47)
+    out = C.create_string_buffer(52)
     while t < end:
         for x in modem.read(t):
             lib.satellite_byte(s, C.c_uint8(x), C.c_uint32(t))
@@ -129,6 +131,41 @@ class Satellite(unittest.TestCase):
                 self.assertEqual(skipped, 0)
                 self.assertLessEqual(t / 10000 - b.counter, 1.1)
             self.assertTrue(all(300 <= g <= 330 for g in gaps([t for t, _ in m.received])))
+
+    def test_sends_a_beacon_with_its_seal(self):
+        """All 50 bytes: the modem is told how many come. One message still costs one credit, which pays for 50."""
+        key = bytes(range(16))
+        m = fly(Modem(), 60, key=lambda ms: key)
+        self.assertGreaterEqual(len(m.received), 10)
+        for t, data in m.received:
+            self.assertEqual((len(data), seal.proven(key, data)), (50, True))
+            self.assertLessEqual(t / 10000 - beacon.decode(data)[0][0].counter, 1.1)
+        self.assertTrue(all(300 <= g <= 330 for g in gaps([t for t, _ in m.received])))
+
+    def test_seals_that_come_or_go_between_two_steps(self):
+        """The payload loses its key, or has it back, or has no beacon, after the modem was told how many bytes come. Then it gets none of
+        them, and what it waits for is over when the next try has failed. Each message is whole, and the first is late by 3 minutes
+        at most."""
+        key, late, silent = bytes(range(16)), set(), set()
+        for change in range(29_500, 31_500, 100):
+            for before, after in (key, None), (None, key), (key, 0):
+                s, out, m = C.create_string_buffer(256), C.create_string_buffer(52), Modem()
+                lib.satellite_init(s, C.c_uint32(0))
+                for ms in range(0, 360_000 if after != 0 else 60_000, 100):
+                    for x in m.read(ms):
+                        lib.satellite_byte(s, C.c_uint8(x), C.c_uint32(ms))
+                    now = before if ms < change else after
+                    n = lib.satellite_poll(s, packet(0, key=now) if now != 0 else None, C.c_uint32(ms), out)
+                    if n > 40:                                          # no command is so long
+                        self.assertEqual(n, m.want)
+                    m.write(out.raw[:n], ms)
+                self.assertEqual([len(beacon.decode(data)[0]) for _, data in m.received if len(data) in (45, 50)], [1] * len(m.received))
+                if after == 0:
+                    silent.add(bool(m.received))
+                else:
+                    late.add(m.received[0][0] > 40_000)
+                    self.assertLess(m.received[0][0], 240_000)
+        self.assertEqual((late, silent), ({False, True}, {False, True}))
 
     def test_sends_more_often_above_25_km(self):
         m = fly(Modem(), 60, altitude=lambda s: 26000.0)

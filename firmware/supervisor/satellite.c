@@ -90,16 +90,21 @@ int satellite_poll(satellite_t *s, const uint8_t *beacon, uint32_t now, uint8_t 
     if (!s->ready) return 0;
     switch (s->state) {
     case SETUP: return say(s, QUIET, "AT+SBDMTA=0\r", now, out);       // no ring alerts
-    case QUIET: return say(s, WRITE, "AT+SBDWB=45\r", now, out);
-    case WRITE: {
+    case QUIET:
         if (!beacon) { fail(s, now); return 0; }
+        s->size = (uint8_t)seal_length(beacon);
+        return say(s, WRITE, s->size == SEAL_BEACON ? "AT+SBDWB=50\r" : "AT+SBDWB=45\r", now, out);
+    case WRITE: {
+        // If the seals came or went since the modem was told how many bytes to wait for, it gets none, and there is another try.
+        int size = beacon ? seal_length(beacon) : 0;
+        if (!size || size != s->size) { fail(s, now); return 0; }
         uint16_t sum = 0;
         say(s, DATA, "", now, out);
-        for (int i = 0; i < BEACON_SIZE; i++) sum = (uint16_t)(sum + (out[i] = beacon[i]));
-        out[BEACON_SIZE] = (uint8_t)(sum >> 8);
-        out[BEACON_SIZE + 1] = (uint8_t)sum;
+        for (int i = 0; i < size; i++) sum = (uint16_t)(sum + (out[i] = beacon[i]));
+        out[size] = (uint8_t)(sum >> 8);
+        out[size + 1] = (uint8_t)sum;
         s->placed = beacon[3] & BEACON_FIX;
-        return BEACON_SIZE + 2;
+        return size + 2;
     }
     case DATA: return say(s, SESSION, "AT+SBDIX\r", now, out);
     default:

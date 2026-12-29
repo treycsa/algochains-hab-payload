@@ -120,9 +120,11 @@ int seal_load(seal_t *s, const char *text, uint32_t size) {
     return s->there;
 }
 
+int seal_whole(const seal_t *s) { return s->there && beacon_crc16(s->key, SEAL_KEY) == s->crc; }
+
 int seal_make(const seal_t *s, const uint8_t *data, uint32_t size, uint8_t out[SEAL_SIZE]) {
     uint8_t all[32];
-    if (!s->there || beacon_crc16(s->key, SEAL_KEY) != s->crc) return 0;
+    if (!seal_whole(s)) return 0;
     seal_hmac(s->key, SEAL_KEY, data, size, all);
     for (int i = 0; i < SEAL_SIZE; i++) out[i] = all[i];
     return 1;

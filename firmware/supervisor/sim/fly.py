@@ -37,6 +37,7 @@ from number import number  # noqa: E402
 import beacon  # noqa: E402
 import motion  # noqa: E402
 import packets  # noqa: E402
+import seal  # noqa: E402
 from stats import HZ  # noqa: E402
 from test_motion import Sensor  # noqa: E402
 from test_probe import Chip  # noqa: E402
@@ -60,7 +61,8 @@ class World(C.Structure):
                 *((n, C.c_uint32) for n in ("flip", "reading", "longest", "waiting", "lost")), ("data", C.c_uint8 * 256),
                 ("tick", C.CFUNCTYPE(None)), ("transfer", C.CFUNCTYPE(C.c_int, C.c_int, C.c_int, C.c_int)),
                 ("pin", C.CFUNCTYPE(None, C.c_int, C.c_int)), ("said", C.CFUNCTYPE(None, C.c_int)),
-                ("find", C.CFUNCTYPE(C.c_int, C.c_char_p)), ("save", C.CFUNCTYPE(None, C.c_char_p, C.c_void_p, C.c_int, C.c_int))]
+                ("find", C.CFUNCTYPE(C.c_int, C.c_char_p)), ("save", C.CFUNCTYPE(None, C.c_char_p, C.c_void_p, C.c_int, C.c_int)),
+                ("load", C.CFUNCTYPE(C.c_int, C.c_char_p))]
 
 
 @functools.lru_cache
@@ -81,7 +83,7 @@ def program(satellite, without="", instead=""):
     # The board's compiler takes a plain char as unsigned.
     same = ["-O2", "-fPIC", "-funsigned-char", "-fvisibility=hidden", "-fsanitize=undefined", "-fsanitize-trap=undefined",
             f"-I{HERE.parent}"]
-    parts = "supervisor", "beacon", "motion", "probe", "satellite"
+    parts = "supervisor", "beacon", "seal", "motion", "probe", "satellite"
     logic = [str(HERE.parent / f"{p}.c") for p in parts]
     subprocess.run(["cc", "-std=c99", "-Wall", "-Wextra", "-Werror", *same, "-c", *logic], check=True, cwd=to)
     subprocess.run(["c++", "-std=gnu++14", "-fno-exceptions", *same, f"-I{HERE}", "-I.", "-shared", "flight.cpp", str(HERE / "board.cpp"),
@@ -312,11 +314,12 @@ class Adapter:
 
 
 class Flight:
-    def __init__(self, satellite, without="", instead=""):
+    def __init__(self, satellite, without="", instead="", key=None):
+        """key: what is in the card's file SEAL.KEY, if there is one."""
         self.satellite, self.program = satellite, str(program(satellite, without, instead))
         self.random, self.end, self.events, self.order = random.Random(1), END, [], itertools.count()
         self.world, self.error, self.why = World(byte_at=NEVER, busy=2000, room=10**6), None, None           # 2 ms a write: assumed
-        for name in ("tick", "transfer", "pin", "said", "find", "save"):
+        for name in ("tick", "transfer", "pin", "said", "find", "save", "load"):
             setattr(self.world, name, dict(World._fields_)[name](self.guarded(getattr(self, name))))
         self.data = self.world.data
         self.gps, self.sensor, self.chip, self.bme = Gps(self), Sensor(), Chip(), Bme()
@@ -330,6 +333,8 @@ class Flight:
         self.raw, self.beacons, self.restarts = [], [], []
         self.fpga_cuts, self.wire_cuts = {}, {}                              # when the program cut their power: for how long
         self.card, self.unsaved, self.place, self.clock, self.saved, self.most = {}, {}, {}, {}, [], math.inf
+        if key is not None:
+            self.card["SEAL.KEY"], self.place["SEAL.KEY"], self.world.files = bytearray(key), 0, 1
 
     t = property(lambda self: self.world.now / 1e6)
     messages = property(lambda self: [(ms / 1000, data) for ms, data in self.adapter.modem.received])
@@ -445,6 +450,14 @@ class Flight:
         if synced:
             self.card[name] += self.unsaved.pop(name)
             self.saved.append(self.t)
+
+    def load(self, name):
+        """The first bytes of a file on the card, or -1 if there is no such file."""
+        if name.decode() not in self.card:
+            return -1
+        data = bytes(self.card[name.decode()])[:256]
+        C.memmove(self.data, data, len(data))
+        return len(data)
 
     # The whole flight
 

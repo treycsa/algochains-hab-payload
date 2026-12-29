@@ -8,6 +8,7 @@ import pathlib
 import shutil
 import sys
 import unittest
+from unittest import mock
 
 MISSING = next((tool for tool in ("cc", "c++") if not shutil.which(tool)), None)
 if not MISSING:
@@ -207,6 +208,74 @@ class TestFlight(unittest.TestCase):
         for fault, lost in ("old-beacons-alone", {}), ("old-number-alone", {}), ("old-file-alone", minute):
             f = self.fly(fault, **lost)
             self.assertEqual(sorted(name for name, data in f.card.items() if data), [f"{kind}00001.BIN" for kind in "BFMP"])
+
+    # The seal on each beacon
+
+    KEY = bytes(range(1, 17))
+
+    def sealed(self, end=190, satellite=False, file=None, without="", instead="", **card):
+        """A short flight with a key file on the card: (the flight, for each beacon whether it has the right seal)."""
+        f = fly.Flight(satellite, without, instead, key=fly.seal.line(self.KEY).encode() if file is None else file)
+        f.end = end
+        if card:
+            f.at(100.3, f.world, **card)
+        f.run()
+        self.assertEqual((f.restarts, f.false()), ([], []))
+        self.assertLess(f.lost["beacon"], 14 if card else 10.3)
+        return f, [fly.seal.proven(self.KEY, raw) for _, raw in f.raw]
+
+    def test_each_beacon_has_the_seal_of_the_key_on_the_card(self):
+        """From the first one on. The wire, the card and the satellite get the same bytes. The key's file stays as it was."""
+        f, right = self.sealed(700, satellite=True)
+        self.assertEqual((len(right), set(right), {len(raw) for _, raw in f.raw}), (70, {True}, {50}))
+        kept = f.card["B00000.BIN"]
+        self.assertGreaterEqual(len(kept), 68 * 50)
+        self.assertTrue(b"".join(raw for _, raw in f.raw).startswith(kept))
+        self.assertGreaterEqual(len(f.messages), 2)
+        self.assertLessEqual({data for _, data in f.messages}, {raw for _, raw in f.raw})
+        self.assertEqual(len({data for _, data in f.messages}), len(f.messages))                # none is sent twice
+        self.assertEqual(f.card["SEAL.KEY"], fly.seal.line(self.KEY).encode())
+
+    def test_without_a_whole_key_the_beacons_go_out_as_before(self):
+        """No file, an empty one, a damaged one, and one with something after the key."""
+        line = fly.seal.line(self.KEY).encode()
+        for file in (None, b"", b"1" + line[1:], line[:-3], line + b"x"):
+            f = fly.Flight(False, key=file)
+            f.end = 60
+            f.run()
+            self.assertEqual({(len(raw), raw[2]) for _, raw in f.raw}, {(45, 1)}, file)
+            self.assertEqual((len(f.raw), f.restarts), (6, []), file)
+
+    def test_a_bit_that_flips_in_the_key(self):
+        """It is read again before the next beacon, so none goes out without a seal. If that was less than a minute after the last time,
+        some do. With a card that is gone by then all do from there on, and nothing else changes."""
+        line = "  supervisor_card(&sup, sd_ok);\n"
+        hit = "  static int hits; if (millis() > (hits ? 105000 : 95000) && hits < %d) { hits++; key.key[3] ^= 4; }\n" + line
+        self.assertEqual(self.sealed(without=line, instead=hit % 1)[1], [True] * 19)
+        right = self.sealed(without=line, instead=hit % 2)[1]
+        self.assertEqual((right[:10], right[-2:], 4 <= right.count(False) <= 6), ([True] * 10, [True] * 2, True), right)
+        gone = self.sealed(without=line, instead=hit.replace("95000", "115000") % 1, card=fly.CARD_OUT)[1]
+        self.assertEqual((gone[:11], set(gone[12:])), ([True] * 11, {False}))
+
+    def test_a_card_that_goes_while_the_key_is_read_again(self):
+        """It is busy for 0.2 s at that moment, and gone before it answers. So no key comes from it."""
+        class Flight(fly.Flight):
+            def load(self, name):
+                if name == b"SEAL.KEY" and self.t > 90:
+                    self.world.busy_to = self.world.now + 200_000
+                    self.at(self.t + 0.1, self.world, card=fly.CARD_OUT)
+                return super().load(name)
+
+        line = "  supervisor_card(&sup, sd_ok);\n"
+        hit = "  static bool hit; if (millis() > 95000 && !hit) { hit = true; key.key[3] ^= 4; }\n" + line
+        with mock.patch.object(fly, "Flight", Flight):
+            right = self.sealed(without=line, instead=hit, card=fly.GOOD)[1]        # good until then
+        self.assertEqual((set(right[:10]), set(right[10:])), ({True}, {False}), right)
+
+    def test_a_card_that_fails_does_not_end_the_seals(self):
+        """The key is in the logger's memory by then."""
+        for fails in fly.CARD_OUT, fly.CARD_REFUSES:
+            self.assertEqual(set(self.sealed(card=fails)[1]), {True}, fails)
 
     # The GPS receiver. Two rules of gps_read() have no case here: 0xFFFF is not a length, and a pass reads at most 512 bytes.
 
