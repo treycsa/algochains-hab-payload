@@ -30,13 +30,13 @@ class PartLimits(unittest.TestCase):
         self.assertEqual(len(stated), 2)
 
     def test_figures_quoted(self):
-        # 0.470 + 0.060 + 0.025 + 0.007 + 0.120 = 0.682 A, 0.5 A more for each bay; 0.562 + 1.1 = 1.662 A
-        self.assertAlmostEqual(m.shared_amps(), 0.682)
-        self.assertAlmostEqual(m.shared_amps(1), 1.182)
-        self.assertAlmostEqual(m.shared_amps(2), 1.682)
+        # 0.470 + 0.060 + 0.025 + 0.007 + 0.250 = 0.812 A, 0.5 A more for each bay; 0.562 + 1.1 = 1.662 A
+        self.assertAlmostEqual(m.shared_amps(), 0.812)
+        self.assertAlmostEqual(m.shared_amps(1), 1.312)
+        self.assertAlmostEqual(m.shared_amps(2), 1.812)
         self.assertAlmostEqual(m.shared_amps(radio=m.RADIO_FULL_A), 1.662)
-        self.assertLess(m.shared_amps(1), m.CONVERTER_A)
-        self.assertGreater(m.shared_amps(2), m.CONVERTER_A)
+        self.assertLess(m.shared_amps(), m.CONVERTER_A)
+        self.assertGreater(m.shared_amps(1), m.CONVERTER_A)
         for case in ("cold", "middle"):
             self.assertAlmostEqual(m.minutes_below(-25, case), 120, delta=12)
         self.assertAlmostEqual(m.h.run("cold", nested="core", hold=-25.0)["wh"], 9.1, delta=0.05)
