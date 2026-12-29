@@ -1,17 +1,27 @@
 """How hard the foam hits in a landing, and how much area a sling corner needs. Standard library only.
 
 python foam_crush.py          print the figures
-python foam_crush.py --write  put the table into docs/BENCH_TESTS.md
 
 Yield of the foam is 25 psi (172 kPa) at yield or 10% strain, page 1 of Owens Corning's
 FOAMULAR 250 sheet (ASTM D1621 / ASTM C578 Type IV):
 https://cdn.shopify.com/s/files/1/0211/4276/5617/files/Foamular_250_XPS_Data_Sheet.pdf
 The same 172 kPa is already in DESIGN_BLUEPRINTS.md section 1.1. A landing that just
 reaches that pressure is the hardest instant on the bays. Energy of the drop then sets
-how far the feet crush. Paper estimate: nothing has been dropped.
+how far the feet crush. crush_m keeps 25 psi through the whole stroke, so 13 mm at
+5 m/s and 29 mm of 40 mm from 3 m are upper bounds: 10% strain is 4 mm of these feet,
+and past the plateau XPS densifies. Paper estimate: nothing has been dropped.
+
+times_weight is F / (m g): four feet yield 1,712 N, 102 times the 1.714 kg gondola,
+which is 102 g. DESIGN_BLUEPRINTS.md section 1.2 still writes "about 100 ... for about
+10 g". Treating the dimensionless 100 as 100 m/s² / g gives 10.2 g; that sentence is
+owned and this file does not change it. A 10 g landing would need about 1,010 cm² of
+25 psi foam.
+
+Sling corner: 186 lb turned 90° is 1,170 N. Area at 25 psi is 68 cm² (27 g of 1.5 mm
+plywood). At 100 kPa [assumed] 117 cm² (46 g). At 15 psi 113 cm² (44 g), matching
+main's DESIGN_BLUEPRINTS.md and FLIGHT_BUDGET.md.
 """
 import math
-import pathlib
 import sys
 
 import box_layout as b
@@ -19,9 +29,6 @@ import drop_height as drop
 import flight_budget as f
 import train_loads as t
 
-HERE = pathlib.Path(__file__).resolve().parent
-DOC = HERE.parent / "docs" / "BENCH_TESTS.md"
-START, END = "<!-- table: python analysis/foam_crush.py --write -->", "<!-- end of table -->"
 PSI = 6894.757                      # Pa in one pound per square inch
 FOAM_PSI = 25.0                     # page 1 of the FOAMULAR 250 sheet [typical]
 LIGHT_PA = 100e3                    # Pa, "near 100 kPa" in DESIGN_BLUEPRINTS.md [assumed]
@@ -51,7 +58,11 @@ def times_weight(area, kg, psi=FOAM_PSI):
 
 
 def crush_m(speed, area, kg, psi=FOAM_PSI):
-    """Crush (m) of foam that yields at a constant force, from this hit speed."""
+    """Crush (m) of foam that yields at a constant force, from this hit speed.
+
+    Upper bound: the sheet's 25 psi is ASTM D1621 at yield or 10% strain
+    (4 mm of these 40 mm feet). Past that XPS densifies and the force rises.
+    """
     return (0.5 * kg * speed ** 2) / yield_n(area, psi)
 
 
@@ -103,30 +114,37 @@ def table():
     out = ["| Case | Area | Yield at 25 psi | Times the weight |", "|---|---:|---:|---:|"]
     for name, area, kg in rows:
         out.append(f"| {name} | {area * 1e4:.0f} cm² | {yield_n(area):,.0f} N | {times_weight(area, kg):.0f} |")
-    out += ["", "| Drop | Hit speed | Crush of 40 mm feet |", "|---|---:|---:|",
+    out += ["", "| Drop | Hit speed | Crush of 40 mm feet (upper bound) |", "|---|---:|---:|",
             f"| 5 m/s landing | 5.0 m/s | {crush_m(5.0, feet_area(), gondola) * 1000:.0f} mm |",
             f"| Dummy from 3 m | {drop.speed_from(drop.DUMMY_M):.1f} m/s | "
-            f"{crush_m(drop.speed_from(drop.DUMMY_M), feet_area(), gondola) * 1000:.0f} mm |",
-            "", "| Sling corner | Force into the foam | Area at 25 psi | Area at 100 kPa [assumed] |",
+            f"{crush_m(drop.speed_from(drop.DUMMY_M), feet_area(), gondola) * 1000:.0f} mm of 40 mm |",
+            "", "| Sling corner | Force into the foam | Area | Plywood, four 1.5 mm |",
             "|---|---:|---:|---:|",
-            f"| 186 lb leg turns 90° | {corner_n():,.0f} N | {area_for(corner_n()) * 1e4:.0f} cm² | "
-            f"{area_for(corner_n(), LIGHT_PA) * 1e4:.0f} cm² |"]
+            f"| 186 lb leg turns 90°, 25 psi | {corner_n():,.0f} N | {area_for(corner_n()) * 1e4:.0f} cm² | "
+            f"{ply_g(area_for(corner_n())):.0f} g |",
+            f"| same, 100 kPa [assumed] | {corner_n():,.0f} N | {area_for(corner_n(), LIGHT_PA) * 1e4:.0f} cm² | "
+            f"{ply_g(area_for(corner_n(), LIGHT_PA)):.0f} g |",
+            f"| same, 15 psi | {corner_n():,.0f} N | {area_for(corner_n(), foam_pa(15)) * 1e4:.0f} cm² | "
+            f"{ply_g(area_for(corner_n(), foam_pa(15))):.0f} g |"]
     return "\n".join(out)
 
 
 def report():
-    print(f"25 psi = {foam_pa() / 1000:.0f} kPa, FOAMULAR 250 page 1. Flight 1 gondola {gondola_kg():.3f} kg. "
+    gondola = gondola_kg()
+    feet = feet_area()
+    print(f"25 psi = {foam_pa() / 1000:.0f} kPa, FOAMULAR 250 page 1. Flight 1 gondola {gondola:.3f} kg. "
           f"Inner box {inner_kg() * 1000:.0f} g.")
     print(table())
+    print(f"Four feet: {times_weight(feet, gondola):.0f}× the gondola is {times_weight(feet, gondola):.0f} g, "
+          f"not 10 g. crush_m keeps 25 psi past 10% strain, so {crush_m(5.0, feet, gondola) * 1000:.0f} mm "
+          f"at 5 m/s and {crush_m(drop.speed_from(drop.DUMMY_M), feet, gondola) * 1000:.0f} mm of 40 mm "
+          f"from 3 m are upper bounds.")
     print(f"Four 1.5 mm plywood angles: {ply_g(area_for(corner_n())):.0f} g at 25 psi, "
-          f"{ply_g(area_for(corner_n(), LIGHT_PA)):.0f} g at 100 kPa [typical density].")
-
-
-def write():
-    text = DOC.read_text(encoding="utf-8")
-    before, rest = text.split(START)
-    DOC.write_text(f"{before}{START}\n\n{table()}\n\n{END}{rest.split(END)[1]}", encoding="utf-8", newline="\n")
+          f"{ply_g(area_for(corner_n(), LIGHT_PA)):.0f} g at 100 kPa [typical density], "
+          f"{ply_g(area_for(corner_n(), foam_pa(15))):.0f} g at 15 psi.")
 
 
 if __name__ == "__main__":
-    write() if "--write" in sys.argv else report()
+    report()
+    if "--write" in sys.argv:
+        sys.exit("foam_crush.py no longer writes the bench sheet; print the table here")

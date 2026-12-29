@@ -1,11 +1,6 @@
-import pathlib
 import unittest
 
 import foam_crush as m
-
-
-BLUEPRINT = pathlib.Path(__file__).resolve().parents[1] / "docs" / "DESIGN_BLUEPRINTS.md"
-BENCH = pathlib.Path(__file__).resolve().parents[1] / "docs" / "BENCH_TESTS.md"
 
 
 class FoamCrush(unittest.TestCase):
@@ -38,7 +33,7 @@ class FoamCrush(unittest.TestCase):
         self.assertLess(m.crush_m(5.0, m.feet_area(), m.gondola_kg()), m.FOOT_H)
 
     def test_dummy_from_three_metres_may_go_flat(self):
-        # 7.67 m/s. 0.5 x 1.714 x 7.67^2 = 50.4 J. 50.4 / 1,712 N = 29 mm of 40 mm
+        # 7.67 m/s. 0.5 x 1.714 x 7.67^2 = 50.4 J. 50.4 / 1,712 N = 29 mm of 40 mm (upper bound)
         speed = m.drop.speed_from(m.drop.DUMMY_M)
         crush = m.crush_m(speed, m.feet_area(), m.gondola_kg())
         self.assertAlmostEqual(speed, 7.7, delta=0.05)
@@ -56,21 +51,13 @@ class FoamCrush(unittest.TestCase):
         self.assertAlmostEqual(m.ply_g(m.area_for(m.corner_n())), 27, delta=1)
         self.assertAlmostEqual(m.ply_g(m.area_for(m.corner_n(), m.LIGHT_PA)), 46, delta=1)
 
-    def test_documents_quote_the_figures(self):
-        blueprint = BLUEPRINT.read_text(encoding="utf-8")
-        bench = BENCH.read_text(encoding="utf-8")
-        self.assertIn(m.table(), bench)
-        for text in blueprint, bench:
-            self.assertIn("920 times", text)
-            self.assertIn("about 100", text)
-        self.assertIn("255 times the inner box's weight, and these at about 151", blueprint)
-        self.assertIn("about 1,170 N", blueprint)
-        self.assertIn("about 120 cm²", blueprint)
-        self.assertIn("about 68 cm²", blueprint)
-        self.assertIn("about 27 g", blueprint)
-        self.assertIn("46 g", blueprint)
-        self.assertIn("172 kPa", blueprint)
-        self.assertIn("may be crushed flat", bench)
+    def test_15_psi_is_113_cm2_and_44_g(self):
+        # 15 psi = 15 x 6894.757 = 103.4 kPa. 1,170 N / 103.4 kPa = 113 cm2.
+        # four 1.5 mm sheets at 650 kg/m3 [typical] are 44 g.
+        fifteen = m.foam_pa(15)
+        self.assertAlmostEqual(fifteen / 1000, 103.4, delta=0.05)
+        self.assertAlmostEqual(m.area_for(m.corner_n(), fifteen) * 1e4, 113, delta=1)
+        self.assertAlmostEqual(m.ply_g(m.area_for(m.corner_n(), fifteen)), 44, delta=1)
 
 
 if __name__ == "__main__":
