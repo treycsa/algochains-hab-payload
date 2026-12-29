@@ -464,7 +464,10 @@ class Flight:
             name = shutil.copy(self.program, f"{self.program}.{next(copies)}") if WATCHED else self.program
             lib = C.CDLL(name)
             used = lib.fly(C.byref(self.world), off)
-            os.unlink(name) if WATCHED else close(lib._handle)
+            if WATCHED:
+                os.unlink(name)
+            else:
+                close(lib._handle)
             if self.error:
                 raise self.error
             assert not used

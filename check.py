@@ -4,8 +4,9 @@
 
 Needs Python, git and a clone of the repo. The C tests need a C compiler, those of the web pages Node.js, three of the studies
 numpy, the FPGA parts the open-source tools (yosys, nextpnr, icestorm). What cannot run here is listed as skipped; with
---strict it counts as failed. --addresses runs only the C tests, and each read or write outside of a variable's memory stops them.
-Tests on a computer show nothing about a real board, radio or balloon. The search for private things knows forms, such as
+--strict it counts as failed.
+--addresses reruns selected C tests under AddressSanitizer, which detects some out-of-bounds reads and writes but cannot catch every
+invalid access. Tests on a computer show nothing about a real board, radio or balloon. The search for private things knows forms, such as
 keys and positions. It cannot know names, places or prices, so read what you publish."""
 import argparse
 import hashlib
@@ -150,15 +151,15 @@ def run(command, folder, limit, more={}):
 
 
 def address_checker(folder):
-    """What has to be in the environment so that C code stops at the first read or write outside of a variable, or None if that does not
-    work here. Compilers of our own come first on the path. They call the real ones with one option more. The checker has to be loaded
+    """What has to be in the environment so that AddressSanitizer can stop some out-of-bounds reads and writes, or None if it does not
+    work here. Compilers of our own come first on the path. They call the real ones with two options more. The checker has to be loaded
     before the C code is, so it comes with Python, and Python has to take memory for each variable alone."""
     script = '#!/bin/sh\nunset LD_PRELOAD DYLD_INSERT_LIBRARIES\nexec %s -g -fsanitize=address "$@"\n'
     for name in "cc", "c++":
         if real := shutil.which(name):
             (folder / name).write_text(script % shlex.quote(real))
             (folder / name).chmod(0o755)
-    env = {"PATH": f"{folder}{os.pathsep}{os.environ['PATH']}", "PYTHONMALLOC": "malloc",
+    env = {"PATH": os.pathsep.join(filter(None, (str(folder), os.environ.get("PATH", "")))), "PYTHONMALLOC": "malloc",
            # Python does not give everything back at its end, and a test may load two versions of the same program.
            "ASAN_OPTIONS": "detect_leaks=0:detect_odr_violation=0:strip_env=0"}
     for library, loads in ("libasan.so", "LD_PRELOAD"), ("libclang_rt.asan_osx_dynamic.dylib", "DYLD_INSERT_LIBRARIES"):
@@ -236,7 +237,7 @@ def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("path", nargs="*", help="run only the tests in these folders or files")
     a.add_argument("--strict", action="store_true", help="a test that cannot run here counts as failed")
-    a.add_argument("--addresses", action="store_true", help="only the C tests, stopped at each read or write outside of a variable")
+    a.add_argument("--addresses", action="store_true", help="only selected C tests, with AddressSanitizer checking for some out-of-bounds accesses")
     a.add_argument("--limit", type=int, default=900, help="seconds for one test file (default 900: the proofs are the longest)")
     a = a.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
@@ -250,6 +251,10 @@ def main():
     how = {}
     if a.addresses:
         # test_check.py has no C of its own, and it tries this very thing with tools that are missing or broken
+        left_out = [n for n in jobs if n not in BOARDS and n != "test_check.py" and tool(ROOT / n) is None
+                    and re.search(r"shutil\.which\(\s*['\"]cc['\"]\s*\)", (ROOT / n).read_text(encoding="utf-8-sig", errors="replace"))]
+        if left_out:
+            print("left out by --addresses (compiler checks are not recognized): " + ", ".join(left_out), flush=True)
         jobs = [n for n in jobs if n not in BOARDS and n != "test_check.py" and tool(ROOT / n) == "cc"]
         folder = tempfile.TemporaryDirectory()
         how = {"more": address_checker(pathlib.Path(folder.name))}
@@ -262,7 +267,7 @@ def main():
         count[state] += 1
         print(f"{state:7} {time.monotonic() - start:4.0f} s  {name}: {note}", flush=True)
         if state == "failed":
-            print("\n".join("    | " + line for line in out.splitlines()[-60:]), flush=True)
+            print("\n".join("    | " + line for line in out.splitlines()[-120:]), flush=True)
     texts = {n: content(n) for n in files()}  # only now: a test may have left something behind
     found = [(name, *f) for name, raw in {**texts, **new_versions(), **new_commits()}.items() for f in private(raw) if (name, f[1]) not in ALLOWED]
     for name, line, kind in found:

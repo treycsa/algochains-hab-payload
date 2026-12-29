@@ -1,4 +1,4 @@
-# Runs the tests of the C code once more and stops them at the first read or write outside of a variable (check.py --addresses).
+# Reruns selected C tests under AddressSanitizer, which can stop some out-of-bounds reads and writes (check.py --addresses).
 # That takes much longer than the usual check, so it runs only when something changed that matters for it. Why it costs nothing: check.yml
 name: addresses
 on:
@@ -22,5 +22,5 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - name: Run the C tests again, and stop at each read or write outside of a variable
+      - name: Rerun selected C tests under AddressSanitizer
         run: python3 check.py --strict --addresses --limit 4500

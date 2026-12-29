@@ -2,6 +2,7 @@
 import os
 import pathlib
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -205,6 +206,11 @@ class Check(unittest.TestCase):
         files = {"test_c.py": GOOD + "CC = '%s'\n" % "".join("cc")}
         for script in "exit 0", "exit 1", "echo /bin/sh":
             code, out = self.check(files, "--addresses", PATH=self.tools({"cc": script}))
+            self.assertRegex(out, r"skipped .* test_c.py: the address checker does not work here")
+            self.assertEqual((code, self.check({}, "--addresses", "--strict", PATH=self.tools())[0]), (0, 1))
+        if real := shutil.which("cc"):
+            drop = 'for a do shift; [ "$a" = -fsanitize=address ] || set -- "$@" "$a"; done\nexec %s "$@"\n' % shlex.quote(real)
+            code, out = self.check(files, "--addresses", PATH=self.tools({"cc": drop}))
             self.assertRegex(out, r"skipped .* test_c.py: the address checker does not work here")
             self.assertEqual((code, self.check({}, "--addresses", "--strict", PATH=self.tools())[0]), (0, 1))
 
