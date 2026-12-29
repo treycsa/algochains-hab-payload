@@ -314,6 +314,7 @@ Pass: 3 out of 3 at or below the limit, steady, no tangled lines. No line loops 
 |---|---|
 | The radio code through the bridge | `radio.c`, unchanged, resets the chip before every beacon, and reads back what it wrote |
 | A bridge that hangs, with each data wire held down in turn | GPS, sensors and satellite modem answer again once the logger has switched the Qwiic power off and on (failure row L2). A bridge that stays shorted keeps them all down: write that down |
+| The bridge's supply while the logger has the Qwiic power off, with the radio module connected and on its own supply (proposed) | Below 0.3 V. If the module feeds the bridge through the SPI or control wires, a hung bridge never restarts |
 
 ## A. All radios on, outdoors (second part of T6)
 

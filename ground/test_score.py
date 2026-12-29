@@ -1349,7 +1349,11 @@ class Disorder(unittest.TestCase):
 
         def even(f):                                                     # a clock that never drifts, so many records look the same
             again(f)
-            f.packets[0] = {t: replace(r, interval=min(r.interval, sim.HZ)) for t, r in f.packets[0].items()}
+            count = None
+            for t, r in f.packets[0].items():                            # the count goes on by each interval, from each start anew
+                r = replace(r, interval=min(r.interval, sim.HZ))
+                count = r.ticks if count is None or not r.seq else count + r.interval
+                f.packets[0][t] = replace(r, ticks=count)
             f.change(sim.TIMES, fpga_interval=sim.HZ)
             f.change([2000, 6500], fpga_interval=0)
         self.assertIn("7,788 of 7,790 s", line(judge(flight(even)), CLOCK).how)
@@ -1395,6 +1399,51 @@ class Disorder(unittest.TestCase):
                 f.change([t], fpga_flags=1, fpga_interval=0)
             f.packets[0][3005] = replace(record(3005), interval=6 * record(3005).interval)
         self.assertIn("7,785 of 7,790 s", line(judge(flight(gap)), CLOCK).how)
+
+    def test_one_flipped_bit_in_the_fpga(self):
+        """High up, radiation can flip one bit in the FPGA, and the packet still has a right checksum (docs/RADIATION.md). If the
+        count and the interval of a record then do not fit each other, it gives no clock error, and neither does the one beside
+        it: nobody can tell which of the two is wrong. Before, a wrong interval was published as a clock error, and a reading
+        with a wrong count was put at another second. All else is as without the bit."""
+        clean = judge()
+
+        def marks(s):
+            return [(x.name, x.state) for lines in s.lines.values() for x in lines], s.verdict
+
+        def readings(s):
+            return {t: error for t, _, error in s.flight.drift}
+
+        def wrong(**fields):
+            """The record of second 3000 with these fields, and the beacon of that second says the same."""
+            def change(f):
+                r = f.packets[0][3000] = replace(f.packets[0][3000], **fields)
+                f.change([3000], fpga_interval=r.interval)
+            return change
+        r = record(3000)
+        for name, fields, gone in (("the interval, by one tick", {"interval": r.interval + 1}, 2),
+                                   ("the interval, by 341 ppm", {"interval": r.interval + 2**12}, 2),
+                                   ("the interval, by 179 s", {"interval": r.interval + 2**31}, 2),
+                                   ("the count in the packet, by one tick", {"ticks": r.ticks ^ 1}, 3),
+                                   ("the count in the packet, 0.7 s up", {"ticks": r.ticks + 2**23}, 3),
+                                   ("the count in the packet, a day up", {"ticks": r.ticks + 2**40}, 3),
+                                   ("the count in the packet, 89 s down", {"ticks": r.ticks - 2**30}, 3)):
+            s = judge(flight(wrong(**fields)))
+            with self.subTest(name):
+                self.assertEqual(marks(s), marks(clean))
+                self.assertIn(f"{7790 - gone:,} of 7,790 s", line(s, CLOCK).how)
+                self.assertEqual(readings(s), {t: e for t, e in readings(clean).items() if not 2999 <= t - T0 < 2999 + gone})
+                self.assertIn(f"Seconds of the flight without a clock reading: {gone}, the first of them 0:49:59 after the launch.",
+                              s.report())
+        for bit, sign in (3, -1), (20, 1):                               # in the number of its records, and it stays so
+            def number(f):
+                for t in range(3000, LAST + 1):
+                    f.packets[0][t] = replace(f.packets[0][t], seq=f.packets[0][t].seq + sign * (1 << bit))
+                for t in range(3000, LAST + 1, 10):
+                    f.change([t], fpga_seq=f.packets[0][t].seq)
+            self.assertEqual(record(3000).seq >> bit & 1, sign < 0)       # the bit can go that way
+            s = judge(flight(number))
+            with self.subTest(bit=bit):
+                self.assertEqual((marks(s), readings(s), line(s, CLOCK).how), (marks(clean), readings(clean), line(clean, CLOCK).how))
 
     def test_positions(self):
         """No fix, old fixes, wrong times and heights."""
@@ -2499,6 +2548,8 @@ class Output(unittest.TestCase):
             files = {p.name: p.read_text(encoding="utf-8") for p in pathlib.Path(folder).iterdir()}
         self.assertEqual((code, set(files)), (0, {"report.md", "drift.csv", "drift.svg"}))
         self.assertEqual(text.split(), files["report.md"].split())
+        clock = re.search(r"\*\*PASS\*\* Seconds with a clock reading: ([0-9.]+)%", files["report.md"])
+        self.assertGreater(float(clock[1]), 99.5)        # its FPGA's count goes on by each interval, as measured: none is doubted
         self.assertIn("**SIMULATED DATA.", files["report.md"].splitlines()[2])
         self.assertEqual(files["drift.csv"].splitlines()[0], "# SIMULATED DATA")
         self.assertIn(">SIMULATED DATA.", files["drift.svg"])

@@ -96,7 +96,7 @@ def believed(faults):
 
 
 def disagrees(records):
-    """Proposed check 1: without a packet missing between them, two counts are as far apart as the later packet says.
+    """Check 1: without a packet missing between them, two counts are as far apart as the later packet says.
     The earlier one must have come with a pulse: an interval runs from the last pulse, not from a heartbeat."""
     return any(not a.flags & NO_PPS and not b.flags and b.seq == a.seq + 1 and b.ticks - a.ticks != b.interval
                for a, b in zip(records, records[1:]))
