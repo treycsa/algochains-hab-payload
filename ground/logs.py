@@ -29,8 +29,9 @@ def moment(value):
 
 
 def one_beacon(data):
-    """The beacon in these bytes if they are exactly one with a right checksum, else None."""
-    found = beacon.decode(data)[0] if len(data) == beacon.SIZE else []
+    """The beacon in these bytes if they are exactly one with a right checksum, with a seal or without, else None. Nobody here
+    looks at the seal: whether it is right, only the key of the flight can tell."""
+    found = beacon.one(data)
     return found[0] if found else None
 
 

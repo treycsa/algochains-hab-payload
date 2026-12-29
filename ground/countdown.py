@@ -1,7 +1,8 @@
 """The launch-day countdown: every item is go or no-go by a rule fixed in advance. Standard library only.
 
 python countdown.py NAME --radio RECEIVE_LOG.csv --inbox SATELLITE_LOG.csv --site-height METRES --battery-min VOLTS
-python countdown.py --check NAME.jsonl [SEAL]    check a flight record, and say which of its lines a seal belongs to
+python countdown.py --check NAME.jsonl [SEAL]    check a flight record, and say which of its lines a seal belongs to. This seal is
+                                                 a checksum, and is meant to be filmed. It is not the seal on a beacon (seal.py)
 python countdown.py --paper                      print the list for the helpers
 
 Two steps cannot be undone: the fill and the release. Each has a poll, which is go only when every item that it needs is go and
@@ -103,7 +104,7 @@ ITEMS = [Item(*row) for row in (
     ("battery", "live", "Payload battery", "--battery-min or more", 0, BOTH, "4.1"),
     ("temperatures", "live", "Both temperature sensors", "both report", 0, BOTH, "4.1"),
     ("fpga", "live", "Flight FPGA", f"sequence rising, clock error below {MAX_PPM} ppm", 0, BOTH, "4.1"),
-    ("satellite", "live", "Satellite message", "in the last 15 minutes, its 45 bytes heard by radio in them too", 0, BOTH, "3.2"),
+    ("satellite", "live", "Satellite message", "in the last 15 minutes, its bytes heard by radio in them too", 0, BOTH, "3.2"),
     ("clock", "live", "Clock of the computer that writes the receive log, against GPS time", f"{CLOCK} s apart or less", 0, BOTH, "3.2"),
 )]
 NAMED = {item.name: item for item in ITEMS}
@@ -511,7 +512,7 @@ class Countdown:
         self.say("\n".join([title, *(verdict(name, False, why) for name, why in left.items())]))
 
     def seal(self, why=WHY):
-        self.say(f"SEAL  {show(self.record.seal)}\nSend it to the contact at home now, or film it.\n{why}")
+        self.say(f"RECORD SEAL  {show(self.record.seal)}\nSend it to the contact at home now, or film it.\n{why}")
 
     def line(self):
         """The next typed line. While nobody types, the clock is looked after."""

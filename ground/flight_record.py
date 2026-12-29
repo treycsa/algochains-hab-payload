@@ -139,10 +139,11 @@ def check(path, given=""):
         if whole and mark.startswith(digits):
             sealed = n
     print(f"CHAIN: broken at line {broken}." if broken else
-          f"CHAIN: holds, {len(lines)} lines. Newest seal: {show(lines[-1][1])}")
+          f"CHAIN: holds, {len(lines)} lines. Newest record seal: {show(lines[-1][1])}")
     if given:
         but = " But the chain is broken before it." if 0 < broken <= sealed else ""
-        print(f"SEAL: its {len(digits)} digits match line {sealed}.{but}" if sealed else
-              "SEAL: belongs to no line of this record." if whole else f"SEAL: that is no seal. One has {DIGITS} digits, 0-9 and a-f.")
+        print(f"RECORD SEAL: its {len(digits)} digits match line {sealed}.{but}" if sealed else
+              "RECORD SEAL: belongs to no line of this record." if whole else
+              f"RECORD SEAL: that is no seal. One has {DIGITS} digits, 0-9 and a-f.")
     print(WHY)
     return int(bool(broken or given and not sealed))
