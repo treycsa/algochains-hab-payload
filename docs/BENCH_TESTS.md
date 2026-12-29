@@ -99,6 +99,8 @@ What costs least and can stop the project comes first. A line needs all the line
 | Swivel and parachute lines (proposed) | The maker's rating, written down: at least 350 lb for the swivel and for all lines together. About 690 lb is wanted (DESIGN_BLUEPRINTS section 1.3) |
 | Hangs crooked, lifted by the bridle, for each way the bays may be loaded | At most 5°, ruled 2026-12-27. The paper figures are in DESIGN_BLUEPRINTS section 1.2 |
 
+A bridle leg 5 mm too long adds 0.72°, written about 0.7°; worst load 2.5° plus that is 3.2°, under the 5° limit. Reproduce with `python analysis/bridle_tilt.py`.
+
 **Hanging weights can kill.** Keep the cans a hand's breadth above the floor, stand to the side, and keep feet and faces away from the cord.
 
 A 45 mm triangle holds 16 lb at 100 kPa [assumed] and 27.7 lb at 25 psi; a two-face L holds 64 lb and 111 lb. Reproduce with `python analysis/corner_angle.py`.
