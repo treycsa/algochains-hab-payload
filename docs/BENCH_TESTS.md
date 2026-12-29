@@ -101,6 +101,17 @@ What costs least and can stop the project comes first. A line needs all the line
 
 **Hanging weights can kill.** Keep the cans a hand's breadth above the floor, stand to the side, and keep feet and faces away from the cord.
 
+**Where the 16 lb comes from.** Angles with 45 mm sides, as first drawn in the 3D model, are a right triangle of 45 mm sides on the foam at each lower corner (`DESIGN_BLUEPRINTS.md` section 1.3). At 100 kPa [assumed, typical of light foam] that yields at 101 N into the foam. The sling turns 90°, so the leg load is 101 / √2 = 16 lb. The 186 lb share needs 117 cm², written about 120. A 45 × 45 mm square face would hold 32 lb, still far below 186. Reproduce with `python analysis/corner_angle.py`.
+
+<!-- table: python analysis/corner_angle.py --write -->
+
+| Piece | Bearing on the foam | Holds in the leg at 100 kPa [assumed] |
+|---|---:|---:|
+| 45 mm sides, right triangle | 10.1 cm² | 16 lb |
+| Area the 186 lb share needs | 117 cm² | 186 lb |
+
+<!-- end of table -->
+
 The scale must read past 50 lb. If the weak link does not part by then, it fails: stop pulling. The rule (14 CFR 101.1(a)(4)(iv)) speaks of an impact, and a slow pull only stands in for it.
 
 ## B. Faults to look for on the real logger board (proposed)
