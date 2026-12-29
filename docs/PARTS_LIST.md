@@ -58,7 +58,7 @@
 
 | Item / exact spec | Qty | Price (ea) | Line total | Retailer | Stock (as shown) | Flag | Source |
 |---|---|---:|---:|---|---|---|---|
-| LoRa flight module — an FCC-certified Part 15 module, with its certification ID recorded at selection. It must use at least 500 kHz of bandwidth or hop between channels. Candidate: Seeed Wio-SX1262-1W, not cleared: its approval and the finished payload's antenna still need checking (`LINK_BUDGET.md`) | 1 | $9.90 | $9.90 | Seeed | n/a | ESSENTIAL · OPEN | The RFM95W breakout below does not fly as it is. Amateur radio rules do not cover a sponsored flight. |
+| LoRa flight module — an FCC-certified Part 15 module, with its certification ID recorded at selection. It must use at least 500 kHz of bandwidth or hop between channels. Candidate: Seeed Wio-SX1262-1W, not cleared: it is the plan since 2026-12-28, but its test report and the finished payload's antenna still need checking (`LINK_BUDGET.md`). It needs a bridge to the logger, see below the total | 1 | $9.90 | $9.90 | Seeed | n/a | ESSENTIAL · OPEN | The RFM95W breakout below does not fly as it is. Amateur radio rules do not cover a sponsored flight. |
 | LoRa bench radio, not for flight — Adafruit RFM95W LoRa Radio Transceiver Breakout, 868/915 MHz (PID 3072) | 1 | $19.95 | $19.95 | Adafruit | In stock | ESSENTIAL · SPONSOR-ABLE | https://www.adafruit.com/product/3072 |
 | LoRa ground — Adafruit LoRa Radio Bonnet with OLED, RFM95W @ 915 MHz (PID 4074, for Raspberry Pi ground station) | 1 | $32.50 | $32.50 | Adafruit | In stock | ESSENTIAL · SPONSOR-ABLE | https://www.adafruit.com/product/4074 |
 | Iridium modem — RockBLOCK 9603, Iridium SBD, integrated patch antenna (FP-RB-9603) | 1 | $302.00 | $302.00 | Ground Control Store | Listing showed "Sold out" on one variant at check time — confirm before sponsor money is committed; SparkFun lists the sibling 9603N at $299.95 | ESSENTIAL · SPONSOR-ABLE | https://store.groundcontrol.com/products/rockblock-9603 |
@@ -111,6 +111,7 @@
 **Status: priced lines UNDER budget by $2,020.73. Purchases: ZERO.** Lines marked OPEN are priced as candidates and are not chosen yet. These are not in the total yet:
 
 - a fill scale that reads to 50 g or better: candidate $10.99, OPEN
+- **a bridge between the logger and the radio module**, from I2C to SPI (`RADIO_CONNECTION.md`, way C). Candidate: the maker's test board for the NXP SC18IS606, $22.22, OPEN. The price of the chip alone was not looked up, and nobody has checked that the board fits the box.
 - two power meters for T2, one for each string: Adafruit INA228 (PID 5832), $14.95 each, $29.90 together, OPEN. No meter is owned, so B rows 9 and 10 wait for them too. The ground station's Raspberry Pi, next line, reads them
 - **a Raspberry Pi for the ground station. It was missing here:** the LoRa bonnet above works only on one, and none is owned or listed. Candidate Raspberry Pi 3 Model B, [$35.00](https://www.canakit.com/raspberry-pi-3-model-b.html), with its [power supply](https://www.pishop.us/product/raspberry-pi-12-5w-power-supply-us-white/), $8.80, together $43.80, OPEN. It also records both power meters (`ground/meter.py`), and the 128 GB card listed above, which suits neither flight job, can be its card. The cheaper Zero 2 W with header ($19.80 to $20.75) was sold out at two shops
 - the heater's own cells, ruled 2026-12-27: one more 8-pack ($17.49), a second pad ($7.95) and a second switch ($3.95), together $29.39, OPEN
@@ -125,7 +126,7 @@
 - a piece of aluminium sheet, 40 × 40 × 0.5 mm, for the converter of the experiment bays, and 1.5 mm birch plywood for its holder, the camera's plate and the corner angles
 - a low-pressure sensor, if pressure is wanted above 9 km
 
-**Priced candidates together: $224.69.** With them the list comes to **$3,203.96**, which leaves **$1,796.04** of the $5,000. That is before their shipping and tax and before everything in the list that has no price. Nothing is ordered. The room is not a reason to buy more: each new line still needs its own reason. If money gets short, the outside-air probe and the safety lines may not be cut.
+**Priced candidates together: $246.91.** With them the list comes to **$3,226.18**, which leaves **$1,773.82** of the $5,000. That is before their shipping and tax and before everything in the list that has no price. Nothing is ordered. The room is not a reason to buy more: each new line still needs its own reason. If money gets short, the outside-air probe and the safety lines may not be cut.
 
 **The budget was $3,000 until 2026-12-27.** The project owner raised it to $5,000 that day. This answers the open question whether the list may go over $3,000. A part is ordered only when sponsor money that has really arrived covers it (gate G0 in `MISSION_PLAN.md`). None has arrived yet.
 

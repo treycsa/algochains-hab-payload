@@ -34,7 +34,7 @@ The points as they were put:
 |---|---|---|---|---|---:|---|
 | B1 | Energizer L91 cells | [−40 to 60 °C](https://batteryguy.com/media/files/technical-docs/tech-spec-sheets/l91-spec.pdf) | part | Inner box | −30 °C | covered, 10 °C to spare |
 | B2 | 5 V converters (MPM3610 board) | [−40 to 125 °C](https://www.digikey.ca/en/products/detail/monolithic-power-systems-inc/MPM3610GQV-P/5299007) | chip | Inner box | −30 °C | covered, 10 °C to spare |
-| B3 | Heater switch (AO3406 board) | [not found](https://www.adafruit.com/product/5648) | none | Inner box | −30 °C | unknown |
+| B3 | Heater switch (AO3406 board) | [−55 to 150 °C](https://cdn-shop.adafruit.com/product-files/5648/5648_ds_AO3406.pdf) | chip | Inner box | −30 °C | covered, 25 °C to spare |
 | F1 | FPGA on the iCEBreaker (iCE40UP5K-SG48I) | [−40 to 100 °C](https://pages.hmc.edu/brake/class/e155/fa23/assets/doc/FPGA-DS-02008-2-0-iCE40-UltraPlus-Family-Data-Sheet.pdf) | chip | Inner box | −30 °C | covered, 10 °C to spare |
 | F2 | 12 MHz clock on the iCEBreaker (SiT2001 in the maker's first drawing) | [−40 to 85 °C](https://www.sitime.com/datasheet/SiT2001) | similar part | Inner box | −30 °C | covered, 10 °C to spare |
 | L1 | Logger (chip of the OpenLog Artemis) | [−40 to 85 °C](https://contentportal.ambiq.com/documents/20123/388385/Apollo3-Blue-SoC-Product-Brief.pdf) | chip | Inner box | −30 °C | covered, 10 °C to spare |
@@ -43,7 +43,7 @@ The points as they were put:
 | S1 | Box sensor (BME280) | −40 to 85 °C (DESIGN_BLUEPRINTS.md section 8 item 5) | chip | Inner box | −30 °C | covered, 10 °C to spare |
 | S2 | Motion sensor (ICM-20948) | [−40 to 85 °C](https://www.digikey.com/en/products/detail/tdk-invensense/ICM-20948/6623535) | chip | Inner box | −30 °C | covered, 10 °C to spare |
 | S3 | Outside probe board (MCP9601) | from −40 °C (POWER_HEATING_BUDGET.md section 11) | chip | Inner box | −30 °C | covered, 10 °C to spare |
-| S4 | Outside probe wire (type K) | [not found](https://www.adafruit.com/product/270) | none | Outside | −80 °C | unknown |
+| S4 | Outside probe wire (type K) | [−73 to 482 °C](https://datasheet.octopart.com/TT-K-40-SLE-100-Omega-Engineering-datasheet-180572161.pdf) | similar part | Outside | −80 °C | short by 7 °C |
 | R1 | Satellite modem (RockBLOCK 9603) | [−40 to 85 °C](https://docs.groundcontrol.com/iot/rockblock/specification/physical-environmental-properties) | part | Inner box | −30 °C | covered, 10 °C to spare |
 | R2 | Serial adapter (SC16IS750 board) | [−40 to 95 °C](https://www.nxp.com/docs/en/data-sheet/SC16IS740_750_760.pdf) | chip | Inner box | −30 °C | covered, 10 °C to spare |
 | R3 | Radio candidate (Wio-SX1262-1W) | [−40 to 85 °C](https://files.seeedstudio.com/products/100013283/src/Wio-SX1262-1W%20Wireless%20Module%20Datasheet.pdf) | part | Inner box | −30 °C | covered, 10 °C to spare |
@@ -59,6 +59,8 @@ The points as they were put:
 - **The deck is the worst case for SPOT Trace, AirTag and camera.** The figure is for the deck, not for the part itself. Foam pockets and the camera's own heat would help, and neither is in it.
 - **The second cut-down's cells** have no heater. The Bounder's rating ends exactly at the design case.
 - **The clock's part** is the one that the experiment measures. See the next section: its rating is likely, not certain.
+- **B3, the heater switch.** Adafruit's page for product 5648 states no board temperature. The MOSFET on it is an AO3406. Page 1 of the maker's sheet that Adafruit hosts (Rev 7, January 2011) rates junction and storage (TJ, TSTG) −55 to 150 °C. That is a chip rating. The board around it (JST PH plug, 1N4007 diode, passives) has no temperature on that page.
+- **S4, the type K probe wire.** Adafruit's page for product 270, and page 1 of the [shop copy of that page](https://media.digikey.com/pdf/Data%20Sheets/Adafruit%20PDFs/270_Web.pdf), say only "Good up to 500 °C (900 °F)". No low temperature. The Technical Details list length, thickness and weight. DigiKey's own catalog line "0 ~ 500 °C" is a shop figure, not on Adafruit's sheet. IEC 60584-1 Type K class 3 covers the alloy to −200 °C; that is not a rating of this braid. Omega's GG glass-wrap and glass-braid Type K, the same construction, is −73 to 482 °C on page 1 of their [fine-wire duplex sheet](https://datasheet.octopart.com/TT-K-40-SLE-100-Omega-Engineering-datasheet-180572161.pdf). 482 °C is 900 °F, which Adafruit rounded to 500 °C. The outside design case is −80 °C, 7 °C below that similar-part low.
 
 ## The clock on the flight board
 

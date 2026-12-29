@@ -50,6 +50,11 @@ class Heat(unittest.TestCase):
         need = (h.p.CORE_W * h.p.HOURS + h.p.BAY_WH) / h.EFFICIENCY + h.run("cold", nested="core", hold=-30.0)["wh"]
         self.assertGreater(h.p.USABLE_WH / need, 1.5)
 
+    def test_stuck_heater_stops_at_the_string(self):
+        r = h.run("cold", nested="core", force_heater=True, heater_max=8.0, heater_wh=11.5)
+        self.assertAlmostEqual(r["wh"], 11.5, delta=0.05)
+        self.assertGreater(h.run("cold", nested="core", force_heater=True, heater_max=8.0)["wh"], 20)
+
 
 if __name__ == "__main__":
     unittest.main()
