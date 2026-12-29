@@ -246,6 +246,24 @@ No chamber: write down that the test was not done. A paper review is not a pass,
 | Afterwards | One hour of T1 passes, and the cut-down's pin wire is whole |
 | Backup tracker (proposed) | Reports its place outdoors afterwards, with the box as it fell, on each side and upside down |
 
+**Where the 0.066 N m comes from.** Each rod of plate S1 goes through 20 mm of foam (`DESIGN_BLUEPRINTS.md` section 1.2). A rigid 6 mm pin that tilts in that wall yields the foam at M = P × d × t² / 4. At 100 kPa [assumed, typical of light foam] that is 0.060 N m. The 55 g plate on two 250 mm arms hangs at 0.067 N m on each rod, written about 0.066, already above that limit, so foam alone cannot hold it. Half of a 40 × 60 mm plywood face at the same pressure, as a couple across the wall, holds 2.4 N m. The 40 mm side runs across the south face so that panel K1 (6 in, long side level) still has 4 mm to spare. 25 psi foam (172 kPa, FOAMULAR 250 page 1) is 0.069 N m elastic, still about the hanging load. Paper estimate: nothing has been hung. Reproduce with `python analysis/rod_load.py`.
+
+<!-- table: python analysis/rod_load.py --write -->
+
+| Case | Moment |
+|---|---:|
+| Hanging still, 55 g on two 250 mm arms | 0.067 N m |
+| Foam around a 6 mm rod, 100 kPa [assumed] | 0.060 N m |
+| Foam around a 6 mm rod, 25 psi elastic | 0.069 N m |
+| 40 × 60 mm plywood both faces, 100 kPa [assumed] | 2.4 N m |
+
+| Fit on the south face | |
+|---|---:|
+| K1, 6 in wide, long side level | 152 mm |
+| Spare each side of a 40 mm patch | 4 mm |
+
+<!-- end of table -->
+
 **Where the height comes from.** A drop from rest with no drag [assumed] hits at √(2gh), so the height is v² / (2g). g is 9.80665 m/s² (`analysis/flight_budget.py`). The height is that of 5 m/s, the landing *limit* of section 6.5: 1.27 m, rounded up to 1.3 m. The landing on paper is softer. This drop puts 450 g in the bays, as flight 1 does. The paper landing of that case on a 35 °C day at 1,500 m, with the heavier cut-downs and the reflector, is 4.60 m/s [estimated, FLIGHT_BUDGET.md section 2, the landing that decides]. That is 1.08 m. Drag over a metre is left out: the box without a parachute falls at about 21 m/s [estimated], so at 4.6 m/s drag is a few percent of its weight [assumed]. Reproduce with `python analysis/drop_height.py`.
 
 <!-- table: python analysis/drop_height.py --write -->
