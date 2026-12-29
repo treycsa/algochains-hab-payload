@@ -12,7 +12,7 @@ int radio_init(radio_t *r, const radio_config_t *c) {
     memset(r, 0, sizeof *r);
     r->config = *c;
     r->usable = c->hz >= RADIO_LOW_HZ && c->hz <= RADIO_HIGH_HZ && c->dbm >= -9 && c->dbm <= RADIO_MOST_DBM
-             && (c->tcxo <= 7 || c->tcxo == RADIO_NO_TCXO) && c->dio2_switch <= 1;
+             && c->tcxo >= 1 && c->tcxo <= 7;
     return r->usable;
 }
 
@@ -45,8 +45,6 @@ int radio_poll(radio_t *r, const uint8_t *beacon, int busy, uint32_t now, uint8_
         if (now - r->since >= BUSY_MS) fail(r);
         return 0;
     }
-    if (r->step == TCXO && r->config.tcxo == RADIO_NO_TCXO) r->step = CLEAR;
-    if (r->step == SWITCH && !r->config.dio2_switch) r->step = LORA;
     size_t size = (size_t)seal_length(r->beacon);
     switch (r->step) {
     case STANDBY:    COMMAND(0x80, 0); break;

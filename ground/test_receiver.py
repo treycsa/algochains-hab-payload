@@ -351,7 +351,7 @@ class Receiver(unittest.TestCase):
         with mock.patch.object(sys, "path", [str(SUPERVISOR), *sys.path]):
             import test_radio as flight
         sender, hz = flight.Chip(), 921_300_000
-        flight.run(sender, 75, flight.Config(hz, 17, flight.NO_TCXO, 0))
+        flight.run(sender, 75, flight.Config(hz, -1, flight.TCXO_CODE))
         high, low, _, _, _, inverted = sender.set[0x8C]
         sync = {(0x14, 0x24): 0x12, (0x34, 0x44): 0x34}[sender.regs.get(0x0740, 0x14), sender.regs.get(0x0741, 0x24)]     # private, public
         air = [dict(data=p["data"], hz=p["hz"], checksum=p["crc"], sf=p["sf"], khz={4: 125, 5: 250, 6: 500}[p["bw"]],

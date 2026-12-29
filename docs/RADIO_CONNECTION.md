@@ -121,6 +121,13 @@ At 22 dBm the sending current reaches the peak that the blueprints' line carries
 
 Ways A and B use the same board and the same wire. So, before the ruling, the proposal was to try the board with way A first, and to move it to way B without touching the hardware if the bench shows that way A's gaps matter. The ruling puts way C first.
 
+**The power of way C's module has two numbers.** The setting goes to the chip, and an amplifier behind the chip adds about 17 to 18 dB. The graphs of the [module's data sheet](https://files.seeedstudio.com/products/100013283/src/Wio-SX1262-1W%20Wireless%20Module%20Datasheet.pdf), read off by eye (its pages 7 and 8):
+
+- A setting of -2 gives about 16.5 dBm out of the module, -1 about 17.4, and 12 about 28.8. So the budget's 17 dBm is a setting of about -1.
+- At 16.5 to 17.4 dBm out it draws 0.23 to 0.25 A at 5 V, or 0.34 to 0.37 A at 3.3 V.
+
+The sheet recommends a setting of 12 at most, and says that above 15 the risk of damage is extremely high [typical]. `radio.c` refuses more than 12. It does not read the setting back from the chip, so a bit that flips on the wires can still raise it for one beacon. Sending at high power without an antenna can break the module too [typical], so there is always an antenna or a dummy load on it. The chip's own current limit protects the chip, not that amplifier [reading]. The chip's pin DIO3 feeds the module's clock and switches its amplifier on, and DIO2 selects sending [typical]. The sheet gives 1.7 to 3.3 V for the clock and no single value, so the bench has to find it.
+
 Also looked at, and not followed: a second serial adapter on the Qwiic bus so that the logger could read the radio's answers (one more part on the bus; it would buy a check of the settings before each beacon and a reset wire); moving the battery reading to free pin 11 (two pins are still not SPI, and whether pin 11 can be a receive pin of that port was not checked); another logger board (decided against on 2026-12-27).
 
 ## 6. Way A in detail
