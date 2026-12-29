@@ -11,7 +11,7 @@ Payload and ground station code for an FPGA balloon flight to about 100,000 ft. 
 
 | Folder | Contents |
 |---|---|
-| `docs/` | Mission plan, design blueprints, priced parts list, flight budget, power and heating paper study, radio paper study, cut-down and Part 101 paper study, link budget, wind drift study, failure modes table, requirements matched to tests, bench test sheets, rated limits of the parts, iCEBreaker and UPduino port notes |
+| `docs/` | Mission plan, design blueprints, priced parts list, flight budget, power and heating paper study, radio paper study, cut-down and Part 101 paper study, link budget, wind drift study, failure modes table, requirements matched to tests, bench test sheets, what to do after a flight, the form for what is really built, rated limits of the parts, iCEBreaker and UPduino port notes |
 | `firmware/timestamp/` | Timestamp and packet core, with its simulation and its proof |
 | `firmware/boards/` | Top level and pins for each board. The flight board is the iCEBreaker, and the UPduino v3.1 is its fallback |
 | `firmware/supervisor/` | The logger board's flight program, its logic and radio beacon in C, and a simulator that flies the program on a computer |
@@ -94,6 +94,7 @@ python dashboard.py --demo      # a made-up flight, marked as simulated
 - No test has used a real board, GPS receiver or radio.
 - The satellite messages are left out of the logger board program unless it is built with `--satellite`. The serial adapter it needs has not been chosen. The LoRa code is not in the flight program, because the planned radio module is neither bought nor cleared.
 - The battery reading needs two resistors (100 kohm and 10 kohm) that are not on the parts list, and the chip temperature is only a rough stand-in for a board temperature probe. Neither has been checked on a board.
+- What large space programs do that costs nothing, and what each of these habits still lacks here: `docs/PRACTICES.md`.
 - What could fail, how we would see it and what guards against it today: `docs/FAILURE_MODES.md`.
 - The form for what is really built, weighed, loaded and tested: `docs/AS_BUILT.md`. It is empty, because nothing has been built.
 - Which test shows that each mission requirement is met, and which requirements have none: `docs/REQUIREMENTS_TRACE.md`.

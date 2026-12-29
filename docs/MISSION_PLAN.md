@@ -107,8 +107,9 @@ The link is "proved" only if the criteria below are met with logged data, not an
 
 ### 4.3 Chase / recovery segment
 
-- Chase vehicle with: Starlink backhaul, LoRa mobile receiver, backup-tracker receiver (ham/APRS or cellular tracker app as applicable), recovery kit (gloves, cutting tools, land-access courtesy kit, water).
-- Pre-flight trajectory prediction (standard HAB predictors using forecast winds) run the morning of flight; chase positions pre-planned against the predicted landing ellipse.
+- Chase vehicle with: Starlink backhaul, LoRa mobile receiver, backup-tracker receiver (ham/APRS or cellular tracker app as applicable), recovery kit: gloves, cutting tools, first-aid kit, lamp, whistle, a map that works without a network, a throw line with a bean bag for a payload in a tree, land-access courtesy kit, and in great heat a litre of water for each person and hour on foot. Nobody climbs, and nobody throws anything near a power line.
+- Pre-flight trajectory prediction (standard HAB predictors using forecast winds) run the morning of flight; chase positions pre-planned against the predicted landing ellipse. The surface wind that is forecast at the landing place counts too: over 10 mph (our own value) the launch waits, because the parachute can drag the box over open ground until somebody is there.
+- **Label for a finder** (proposed), weatherproof, on three sides of the box, on the parachute and on each cut-down: "Harmless science balloon. Please do not open it, there are battery cells inside, and do not touch the wires. AlgoChains, flight NUMBER, please write to ADDRESS." The number and the address do not stand in this public plan. No telephone number is printed. A reward is offered only if the owner agrees. Whoever packs the box checks that every label is there.
 - **Crew rule: a Flight Director plus at least one hands-on helper on site, for every flight. Two helpers are preferred.** No helper, no flight.
   - The Flight Director runs the checklist, calls go/no-go, runs the ground station and tracks. The Flight Director does no hands-on work.
   - The helpers move the helium, tie, fill and release the balloon, and recover the payload. They read the checklist back before the fill.
@@ -117,6 +118,18 @@ The link is "proved" only if the criteria below are met with logged data, not an
   - No chase during the flight. Everyone stays with the ground station until landing, then drives to the last reported position.
   - A contact at home holds the route and raises the alarm if a check-in is missed.
 - **Key for the seals:** each beacon carries a seal, as long as the payload has a whole key in its memory, so that the ground can tell our beacons from somebody else's. The key is made for one flight, after the last rehearsal: `python ground/seal.py new NAME.key`. One copy goes to the payload's card as `SEAL.KEY`, one stays on the ground station's computer. It is never filmed, sent or published, also not after the flight: with it anybody can make beacons that pass as ours. A rehearsal has a key of its own.
+- **Low wind.** Light streamers on a pole, or a small balloon on a thread that is pulled in again, show before the fill where the wind near the ground will carry the balloon. If that is towards trees, wires or people, the launch point moves or the launch waits. No small balloon is let go for this.
+- **Launch circle.** Before gas flows, a circle of 30 m (100 ft) around the balloon is marked. Only the crew goes inside, and nobody stands downwind. Spectators stand upwind, with one named person who has no other task. The size is our own cautious choice: NASA's ground safety plan for balloons scales the cleared area with the length of the train, and its balloons are many times larger.
+- **Helium and filling.** Nobody fills before the balloon maker's sheet and the gas supplier's instructions are here, together with a regulator and a filling hose that are made for this gas and this cylinder. What they say leads. Our own rules come on top: the cylinder stands upright and tied, with its cap on until it is used, and whoever works at it wears safety glasses. Gloves on, a clean smooth sheet on the ground, fill slowly, and stop at half full to look for holes and listen for leaks.
+- **Stop list**, read aloud before the fill, from paper. The emergency number and the place are written on that paper by hand, because they do not belong in this public plan. Anybody may call STOP at any time, and nobody asks why until it is done:
+  - somebody in the circle of 30 m or downwind who does not belong there
+  - a gust over the limit, thunder or lightning, an aircraft near
+  - a line that is caught, a knot that slips, a hole in the balloon
+  - a release that does not go as planned
+
+  The balloon stays on its anchor or is tied there again. Then all leave the circle, upwind. With thunder or lightning: at once into a car with a metal roof. Nobody tries again in a hurry: a hold, a new T-0, and what got old is asked again. A balloon with a hole is not repaired and does not fly. Empty it by its neck, face away. If the balloon or its line hangs in a power line: nobody touches it, call its owner.
+- **When the wait gets longer:** the minutes of the bought cut-down run on the ground too (`CUTDOWN_PART101_STUDY.md`, end of section 3.6). Write down when its launch tune played. Once the wait has used up the minutes that were planned for it, take a cell out, start it again and wait for the tune, all before the balloon is lifted.
+- **What these rules lean on:** the ground safety plan of NASA's balloon facility (National Scientific Balloon Facility, part of RSM-93, sections 2.2.3, 3.4.2, 3.4.5, 3.5.2 and 3.7.1) and Manual 10-1402 of the National Weather Service (sections 3.6 and 4.5, appendices C and K). Both are written for other balloons, so where a number is ours, it says so.
 
 ---
 
@@ -128,7 +141,7 @@ The link is "proved" only if the criteria below are met with logged data, not an
 
 ### Phase 1 — Build, Test, Fly the Balloon Satellite
 **Work:** procure parts (post-G0 only); bench build; environmental and range tests (§8); Flight 1; recovery; data analysis; video release.
-**GATE G1 — Flight readiness (hard):** all §8 tests passed or formally waived in writing by the Flight Director with the risk noted; the two cut-downs shown in T9 to be independent of each other also in their rigging, so that no swivel, ring, tape or piece of cord can hold the balloon after either one has cut; no cut or torn link that leaves a cut-down on the balloon (proposed); the weak link measured in T4; regulatory checklist (§6) complete including NOTAM filed; the hands-on helper confirmed and on site (§4.3); weather within limits on the day (surface winds within the ops checklist limits; predicted drift within the limit for the month, with a recovery plan for the predicted landing area: at most 200 km from May to September, and never over 400 km in any month. The predicted drift is the 90th percentile of an ensemble forecast made the evening before, not its average, and a late-burst, slow-fall case must meet the same limit. That case can only stop a launch, never allow one that the other limits forbid; [DRIFT_STUDY.md](DRIFT_STUDY.md) gives the basis); backup tracker independently verified live that morning.
+**GATE G1 — Flight readiness (hard):** all §8 tests passed or formally waived in writing by the Flight Director with the risk noted; the two cut-downs shown in T9 to be independent of each other also in their rigging, so that no swivel, ring, tape or piece of cord can hold the balloon after either one has cut; no cut or torn link that leaves a cut-down on the balloon (proposed); the weak link measured in T4; an hour, shortly before, with somebody who did not write these documents, best a person who has flown a balloon: they name three ways to lose the payload before they read the failure table, and then all of us list the five things that must be true for a safe flight, how we know each, and what would show on the day that it is not (proposed); regulatory checklist (§6) complete including NOTAM filed; the hands-on helper confirmed and on site (§4.3); weather within limits on the day (surface winds within the ops checklist limits; predicted drift within the limit for the month, with a recovery plan for the predicted landing area: at most 200 km from May to September, and never over 400 km in any month. The predicted drift is the 90th percentile of an ensemble forecast made the evening before, not its average, and a late-burst, slow-fall case must meet the same limit. That case can only stop a launch, never allow one that the other limits forbid; [DRIFT_STUDY.md](DRIFT_STUDY.md) gives the basis); backup tracker independently verified live that morning.
 **GATE G2 — Post-flight:** onboard log + ground log reconciled against §3 criteria; verdict (full / partial / failure per §3.4) published with the data, whatever it is.
 
 ### Phase 2 — Rockoon Test (partner-led rocket segment)
@@ -162,12 +175,29 @@ Key operating rules for unmanned free balloons (verify current text of §§101.3
   | At least every two hours in flight | Record the position, and send it if they ask | §101.39(a) |
   | One hour before the descent begins. In the planned flight that is about 45 minutes after the release | Position, altitude, the forecast time of passing 60,000 ft, the forecast path, and the time and place of the landing. If the descent begins early, report at once (our rule) | §101.39(b) |
   | At once, if no position was recorded for two hours, and again when it is found | The last position and the new forecast | §101.39(c) |
+  | At once, if the flight does not end as planned: it floats, or a cut-down that was due did not cut | What the card below says | Our rule |
   | When it is over | The end of the flight | §101.39(d) |
 
-- **Weather and daylight:** no launch if clouds cover more than half of the sky or the horizontal visibility is under five miles (§101.33(b), (c)), and none that would still be below 60,000 ft after sunset, because the balloon carries no lights (§101.35(b)).
+- **The notice has eight points** (§101.37(a)). They are filled in before anybody calls, and read from this list:
+
+  1. how the balloon is called
+  2. date and time of the launch
+  3. place of the launch
+  4. height at which it will fly
+  5. forecast path, and the time until it passes 60,000 ft
+  6. length and diameter of the balloon, length of the suspension, weight of the payload, length of an antenna that hangs down
+  7. how long the flight takes
+  8. forecast time and place of the landing
+
+  These can be two calls: the notice goes to the nearest air traffic control facility, and the NOTAM to Flight Service, which also asks for the caller's name, address and telephone number and takes nothing more than seven days ahead (FAA Order JO 7930.2U, section 6-1-5). Ask whether a NOTAM for the landing area is wanted too.
+- **A card for a flight that does not end as planned** is filled in before the launch, because a controller will ask for just this (FAA Order JO 7210.3, section 19-5-2): the last position and the estimated one, how long it can stay up at most, what on board is dangerous (battery cells and two hot wires), its colours, that it has no lights, whether we can still cut it down, and the telephone number of the tracking station. The orders bind the controllers and not us. That we call at once is our own rule.
+- **Weather and daylight:** no launch if clouds cover more than half of the sky or the horizontal visibility is under five miles (§101.33(b), (c)), and none that would still be below 60,000 ft after sunset, because the balloon carries no lights (§101.35(b)). Thin high cloud counts as cloud: when the rule was written, a request to leave it out was refused (29 FR 46, 1964). Our own rule: the planned landing is at least an hour before sunset, so that a late burst and the search still have light.
+- **Thunderstorms and aircraft:** no fill and no release while the weather radar shows a thunderstorm within 10 nautical miles (19 km), or within 15 minutes of the last thunder or lightning. The release also waits while an aircraft is seen or heard near. The sources are those of §4.3.
+- **GPS tests:** the government sometimes disturbs GPS for announced tests, and both of our position sources need GPS. The Coast Guard's Navigation Center lists the days, and pilot notices with the words "GPS TESTING" give the hours. If a test overlaps with our path and our hours, the launch waits.
 - **Tracking & termination:** balloon must carry required position-reporting / be trackable per Part 101 and must have a reliable cut-down/termination capability; radar-reflective device requirements (§101.35) checked for our train configuration.
 - **OPEN: ending the flight of the balloon itself (§101.35(a)(2)).** The rule asks for two independent ways, besides the two cut-downs for the payload. No pair is chosen (`CUTDOWN_PART101_STUDY.md` section 4), so this point is not covered and the checklist of this section is not complete.
 - **Two independent tracking means** are carried regardless (§4.1 backup tracker) — regulatory compliance and recovery insurance in one.
+- **What a registration is not.** An entry in SAM.gov and a CAGE code are identifiers for doing business with the government. They make nobody a government body, they permit no flight and no radio, and they change nothing about Part 101. Two offers for small companies are free: advice from the [APEX Accelerators](https://www.apexaccelerators.us/) and programs from the [NASA Software Catalog](https://software.nasa.gov/), some of which need a government contract.
 
 ### 6.2 FCC / amateur radio considerations
 
@@ -234,7 +264,7 @@ Selection criteria (Phase 0 shortlist scored against these):
 
 ## 8. Test plan — nothing flies untested
 
-All tests are pass/fail against written criteria, logged, and filmed (test footage is series content). A failed test loops back to design; Gate G1 (§5) requires this table complete.
+All tests are pass/fail against written criteria, logged, and filmed (test footage is series content). A failed test loops back to design; Gate G1 (§5) requires this table complete. How each test is done stands in [BENCH_TESTS.md](BENCH_TESTS.md). Four smaller sheets there belong to it: W (weighing, part of T4), V (shaking by hand, after T1), A (radios on, part of T6), and B (faults on the real logger board). What was expected and what was measured in flight goes into [AFTER_FLIGHT.md](AFTER_FLIGHT.md).
 
 | # | Test | Method | Pass criterion |
 |---|------|--------|----------------|
@@ -270,6 +300,8 @@ Assumes Gate G0 (funding) is the pacing item; the clock below starts at **W1 = t
 ---
 
 ## 10. Risk register
+
+Low, Medium and High are our judgment. Nobody has measured them. They set the order of the work, and never allow a launch.
 
 | # | Risk | Likelihood / impact | Mitigation (in this plan) | Residual |
 |---|------|--------------------|---------------------------|----------|
