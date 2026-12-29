@@ -1,7 +1,7 @@
 id,part,low_c,high_c,rating_of,place,top_m,source
 B1,Energizer L91 cells,-40,60,part,inner,,https://batteryguy.com/media/files/technical-docs/tech-spec-sheets/l91-spec.pdf
 B2,5 V converters (MPM3610 board),-40,125,chip,inner,,https://www.digikey.ca/en/products/detail/monolithic-power-systems-inc/MPM3610GQV-P/5299007
-B3,Heater switch (AO3406 board),,,none,inner,,https://www.adafruit.com/product/5648
+B3,Heater switch (AO3406 board),-55,150,chip,inner,,https://cdn-shop.adafruit.com/product-files/5648/5648_ds_AO3406.pdf
 F1,FPGA on the iCEBreaker (iCE40UP5K-SG48I),-40,100,chip,inner,,https://pages.hmc.edu/brake/class/e155/fa23/assets/doc/FPGA-DS-02008-2-0-iCE40-UltraPlus-Family-Data-Sheet.pdf
 F2,12 MHz clock on the iCEBreaker (SiT2001 in the maker's first drawing),-40,85,similar part,inner,,https://www.sitime.com/datasheet/SiT2001
 L1,Logger (chip of the OpenLog Artemis),-40,85,chip,inner,,https://contentportal.ambiq.com/documents/20123/388385/Apollo3-Blue-SoC-Product-Brief.pdf
@@ -10,7 +10,7 @@ G1,GPS (MAX-M10S),-40,85,chip,inner,80000,https://content.u-blox.com/sites/defau
 S1,Box sensor (BME280),-40,85,chip,inner,,DESIGN_BLUEPRINTS.md section 8 item 5
 S2,Motion sensor (ICM-20948),-40,85,chip,inner,,https://www.digikey.com/en/products/detail/tdk-invensense/ICM-20948/6623535
 S3,Outside probe board (MCP9601),-40,,chip,inner,,POWER_HEATING_BUDGET.md section 11
-S4,Outside probe wire (type K),,,none,outside,,https://www.adafruit.com/product/270
+S4,Outside probe wire (type K),-73,482,similar part,outside,,https://datasheet.octopart.com/TT-K-40-SLE-100-Omega-Engineering-datasheet-180572161.pdf
 R1,Satellite modem (RockBLOCK 9603),-40,85,part,inner,,https://docs.groundcontrol.com/iot/rockblock/specification/physical-environmental-properties
 R2,Serial adapter (SC16IS750 board),-40,95,chip,inner,,https://www.nxp.com/docs/en/data-sheet/SC16IS740_750_760.pdf
 R3,Radio candidate (Wio-SX1262-1W),-40,85,part,inner,,https://files.seeedstudio.com/products/100013283/src/Wio-SX1262-1W%20Wireless%20Module%20Datasheet.pdf
