@@ -74,11 +74,13 @@ def flight():
         t += 0.5
 
 
-def run(case, nested=None, warmer_w=0.0, warmers_fade=True, hold=None, heater_max=10.0, wall=p.WALL_M, start=15.0):
+def run(case, nested=None, warmer_w=0.0, warmers_fade=True, hold=None, heater_max=10.0, wall=p.WALL_M, start=15.0,
+        force_heater=False, heater_wh=None):
     """Coldest cell and avionics temperature (C), heater energy (Wh) and heater peak (W).
 
     nested "cells" gives the cells their own 20 mm foam box, 120 x 75 x 45 mm inside. nested "core" is a
     180 x 130 x 70 mm one that also holds the flight electronics. hold is a thermostat on that box.
+    force_heater leaves the pads on until heater_wh is gone, for the stuck-on case in POWER_HEATING_BUDGET.md section 11.
     """
     c = CASES[case]
     k = c["k"]
@@ -106,7 +108,9 @@ def run(case, nested=None, warmer_w=0.0, warmers_fade=True, hold=None, heater_ma
             q_low = wall_flow(lower, air_k, h, walls[1], outer[1], absorbed)
             between = decks * (upper - lower)
             to_deck = box * (cells - lower)
-            heater = heater_max if hold is not None and cells < hold + 273.15 else 0.0
+            remaining = None if heater_wh is None else max(heater_wh * 3600 - joules, 0.0)
+            allowed = heater_max if remaining is None else min(heater_max, remaining / 5)
+            heater = allowed if force_heater or (hold is not None and cells < hold + 273.15) else 0.0
             upper += 5 * ((0 if moved else p.CORE_W) + camera - q_up - between) / ((UPPER_KG - moved) * CP)
             lower += 5 * (between + to_deck - q_low) / (LOWER_KG * CP)
             cells += 5 * (warm + heater + (p.CORE_W if moved else 0) - to_deck) / ((CELLS_KG + moved) * CP)

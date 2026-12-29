@@ -167,7 +167,7 @@ Lines 1 to 5 are mistakes that the simulated board found in the flight program. 
 | Damaged beacons accepted | None |
 | Restarts | None: `bench.py` shows 1 start |
 | Heard, but not on the card (proposed) | None. `bench.py` compares every field, not only the number |
-| Clock packets on the card (proposed) | `bench_clock.py` says PASS: no number missing, one start of the FPGA, and the newest packet that each beacon names is on the card. "NO FPGA DATA" is a fault of its own: check the wire and the version of the logger's program |
+| Clock packets on the card | `bench_clock.py` says PASS, ruled 2026-12-28: no number missing, one start of the FPGA, and the newest packet that each beacon names is on the card. "NO FPGA DATA" is a fault of its own: check the wire and the version of the logger's program |
 
 ## V. Shaking by hand (proposed)
 
@@ -193,7 +193,7 @@ This finds loose plugs and cells. It proves no level of vibration: NASA's [stand
 | Limit | Pass |
 |---|---|
 | Time at the coldest point | At least 2 hours, beacons and clock records without a break |
-| Clock packets on the card (proposed) | `bench_clock.py` says PASS, as in T1 |
+| Clock packets on the card | `bench_clock.py` says PASS, as in T1 |
 | Restarts | None |
 | Coldest cell | Never below −30 °C. If the design cannot hold that, the design changes, not the number |
 | Hottest cell | Never above 60 °C, the maker's limit, also in the ground hold |
@@ -201,7 +201,7 @@ This finds loose plugs and cells. It proves no level of vibration: NASA's [stand
 | Energy until empty, heater string of 4 cells at −30 °C | At least 11.3 Wh, measured. Below 7.5 Wh it cannot fly |
 | Hottest air in the closed inner box, ground hold | Written down. Proposed limit: 55 °C (`THIN_AIR.md`) |
 | Lowest pack voltage while a radio sends (proposed) | At least 5.9 V, on the meter. The logger misses short dips |
-| Logger's temperature against the crystal's (proposed) | No reading more than 2 °C from the line, from at least 10 readings over at least 30 °C. See below |
+| Logger's temperature against the crystal's | No reading more than 2 °C from the line, from at least 10 readings over at least 30 °C. Ruled 2026-12-28, see below |
 | Camera | Runs at 1080p from a full battery until it stops by itself. Write down for how long. At least 60 minutes without a gap (proposed). The filming plan is written from this figure (`PART_LIMITS.md`, point 5) |
 | Backup tracker | Reports its place outdoors afterwards, once upright and once on its side |
 
@@ -214,7 +214,7 @@ This finds loose plugs and cells. It proves no level of vibration: NASA's [stand
 **The logger's temperature against the crystal's.** The clock result is drawn over a temperature, and in flight only the logger's own chip gives one. So tape a thermometer to the part that makes the FPGA's clock. On the iCEBreaker that is U7, the five-legged part marked 12 MHz in the drawing. These sheets call it the crystal. Read it every 5 minutes while it gets colder and also, if the payload still runs, while it warms up again. Write each reading down as minutes since the payload was switched on, and degrees, in a file with the first line `minutes,celsius`. Then run `python analysis/bench_clock.py FOLDER --crystal READINGS.csv`.
 
 - It lays a straight line through crystal against logger. A steady difference is no fault, because the line takes it out. A crystal that lags behind the logger, or jumps, is one.
-- **Why 2 °C (proposed, [estimated]).** U7 is most likely a silicon clock of ±25 ppm from −40 to 85 °C ([PART_LIMITS.md](PART_LIMITS.md)). If its error ran evenly from one end to the other, 2 °C would be 0.8 ppm. It can be steeper in places, and its maker does not say how much. For the quartz crystal of the UPduino, our fallback, 2 °C are up to 3.4 ppm at −40 °C.
+- **Why 2 °C (ruled 2026-12-28, the reason is [estimated]).** U7 is most likely a silicon clock of ±25 ppm from −40 to 85 °C ([PART_LIMITS.md](PART_LIMITS.md)). If its error ran evenly from one end to the other, 2 °C would be 0.8 ppm. It can be steeper in places, and its maker does not say how much. For the quartz crystal of the UPduino, our fallback, 2 °C are up to 3.4 ppm at −40 °C. The ruling asks for the limit to be worked out again if the part's real rating is not ±50 ppm. Worked out for ±25 ppm: 2 °C are then worth less than for the quartz crystal it was ruled for, so the limit stays.
 - **So let T2 measure it.** With the GPS pulse in the same run, the program prints how fast the clock changed for each degree and what 2 °C are worth. If that is more than 3.4 ppm, the 2 °C are too loose.
 - If it fails, the drift chart may not be drawn over the logger's temperature. The FPGA's crystal then needs a sensor of its own, or the chart says how far off its temperatures can be.
 - The FPGA must not start again during the run. The program uses only the readings from before that.
@@ -245,6 +245,21 @@ No chamber: write down that the test was not done. A paper review is not a pass,
 | Height for the real electronics (proposed) | At least 1.3 m, which hits at 5 m/s |
 | Afterwards | One hour of T1 passes, and the cut-down's pin wire is whole |
 | Backup tracker (proposed) | Reports its place outdoors afterwards, with the box as it fell, on each side and upside down |
+
+**Where the height comes from.** A drop from rest with no drag [assumed] hits at √(2gh), so the height is v² / (2g). g is 9.80665 m/s² (`analysis/flight_budget.py`). The height is that of 5 m/s, the landing *limit* of section 6.5: 1.27 m, rounded up to 1.3 m. The landing on paper is softer. This drop puts 450 g in the bays, as flight 1 does. The paper landing of that case on a 35 °C day at 1,500 m, with the heavier cut-downs and the reflector, is 4.60 m/s [estimated, FLIGHT_BUDGET.md section 2, the landing that decides]. That is 1.08 m. Drag over a metre is left out: the box without a parachute falls at about 21 m/s [estimated], so at 4.6 m/s drag is a few percent of its weight [assumed]. Reproduce with `python analysis/drop_height.py`.
+
+<!-- table: python analysis/drop_height.py --write -->
+
+| Case | Landing speed | Drop from rest |
+|---|---|---:|
+| Design, full bays, sea level | 4.2 m/s | 0.90 m |
+| Design, full bays, 1,500 m | 4.5 m/s | 1.03 m |
+| Flight 1, 35 °C at 1,500 m | 4.60 m/s | 1.08 m |
+| 5 m/s limit | 5.0 m/s | 1.27 m |
+
+<!-- end of table -->
+
+Every speed in that table is [estimated] except the 5 m/s limit, which is the mission target. The first two rows are FLIGHT_BUDGET.md section 1, rounded as that table is. The third is the landing that decides on paper. The real electronics fall from the last row's height and not from the third's: every mass and the parachute's drag are still estimates, and the wind adds to the speed. A set that only survives the landing we expect has nothing to spare.
 
 **The flat drop may be the hardest one (proposed, [estimated]).** The base is large and stiff for so light a box. Without feet the foam would hardly give way, and the bays on that floor could feel up to about 920 times their weight for an instant. So the box has four foam feet (`DESIGN_BLUEPRINTS.md` section 1.2). By calculation they bring it down to about 100 times at 5 m/s. From 3 m they may be crushed flat, so use new feet for each drop from that height and measure how far the old ones were crushed. Look at the inner box too: it stands on two short strips and must still be level. Look also at the slit in the south strip that holds the converter's plate.
 
@@ -292,6 +307,13 @@ Pass: 3 out of 3 at or below the limit, steady, no tangled lines. No line loops 
 |---|---|
 | At 10 km | Packets are decoded |
 | Left over at 10 km | At least 20 dB, which is the step from 10 to 100 km. Expected about 37 dB without the ground's effect |
+
+**The radio's bridge, first, on the bench and without an antenna.** The plan since 2026-12-28 is a Wio-SX1262-1W module behind an I2C-to-SPI bridge on the Qwiic wires ([RADIO_CONNECTION.md](RADIO_CONNECTION.md)). Whatever sends goes into a dummy load, by the rules for bench work.
+
+| Limit | Pass |
+|---|---|
+| The radio code through the bridge | `radio.c`, unchanged, resets the chip before every beacon, and reads back what it wrote |
+| A bridge that hangs, with each data wire held down in turn | GPS, sensors and satellite modem answer again once the logger has switched the Qwiic power off and on (failure row L2). A bridge that stays shorted keeps them all down: write that down |
 
 ## A. All radios on, outdoors (second part of T6)
 
