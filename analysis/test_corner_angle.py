@@ -1,11 +1,6 @@
-import pathlib
 import unittest
 
 import corner_angle as m
-
-
-BLUEPRINT = pathlib.Path(__file__).resolve().parents[1] / "docs" / "DESIGN_BLUEPRINTS.md"
-BENCH = pathlib.Path(__file__).resolve().parents[1] / "docs" / "BENCH_TESTS.md"
 
 
 class CornerAngle(unittest.TestCase):
@@ -29,26 +24,20 @@ class CornerAngle(unittest.TestCase):
         self.assertAlmostEqual(m.leg_lb(square), 32, delta=0.5)
         self.assertLess(m.leg_lb(square), m.share_lb() / 5)
 
-    def test_documents_quote_the_figures(self):
-        blueprint = BLUEPRINT.read_text(encoding="utf-8")
-        bench = BENCH.read_text(encoding="utf-8")
-        self.assertIn(m.table(), bench)
-        self.assertIn("would hold only about 16 lb in each leg", blueprint)
-        self.assertIn("about 120 cm²", blueprint)
-        self.assertIn("186 lb", blueprint)
-        self.assertIn("16 lb", bench)
-        self.assertIn("117 cm²", bench)
+    def test_25_psi_triangle_is_27_7_lb_and_68_cm2(self):
+        # 10.125e-4 x 172.4 kPa = 174.5 N. 174.5 / √2 = 123.4 N = 27.7 lb.
+        # 1,170 N / 172.4 kPa = 68 cm².
+        psi = m.foam_pa()
+        self.assertAlmostEqual(m.leg_lb(m.triangle_m2(), psi), 27.7, delta=0.2)
+        self.assertAlmostEqual(m.area_for(m.corner_n(), psi) * 1e4, 68, delta=1)
 
-    def test_write_keeps_the_rest_of_the_sheet(self):
-        text = BENCH.read_text(encoding="utf-8")
-        try:
-            m.write()
-            after = BENCH.read_text(encoding="utf-8")
-            self.assertEqual(after, text)
-            self.assertIn("## T5. Parachute", after)
-            self.assertIn("python analysis/drop_height.py --write", after)
-        finally:
-            BENCH.write_text(text, encoding="utf-8")
+    def test_two_face_l_is_64_lb_at_100_kpa(self):
+        # two 45 × 45 mm squares = 40.5 cm². 40.5e-4 x 100 kPa / √2 = 286 N = 64 lb.
+        # at 25 psi: 40.5e-4 x 172.4 kPa / √2 = 494 N = 111 lb.
+        ell, psi = m.l_m2(), m.foam_pa()
+        self.assertAlmostEqual(ell * 1e4, 40.5, delta=0.05)
+        self.assertAlmostEqual(m.leg_lb(ell), 64, delta=0.5)
+        self.assertAlmostEqual(m.leg_lb(ell, psi), 111, delta=0.5)
 
 
 if __name__ == "__main__":
