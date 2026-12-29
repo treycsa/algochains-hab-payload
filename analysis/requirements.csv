@@ -14,7 +14,7 @@ RQ12,3.4,Reach 30 km,Flight,covered,paper,test_model_agrees_with_past_flights,"T
 RQ13,3.4,Payload recovered with its log intact,T4;T5;T10;Flight,covered,compiled,test_card_flag_follows_the_card;test_card_misses_beacons;test_card_ends_early,,
 RQ14,2.1,Flight board and ground twin run the same logic and packet format,Check,covered,software,firmware/timestamp/sim/check_boards.py;firmware/timestamp/sim/check_sim.py;firmware/timestamp/sim/test_twin.py,"Built with free tools and proved the same as the source, on paper. No file has been loaded on its board, and the maker's tool has not confirmed the timing","Run build.tcl in Vivado, then load that file for T1"
 RQ15,2,The Nexys board never flies,Check,covered,paper,,,
-RQ16,2,Nothing is bought before the full amount is raised,Check,covered,paper,,,
+RQ16,2,Nothing is bought before sponsor money that has arrived covers it (gate G0),Check,covered,paper,,,
 RQ17,4.1,GPS keeps reporting above 18 km,T8,covered,software,test_gps_setup_message;test_gps_setup_repeats_until_confirmed_and_after_a_power_loss,"T8 accepts the maker's documents, so the first real proof is the flight",
 RQ18,4.1,"Two independent cut-downs, and either one can end the flight",T9,covered,software,test_cuts_on_time_six_times_and_stops;test_restarts_in_flight_do_not_stop_the_cut,,
 RQ19,4.1,A cut-down releases the torn balloon after burst,T9,covered,paper,,,

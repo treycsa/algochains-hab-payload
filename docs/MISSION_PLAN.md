@@ -212,12 +212,12 @@ Selection criteria (Phase 0 shortlist scored against these):
 | Batteries, warmers, box | 152.44 |
 | Shipping and sales tax on these, 10% | 270.84 |
 | **Priced lines** | **2,979.27** |
-| Open candidates: priced, not chosen for good, before their shipping and tax | 224.69 |
-| **Priced lines and candidates** | **3,203.96** |
-| **Left under the cap** | **1,796.04** |
+| Open candidates: priced, not chosen for good, before their shipping and tax | 246.91 |
+| **Priced lines and candidates** | **3,226.18** |
+| **Left under the cap** | **1,773.82** |
 | **Cap** | **5,000.00** |
 
-**What still has to come out of the $1,796.04.** None of it has a price from a shop. After the three amounts below, $1,096.04 are left for the rest:
+**What still has to come out of the $1,773.82.** None of it has a price from a shop. After the three amounts below, $1,073.82 are left for the rest:
 
 - the small parts that PARTS_LIST names without a price
 - travel and fuel for test and flight days, and site fees: $150 set aside

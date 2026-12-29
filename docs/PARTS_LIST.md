@@ -111,8 +111,8 @@
 **Status: priced lines UNDER budget by $2,020.73. Purchases: ZERO.** Lines marked OPEN are priced as candidates and are not chosen yet. These are not in the total yet:
 
 - a fill scale that reads to 50 g or better: candidate $10.99, OPEN
-- two power meters for T2, one for each string: Adafruit INA228 (PID 5832), $14.95 each, $29.90 together, OPEN. No meter is owned, so B rows 9 and 10 wait for them too. The ground station's Raspberry Pi, next line, reads them
 - **a bridge between the logger and the radio module**, from I2C to SPI (`RADIO_CONNECTION.md`, way C). Candidate: the maker's test board for the NXP SC18IS606, $22.22, OPEN. The price of the chip alone was not looked up, and nobody has checked that the board fits the box.
+- two power meters for T2, one for each string: Adafruit INA228 (PID 5832), $14.95 each, $29.90 together, OPEN. No meter is owned, so B rows 9 and 10 wait for them too. The ground station's Raspberry Pi, next line, reads them
 - **a Raspberry Pi for the ground station. It was missing here:** the LoRa bonnet above works only on one, and none is owned or listed. Candidate Raspberry Pi 3 Model B, [$35.00](https://www.canakit.com/raspberry-pi-3-model-b.html), with its [power supply](https://www.pishop.us/product/raspberry-pi-12-5w-power-supply-us-white/), $8.80, together $43.80, OPEN. It also records both power meters (`ground/meter.py`), and the 128 GB card listed above, which suits neither flight job, can be its card. The cheaper Zero 2 W with header ($19.80 to $20.75) was sold out at two shops
 - the heater's own cells, ruled 2026-12-27: one more 8-pack ($17.49), a second pad ($7.95) and a second switch ($3.95), together $29.39, OPEN
 - three holders for four cells each, two for the main string and one for the heater: [Adafruit 3859](https://www.adafruit.com/products/3859), $2.95 each, $8.85 together, OPEN
@@ -126,7 +126,7 @@
 - a piece of aluminium sheet, 40 × 40 × 0.5 mm, for the converter of the experiment bays, and 1.5 mm birch plywood for its holder, the camera's plate and the corner angles
 - a low-pressure sensor, if pressure is wanted above 9 km
 
-**Priced candidates together: $224.69.** With them the list comes to **$3,203.96**, which leaves **$1,796.04** of the $5,000. That is before their shipping and tax and before everything in the list that has no price. Nothing is ordered. The room is not a reason to buy more: each new line still needs its own reason. If money gets short, the outside-air probe and the safety lines may not be cut.
+**Priced candidates together: $246.91.** With them the list comes to **$3,226.18**, which leaves **$1,773.82** of the $5,000. That is before their shipping and tax and before everything in the list that has no price. Nothing is ordered. The room is not a reason to buy more: each new line still needs its own reason. If money gets short, the outside-air probe and the safety lines may not be cut.
 
 **The budget was $3,000 until 2026-12-27.** The project owner raised it to $5,000 that day. This answers the open question whether the list may go over $3,000. A part is ordered only when sponsor money that has really arrived covers it (gate G0 in `MISSION_PLAN.md`). None has arrived yet.
 

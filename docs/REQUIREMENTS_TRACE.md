@@ -80,7 +80,7 @@ The table comes from `analysis/requirements.csv`, which also names the software 
 | RQ13 | 3.4 | Payload recovered with its log intact | T4, T5, T10, Flight | compiled | - | - |
 | RQ14 | 2.1 | Flight board and ground twin run the same logic and packet format | Check | software | Built with free tools and proved the same as the source, on paper. No file has been loaded on its board, and the maker's tool has not confirmed the timing | Run build.tcl in Vivado, then load that file for T1 |
 | RQ15 | 2 | The Nexys board never flies | Check | paper | - | - |
-| RQ16 | 2 | Nothing is bought before the full amount is raised | Check | paper | - | - |
+| RQ16 | 2 | Nothing is bought before sponsor money that has arrived covers it (gate G0) | Check | paper | - | - |
 | RQ17 | 4.1 | GPS keeps reporting above 18 km | T8 | software | T8 accepts the maker's documents, so the first real proof is the flight | - |
 | RQ18 | 4.1 | Two independent cut-downs, and either one can end the flight | T9 | software | - | - |
 | RQ19 | 4.1 | A cut-down releases the torn balloon after burst | T9 | paper | - | - |
