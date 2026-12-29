@@ -111,9 +111,9 @@ def run(case, nested=None, warmer_w=0.0, warmers_fade=True, hold=None, heater_ma
             remaining = None if heater_wh is None else max(heater_wh * 3600 - joules, 0.0)
             allowed = heater_max if remaining is None else min(heater_max, remaining / 5)
             heater = allowed if force_heater or (hold is not None and cells < hold + 273.15) else 0.0
-            upper += 5 * ((0 if moved else p.CORE_W) + camera - q_up - between) / ((UPPER_KG - moved) * CP)
+            upper += 5 * ((0 if moved else p.ELECTRONICS_W) + camera - q_up - between) / ((UPPER_KG - moved) * CP)
             lower += 5 * (between + to_deck - q_low) / (LOWER_KG * CP)
-            cells += 5 * (warm + heater + (p.CORE_W if moved else 0) - to_deck) / ((CELLS_KG + moved) * CP)
+            cells += 5 * (warm + heater + (p.ELECTRONICS_W if moved else 0) - to_deck) / ((CELLS_KG + moved) * CP)
             joules += 5 * heater
         coldest = [min(coldest[0], cells - 273.15), min(coldest[1], upper - 273.15)]
         trace.append((minute, z, air_k - 273.15, cells - 273.15, upper - 273.15))

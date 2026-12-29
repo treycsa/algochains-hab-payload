@@ -27,7 +27,7 @@ The sheets for running the tests, with the proposed limits, are in [BENCH_TESTS.
 | Load of flight 1 | At most 450 g in the bays, until T5 has measured the parachute |
 | T5, parachute | The limit is for a landing at 1,500 m on a 35 °C day. That is 4.42 m/s at sea level |
 | T6, radio range | At least 20 dB to spare at 10 km. Then an hour outdoors with all radios on, once a radio is approved |
-| T2, cold | Energy measured for each string: main at least 10.8 Wh, heater at least 11.3 Wh, with the cells never below −30 °C. Camera and backup tracker in the same box. Hand warmers stay in the inner box, and a ground hold measures how hot they make the cells |
+| T2, cold | Energy measured for each string: main at least 11.4 Wh, heater at least 11.3 Wh, with the cells never below −30 °C. Camera and backup tracker in the same box. Hand warmers stay in the inner box, and a ground hold measures how hot they make the cells |
 | T9, cut-downs | Three cuts for each unit, one at −78 °C and one with a slack cord |
 | Weighing and cord | Added to T4 |
 | A command sent up | Not on flight 1 |

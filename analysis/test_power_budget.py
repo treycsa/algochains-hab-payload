@@ -5,8 +5,8 @@ import power_budget as p
 
 class Power(unittest.TestCase):
     def test_core_energy_is_the_sum_of_the_loads(self):
-        self.assertAlmostEqual(p.CORE_W, 0.52, places=2)
-        self.assertAlmostEqual(p.CORE_W * p.HOURS, 3.12, places=2)
+        self.assertAlmostEqual(p.CORE_W, 0.57, places=2)
+        self.assertAlmostEqual(p.CORE_W * p.HOURS, 3.42, places=2)
 
     def test_nameplate_uses_typical_cell_capacity(self):
         self.assertAlmostEqual(p.NAMEPLATE_WH, 42.0, places=1)
