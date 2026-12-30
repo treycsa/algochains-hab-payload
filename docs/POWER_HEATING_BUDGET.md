@@ -79,6 +79,7 @@ Each cell shows the **cold case / middle case**. The cold case has no sunlight, 
 | As drawn, 4 warmers that never fade | -55 / -40 | -69 / -53 | 0.0 / 0.0 |
 | Inner box, no heat | -62 / -49 | -73 / -59 | 0.0 / 0.0 |
 | Inner box, 4 warmers that fade | -59 / -44 | -72 / -58 | 0.0 / 0.0 |
+| Inner box, electric heat, -20 C | -20 / -20 | -69 / -56 | 10.8 / 6.9 |
 | Inner box, electric heat, -30 C | -30 / -30 | -70 / -57 | 7.5 / 3.9 |
 | Inner box, electric heat, -30 C, and 4 warmers that fade | -30 / -30 | -70 / -57 | 5.8 / 2.5 |
 
@@ -87,7 +88,7 @@ Each cell shows the **cold case / middle case**. The cold case has no sunlight, 
 **What this says**
 - **As drawn, the batteries fall below their −40 °C limit** in both cases. Even with warmers that fade, they cross it 45 to 53 minutes after launch and stay below it for about an hour and a half or more.
 - **Hand warmers alone do not fix it if they fade with oxygen.** Even warmers that never faded would leave the cold case at −55 °C.
-- **An inner box with an electric heater does fix it on paper.** Holding −30 °C takes 7.5 Wh in the cold case and 3.9 Wh in the middle one. A 6 W heater is enough.
+- **An inner box with an electric heater does fix it on paper.** Holding −30 °C takes 7.5 Wh in the cold case and 3.9 Wh in the middle one. A 6 W heater is enough. Holding −20 °C takes 10.8 Wh in the cold case and 6.9 Wh in the middle one, on the model's 10 W heater (section 11).
 - **The avionics deck still gets to about −57 to −70 °C.** Anything left outside the inner box must survive that.
 
 ## 6. Energy with the heater

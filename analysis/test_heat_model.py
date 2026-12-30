@@ -1,3 +1,6 @@
+import contextlib
+import io
+import pathlib
 import unittest
 
 import heat_model as h
@@ -60,6 +63,20 @@ class Heat(unittest.TestCase):
         self.assertAlmostEqual(cold40["wh"], 4.541667, delta=0.001)
         self.assertAlmostEqual(middle40["wh"], 1.388889, delta=0.001)
         self.assertEqual(f"{cold40['wh']:.1f} / {middle40['wh']:.1f}", "4.5 / 1.4")
+
+    def test_report_prints_hold_minus_20(self):
+        """POWER_HEATING_BUDGET.md section 11: -20 C is 10.8 / 6.9. report() OPTIONS used to omit it."""
+        paper = pathlib.Path(h.__file__).resolve().parent.parent.joinpath("docs", "POWER_HEATING_BUDGET.md")
+        paper = paper.read_text(encoding="utf-8")
+        self.assertIn("| −20 °C | 10.8 / 6.9 Wh |", paper)
+        self.assertIn("| Inner box, electric heat, -20 C | -20 / -20 | -69 / -56 | 10.8 / 6.9 |", paper)
+        self.assertIn({"nested": "core", "hold": -20.0}, [opt for _, opt in h.OPTIONS])
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            h.report()
+        text = said.getvalue()
+        self.assertIn("| Inner box, electric heat, -20 C | -20 / -20 | -69 / -56 | 10.8 / 6.9 |", text)
+        self.assertIn("| Inner box, electric heat, -30 C | -30 / -30 | -70 / -57 | 7.5 / 3.9 |", text)
 
     def test_heater_energy_follows_the_weight_inside(self):
         # Half and double of every mass the model carries, then the inner-box table:

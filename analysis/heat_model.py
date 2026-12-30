@@ -138,6 +138,7 @@ OPTIONS = [
     ("As drawn, 4 warmers that never fade", {"warmer_w": 4.0, "warmers_fade": False}),
     ("Inner box, no heat", {"nested": "core"}),
     ("Inner box, 4 warmers that fade", {"nested": "core", "warmer_w": 4.0}),
+    ("Inner box, electric heat, -20 C", {"nested": "core", "hold": -20.0}),
     ("Inner box, electric heat, -30 C", {"nested": "core", "hold": -30.0}),
     ("Inner box, electric heat, -30 C, and 4 warmers that fade", {"nested": "core", "hold": -30.0, "warmer_w": 4.0}),
 ]
