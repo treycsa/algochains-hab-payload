@@ -158,9 +158,25 @@ def rebuild():
         csv.writer(file, lineterminator="\n").writerows(out)
 
 
+def figures(values):
+    """Finite numbers. A blank, a word, or NaN that a damaged table can leave is skipped."""
+    good = []
+    for v in values:
+        try:
+            v = float(v)
+        except (TypeError, ValueError):
+            continue
+        if math.isfinite(v):
+            good.append(v)
+    return good
+
+
 def within(part, values):
     """The smallest of the values that so large a part of them does not exceed."""
-    return sorted(values)[math.ceil(part * len(values) - 1e-9) - 1]
+    good = figures(values)
+    if not good:
+        raise ValueError("no figures")
+    return sorted(good)[math.ceil(part * len(good) - 1e-9) - 1]
 
 
 def up(km):
@@ -182,9 +198,10 @@ def table():
         for name in [*MOMENTS, "up 20 high", "up 25 high", "burst high"]:
             moment, high = name.removesuffix(" high"), name.endswith("high")
             parts = [rows(how, moment, half) for half in (("high",) if high else ("made", "kept"))]
-            if min(map(len, parts)) >= FEWEST:
-                half, nine = (max(up(within(p, [float(r["miss_km"]) for r in some])) for some in parts) for p in (0.5, 0.9))
-                out[how][name] = half, nine, sum(map(len, parts)), len({r["date"] for some in parts for r in some})
+            nums = [figures(r["miss_km"] for r in some) for some in parts]
+            if min(map(len, nums)) >= FEWEST:
+                half, nine = (max(up(within(p, some)) for some in nums) for p in (0.5, 0.9))
+                out[how][name] = half, nine, sum(map(len, nums)), len({r["date"] for some in parts for r in some})
     return out
 
 
@@ -200,11 +217,13 @@ def summary():
         for how in predict.MISS:
             for moment in MOMENTS:
                 if some := rows(how, moment, half):
-                    miss, true, newest, late = ([float(r[k]) for r in some]
+                    miss, true, newest, late = (figures(r[k] for r in some)
                                                 for k in ("miss_km", "miss_km_true_ground", "newest_km", "minutes_late"))
+                    if not (miss and true and newest and late):
+                        continue
                     numbers = [f(v) for v in (miss, true) for f in (lambda v: within(0.5, v), lambda v: within(0.9, v), max)]
                     numbers += [within(0.5, newest), within(0.9, newest), statistics.median(late)]
-                    print(half, how, moment, len(some), len({r["date"] for r in some}), *(f"{v:.1f}" for v in numbers), sep=",")
+                    print(half, how, moment, len(miss), len({r["date"] for r in some}), *(f"{v:.1f}" for v in numbers), sep=",")
 
 
 if __name__ == "__main__":

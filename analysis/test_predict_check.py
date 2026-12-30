@@ -184,6 +184,14 @@ class Numbers(unittest.TestCase):
         self.assertEqual([c.within(p, list(range(10, 0, -1))) for p in (0.5, 0.9, 1)], [5, 9, 10])
         self.assertEqual(c.within(0.9, list(range(1, 12))), 10)
 
+    def test_an_empty_or_nan_list_is_not_a_figure(self):
+        """A saved table with no usable miss_km used to raise IndexError, and NaN was kept as a km."""
+        self.assertRaisesRegex(ValueError, "no figures", c.within, 0.5, [])
+        self.assertRaisesRegex(ValueError, "no figures", c.within, 0.9, [float("nan")])
+        self.assertRaisesRegex(ValueError, "no figures", c.within, 1, ["", "nan", "inf"])
+        self.assertEqual(c.within(0.5, [3, float("nan"), 1, 2]), 2)
+        self.assertEqual(c.figures(["1.5", "", "nan", "x", 4]), [1.5, 4])
+
     def test_the_plan_comes_from_the_days_that_were_used(self):
         rows = [{"half": h, "burst_m": b, "landing_m_s": v} for h, b, v in
                 (("made", "28000", "5"), ("made", "30000", "4"), ("made", "20000", "6"), ("kept", "1", "99"))]
@@ -219,6 +227,28 @@ class Numbers(unittest.TestCase):
             self.assertEqual(both["radio"]["burst high"], (0.2, 3.6, 10, 8))
             self.assertIn("\nhigh,radio,burst,10,8,0.1,3.5,20.0,", said)
             self.assertNotIn("burst high", table(kept, made, high - {("made", 5)})[0]["radio"])      # nine again
+
+    def test_a_damaged_saved_table_does_not_hide_later_good_rows(self):
+        """Blank and NaN miss_km used to stop the summary; the other moment still prints."""
+        def write(lines):
+            path.write_text("flight,date,half,heard,moment,miss_km,miss_km_true_ground,newest_km,minutes_late\n" + "\n".join(lines))
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(c, "TABLE", pathlib.Path(folder, "t.csv")) as path:
+            good = [f"k{i},2020-01-01,kept,radio,down 5,{0.51 + i},0,0,0" for i in range(10)]
+            good += [f"m{i},2020-01-11,made,radio,down 5,0.11,0,0,0" for i in range(10)]
+            bad = [line.replace("down 5", "burst").replace("0.11", "").replace(f"{0.51 + i}", "nan")
+                   for i, line in enumerate(good)]
+            write(good + bad)
+            some = [{"flight": f"{half}{i}", "burst_m": 31000, "half": half, "landing_m_s": 5, "date": "2020-01-01"}
+                    for half in ("kept", "made") for i in range(10)]
+            with mock.patch.object(c, "flights", lambda: some):
+                said = io.StringIO()
+                with contextlib.redirect_stdout(said):
+                    c.summary()
+                both = c.table()
+            self.assertIn("\nkept,radio,down 5,10,1,4.5,8.5,9.5,", said.getvalue())
+            self.assertNotIn("\nkept,radio,burst,", said.getvalue())
+            self.assertEqual(set(both["radio"]), {"down 5"})
+            self.assertNotIn("burst", both["radio"])
 
 
 class Read(unittest.TestCase):
