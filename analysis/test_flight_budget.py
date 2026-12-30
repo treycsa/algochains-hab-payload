@@ -1,7 +1,9 @@
+import math
 import statistics
 import unittest
 
 import flight_budget as f
+import requirements as r
 
 
 class Budget(unittest.TestCase):
@@ -68,6 +70,31 @@ class Budget(unittest.TestCase):
         self.assertGreater(f.landing(5, load, f.GROUND), f.LAND_LIMIT)
         self.assertAlmostEqual(f.BLUEPRINT["full bays"] + extra, 2.164, places=3)
         self.assertAlmostEqual(f.AS_WRITTEN["full bays"] + 0.074 + extra, 2.164, places=3)
+
+    def test_untabled_sixty_grams_leave_fourteen_on_flight_1(self):
+        """FLIGHT_BUDGET.md section 2: after the +60 g, Flight 1 lands at 4.66 m/s,
+        4.98 with a parachute 7% worse, and about 14 g are left under 5 m/s. [estimated]
+        15 psi corners are 17 g heavier than the 27 g already in that 60 g, and then it is 5.00."""
+        extra = 0.060
+        kg = r.load(0.45)
+        warm = r.expected(1500, 0.45) * r.thinner(35)
+        self.assertAlmostEqual(kg, 2.26, delta=0.005)
+        self.assertAlmostEqual(warm, 4.60, delta=0.005)
+        heavier = warm * math.sqrt((kg + extra) / kg)
+        self.assertAlmostEqual(heavier, 4.66, delta=0.005)
+        self.assertEqual(f"{heavier:.2f}", "4.66")
+        # The paper's 4.92 is the 4.60 row times 7% faster, written 4.92.
+        self.assertAlmostEqual(warm * 1.07, 4.92, delta=0.005)
+        worse = 4.92 * math.sqrt((kg + extra) / kg)
+        self.assertAlmostEqual(worse, 4.98, delta=0.005)
+        self.assertEqual(f"{worse:.2f}", "4.98")
+        # 14 g is the leftover from the written 2.26 kg and 4.92 m/s.
+        written_kg, written_worse = 2.26, 4.92
+        left = (written_kg * (5.0 / written_worse) ** 2 - written_kg - extra) * 1000
+        self.assertAlmostEqual(left, 14, delta=0.5)
+        self.assertEqual(round(left), 14)
+        psi15 = extra + 0.017
+        self.assertAlmostEqual(written_worse * math.sqrt((written_kg + psi15) / written_kg), 5.00, delta=0.005)
 
 
 if __name__ == "__main__":
