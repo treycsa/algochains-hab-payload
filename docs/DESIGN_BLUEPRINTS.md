@@ -306,7 +306,7 @@ Placement follows the internal slot spec (2 × 250 g + 4 × 100 g = **900 g**):
 
 ### 3.2 Load table — voltages, currents, energy
 
-Currents **[estimated]** from component class/datasheet-typical behaviour unless marked; flight duration design point **6 h** [target — ≈ 1 h ground ops + ≈ 1.7 h ascent at ~5 m/s to 30 km + ≈ 0.75 h descent + ≥ 2 h recovery beaconing].
+Currents **[estimated]** from component class/datasheet-typical behaviour unless marked; flight duration design point **6 h** [target — ≈ 1 h ground ops + ≈ 1.7 h ascent at ~5 m/s to 30 km + ≈ 0.81 h descent to a site at 1,500 m (0.91 h to sea level) + ≥ 2 h recovery beaconing].
 
 | Load | Rail | Avg current | Peak current | Avg power | Duty / note |
 |---|---|---:|---:|---:|---|

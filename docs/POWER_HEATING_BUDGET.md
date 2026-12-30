@@ -19,7 +19,7 @@ Currents in DESIGN_BLUEPRINTS section 3.2 are [estimated] from component class. 
 | RockBLOCK 9603 average | 0.15 W | [estimated] |
 | **Core total** | **0.57 W** | [estimated] sum. It was 0.52 W until 2026-12-28, with a guess for another radio |
 
-Flight duration design point: 6 h [estimated] — about 1 h ground ops, 1.7 h ascent, 0.75 h descent, and at least 2 h recovery beaconing. Core energy is 3.42 Wh [estimated]. Two experiment bays add at most 3.0 Wh [estimated] under the blueprint bay rule.
+Flight duration design point: 6 h [estimated] — about 1 h ground ops, 1.7 h ascent to 30 km at 5 m/s, 0.81 h descent to a site at 1,500 m (0.91 h to sea level), and at least 2 h recovery beaconing. Core energy is 3.42 Wh [estimated]. Two experiment bays add at most 3.0 Wh [estimated] under the blueprint bay rule.
 
 GoPro, SPOT Trace and AirTag run on their own cells. Their flight endurance is unknown until those cells are load-tested cold.
 
