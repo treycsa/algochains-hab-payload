@@ -1,3 +1,5 @@
+import contextlib
+import io
 import re
 import unittest
 
@@ -65,6 +67,30 @@ class FailureModes(unittest.TestCase):
         # 10 mph is 4.4704 m/s. 1.225 x 4.4704^2 / 2 x 2.199 m2 = 26.9 N. The 2.714 kg box is 26.6 N.
         self.assertAlmostEqual(m.drag_on_ground(), 27, delta=0.2)
         self.assertAlmostEqual(m.load() * m.f.G, 27, delta=0.5)
+
+    def test_hold_minus_20_uses_the_ten_watt_heater(self):
+        """POWER_HEATING_BUDGET.md section 11: -20 C is 10.8 / 6.9 Wh on the model's 10 W heater.
+        A 6 W heater prints 10.4 Wh and the cold-case cells fall to about -24 C."""
+        paper = (m.HERE.parent / "docs" / "POWER_HEATING_BUDGET.md").read_text(encoding="utf-8")
+        self.assertIn("| −20 °C | 10.8 / 6.9 Wh |", paper)
+        self.assertIn("The model's heater is 10 W", paper)
+        self.assertEqual(m.HEATER_W, 10.0)
+        cold = m.h.run("cold", nested="core", hold=-20.0, heater_max=m.HEATER_W)
+        middle = m.h.run("middle", nested="core", hold=-20.0, heater_max=m.HEATER_W)
+        self.assertGreater(cold["cells"], -21.0)
+        self.assertAlmostEqual(cold["wh"], 10.833333, delta=0.001)
+        self.assertAlmostEqual(middle["wh"], 6.916667, delta=0.001)
+        self.assertEqual(f"{cold['wh']:.1f} / {middle['wh']:.1f}", "10.8 / 6.9")
+        short = m.h.run("cold", nested="core", hold=-20.0, heater_max=6.0)
+        self.assertLess(short["cells"], -24.0)
+        self.assertEqual(f"{short['wh']:.1f}", "10.4")
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            m.report()
+        text = said.getvalue()
+        self.assertIn("Hold -20 C: heater 10.8 / 6.9 Wh", text)
+        self.assertIn("Hold -30 C: heater 7.5 / 3.9 Wh", text)
+        self.assertIn("Hold -40 C: heater 4.5 / 1.4 Wh", text)
 
 
 if __name__ == "__main__":
