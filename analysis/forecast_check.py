@@ -31,13 +31,28 @@ ROWS, COLUMNS = d.ROWS // 2 + 1, d.COLUMNS // 2 + 1  # the same corner as the st
 
 def parts(index):
     """(level, component) -> first and last byte, from a GRIB index file."""
-    lines = [line.split(":") for line in index.splitlines() if line]
-    starts = [int(line[1]) for line in lines] + [None]
+    parsed = []
+    for line in index.splitlines():
+        if not line:
+            continue
+        fields = line.split(":")
+        if len(fields) < 5:
+            continue
+        try:
+            start = int(fields[1])
+        except ValueError:
+            continue
+        parsed.append((start, fields))
+    starts = [start for start, _ in parsed] + [None]
     found = {}
-    for i, line in enumerate(lines):
-        if line[3] in ("UGRD", "VGRD") and line[4].endswith(" mb"):
-            later = next((s for s in starts[i + 1:] if s is None or s > starts[i]), None)
-            found[int(line[4][:-3]), "UV".index(line[3][0])] = (starts[i], later and later - 1)
+    for i, (start, fields) in enumerate(parsed):
+        if fields[3] in ("UGRD", "VGRD") and fields[4].endswith(" mb"):
+            try:
+                level = int(fields[4][:-3])
+            except ValueError:
+                continue
+            later = next((s for s in starts[i + 1:] if s is None or s > start), None)
+            found[level, "UV".index(fields[3][0])] = (start, later and later - 1)
     return found
 
 
@@ -60,7 +75,8 @@ def run(day, lead, number):
     for kind in "ab":
         url = (f"{BUCKET}gefs.{start:%Y%m%d}/{start:%H}/atmos/pgrb2{kind}p5/"
                f"gep{number:02d}.t{start:%H}z.pgrb2{kind}.0p50.f{lead:03d}")
-        for (level, part), (first, last) in parts(urllib.request.urlopen(url + ".idx", timeout=60).read().decode()).items():
+        idx = urllib.request.urlopen(url + ".idx", timeout=60).read().decode("utf-8", "replace")
+        for (level, part), (first, last) in parts(idx).items():
             if level in LEVELS:
                 out[part, LEVELS.index(level)] = unpack(d.fetch(url, first, "" if last is None else last))
     assert np.isfinite(out).all(), url
@@ -75,7 +91,7 @@ def runs(task):
         try:
             with ThreadPoolExecutor(15) as pool:
                 got = np.stack(list(pool.map(lambda number: run(day, lead, number), RUNS)))
-        except (OSError, http.client.HTTPException, AssertionError) as error:
+        except (OSError, http.client.HTTPException, AssertionError, UnicodeDecodeError, ValueError, IndexError) as error:
             print(f"left out {day} at {lead} h: {error}", flush=True)
             return None
         part = path.with_suffix(".part.npy")
