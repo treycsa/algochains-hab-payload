@@ -23,16 +23,43 @@ import drift_study as d
 TABLE = pathlib.Path(__file__).with_name("drift_check.csv")
 WAYS = ("winds", "shape", "blind")
 EPOCH = datetime.datetime(1900, 1, 1)
+TRACK_FIELDS = ("packettime", "altitude_m", "latitude", "longitude", "info")
+TABLE_FIELDS = ("flight", "date", "real_km") + tuple(
+    f"{way}_{what}" for way in WAYS for what in ("km", "miss_km"))
+
+
+def _finite(text):
+    try:
+        value = float(text)
+    except (TypeError, ValueError):
+        return None
+    return value if np.isfinite(value) else None
 
 
 def track(path):
     """UTC start, then seconds, height, latitude and longitude of every fix, in time order."""
-    rows = [r for r in csv.DictReader(open(path)) if r["latitude"] and r["altitude_m"]]
-    when = [datetime.datetime.fromisoformat(r["packettime"]) for r in rows]
+    try:
+        text = pathlib.Path(path).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    reader = csv.DictReader(text.splitlines())
+    names = reader.fieldnames or []
+    if any(field not in names for field in TRACK_FIELDS):
+        return None
+    rows, when = [], []
+    for row in reader:
+        try:
+            instant = datetime.datetime.fromisoformat(row["packettime"] or "")
+        except (TypeError, ValueError):
+            continue
+        if not row["latitude"] or not row["altitude_m"]:
+            continue
+        rows.append(row)
+        when.append(instant)
     # Some 2026 files give local time. The radio packet itself carries UTC as /HHMMSSh.
     shifts = []
     for r, t in zip(rows, when):
-        stamp = re.match(r"[/@](\d\d)(\d\d)(\d\d)h", r["info"])
+        stamp = re.match(r"[/@](\d\d)(\d\d)(\d\d)h", r["info"] or "")
         if stamp:
             h, m, s = map(int, stamp.groups())
             shifts.append(round((h * 3600 + m * 60 + s - t.hour * 3600 - t.minute * 60 - t.second) / 3600) % 24)
@@ -41,16 +68,23 @@ def track(path):
     shift = datetime.timedelta(hours=int(np.median(shifts)))
     fixes = {}
     for r, t in zip(rows, when):
-        if float(r["latitude"]) == float(r["longitude"]) == 0:
+        lat, lon, alt = _finite(r["latitude"]), _finite(r["longitude"]), _finite(r["altitude_m"])
+        if lat is None or lon is None or alt is None:
+            continue
+        if lat == lon == 0:
             continue  # the receiver had no position yet
-        fixes.setdefault(t + shift, (float(r["altitude_m"]), float(r["latitude"]), float(r["longitude"])))
+        fixes.setdefault(t + shift, (alt, lat, lon))
     times = sorted(fixes)
+    if not times:
+        return None
     seconds = np.array([(t - times[0]).total_seconds() for t in times])
     return times[0], seconds, *np.array([fixes[t] for t in times]).T
 
 
 def problem(seconds, z, lat, lon):
     """Why a track cannot be used, or None. Set before any simulated landing was compared."""
+    if len(seconds) < 2:
+        return "too few fixes"
     if not (d.WEST + 2 < lon.min() and lon.max() < d.WEST + d.COLUMNS / 4 - 2):
         return "outside the wind grid"
     if z.max() < 15000:
@@ -113,7 +147,26 @@ def rebuild(folder, cache):
 
 
 def summary():
-    rows = list(csv.DictReader(open(TABLE)))
+    try:
+        text = TABLE.read_text(encoding="utf-8", errors="replace")
+    except OSError as err:
+        raise ValueError(f"drift_check.csv: {err.strerror}") from err
+    reader = csv.DictReader(text.splitlines())
+    names = reader.fieldnames or []
+    missing = [field for field in TABLE_FIELDS if field not in names]
+    if missing:
+        raise ValueError("drift_check.csv: missing column(s): " + ", ".join(missing))
+    rows = []
+    for row in reader:
+        if any(_finite(row.get(field)) is None for field in TABLE_FIELDS[2:]):
+            continue
+        day = row.get("date") or ""
+        if len(day) < 7 or not day[5:7].isdigit():
+            continue
+        rows.append(row)
+    if not rows:
+        print("0 flights on 0 days")
+        return
     real = np.array([float(r["real_km"]) for r in rows])
     days = np.array([r["date"] for r in rows])
     summer = np.array([5 <= int(day[5:7]) <= 9 for day in days])
@@ -139,6 +192,9 @@ def summary():
 
 
 if __name__ == "__main__":
-    if len(sys.argv) > 1:
-        rebuild(sys.argv[1], pathlib.Path(sys.argv[2] if len(sys.argv) > 2 else "era5_cache"))
-    summary()
+    try:
+        if len(sys.argv) > 1:
+            rebuild(sys.argv[1], pathlib.Path(sys.argv[2] if len(sys.argv) > 2 else "era5_cache"))
+        summary()
+    except ValueError as err:
+        sys.exit(err)
