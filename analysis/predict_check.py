@@ -49,6 +49,26 @@ def plan():
     return [statistics.median(float(r[key]) for r in flights() if r["half"] == "made") for key in ("burst_m", "landing_m_s")]
 
 
+def keep(fixes):
+    """In time order, one fix for each time. A logger reset in the middle used to restart the clock, sort into the climb, and look like a
+    landing. A GPS second that does not advance is dropped, and so is a reading that is not a real number."""
+    good = []
+    for f in fixes:
+        try:
+            t, lat, lon, z = f[0], f[1], f[2], f[3]
+        except (TypeError, ValueError, IndexError):
+            continue
+        if not all(map(math.isfinite, (t, lat, lon, z))):
+            continue
+        good.append((t, lat, lon, z))
+    out = []
+    for f in sorted(good):
+        if out and f[0] <= out[-1][0]:
+            continue
+        out.append(f)
+    return out
+
+
 def read(name):
     """[(unix time, latitude, longitude, height)] of a flight, straight from the source."""
     for wait in (0, 2, 5, 10, 20, 40, 60, 60, 60, 60):          # it is often busy for a moment
@@ -66,12 +86,15 @@ def read(name):
         if r["latitude"] and r["altitude_m"] and not float(r["latitude"]) == float(r["longitude"]) == 0:
             t = datetime.datetime.fromisoformat(r["packettime"]).replace(tzinfo=datetime.timezone.utc).timestamp()
             fixes.append((t, float(r["latitude"]), float(r["longitude"]), float(r["altitude_m"])))
-    return sorted(fixes)
+    return keep(fixes)
 
 
 def touchdown(fixes):
     """The first fix on the ground, or None if the record ends in the air. It must have come down at less than 2 m/s for 20 s, lie less
     than 1,500 m above the first fix, and nothing after it may lie more than 50 m lower. Set before any estimate was compared."""
+    fixes = keep(fixes)
+    if not fixes:
+        return None
     top = max(range(len(fixes)), key=lambda i: fixes[i][3])
     for j in range(top + 1, len(fixes)):
         old = next((a for a in fixes[j - 1 : top : -1] if fixes[j][0] - a[0] >= 20), None)
@@ -82,6 +105,9 @@ def touchdown(fixes):
 
 def heard(fixes, name):
     """What the ground would have: by radio, and by satellite alone."""
+    fixes = keep(fixes)
+    if not fixes:
+        return {"radio": [], "satellite": []}
     rng, radio, satellite, (start, *place) = random.Random(name), {}, [], fixes[0]
     for f in fixes:
         radio.setdefault(f[0] // 10, f)

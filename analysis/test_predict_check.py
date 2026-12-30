@@ -109,6 +109,27 @@ class Touchdown(unittest.TestCase):
         self.assertEqual(c.touchdown(flight)[0], 7620)
         self.assertEqual(c.touchdown(record(*FLIGHT, (7700, 1655)))[0], 7620)                    # 45 m lower is noise
 
+    def test_a_logger_reset_is_not_a_landing(self):
+        """A card that restarted its clock in the climb used to sort into the first hour and print a landing at 3620 s."""
+        flight = record(*FLIGHT)
+        reset = [(t if n < 400 else t - flight[400][0], lat, lon, z) for n, (t, lat, lon, z) in enumerate(flight)]
+        self.assertEqual(c.touchdown(flight)[0], 7620)
+        self.assertIsNone(c.touchdown(reset))
+        self.assertIsNone(c.lines("n", "d", "made", reset, 28000, 5))
+        self.assertEqual(c.heard(reset, "x")["radio"][:90], WAIT)
+        self.assertEqual(c.heard([], "x"), {"radio": [], "satellite": []})
+        self.assertIsNone(c.touchdown([]))
+
+    def test_a_repeated_gps_second_does_not_hide_later_fixes(self):
+        """A GPS that stood still for one second used to keep both readings; the later height at that second is dropped."""
+        flight = record(*FLIGHT)
+        i = 200
+        copy = list(flight)
+        copy[i] = (copy[i - 1][0], copy[i][1], copy[i][2], 99999)
+        self.assertEqual(c.touchdown(copy)[0], 7620)
+        self.assertNotIn(99999, [z for *_, z in c.keep(copy)])
+        self.assertEqual(len(c.keep(copy)), len(flight) - 1)
+
 
 class Play(unittest.TestCase):
     def test_what_is_heard(self):
@@ -241,6 +262,16 @@ class Read(unittest.TestCase):
             self.read(urllib.error.HTTPError("", 404, "", None, None))
         with self.assertRaisesRegex(SystemExit, "does not answer"):
             self.read(*[urllib.error.HTTPError("", 503, "", None, None)] * 10)
+
+    def test_a_repeated_stamp_or_reset_does_not_hide_later_valid_rows(self):
+        """A logger that restarted and wrote the first second again used to keep both heights at that second."""
+        damaged = (b"callsign,packettime,altitude_m,latitude,longitude\n"
+                   b"A,2020-07-11T14:18:05.000,1400,1.4,-2.4\n"
+                   b"B,2020-07-11T14:18:05.000,20000,1.4,-2.4\n"
+                   b"C,2020-07-11T14:18:15.000,1500.5,1.5,-2.5\n"
+                   b"D,2020-07-11T14:18:15.000,nan,1.5,-2.5\n")
+        self.assertEqual(self.read(io.BytesIO(damaged)),
+                         [(1594477085, 1.4, -2.4, 1400), (1594477095, 1.5, -2.5, 1500.5)])
 
     def test_a_rebuild_that_breaks_off_leaves_the_table_alone(self):
         rows = [{"flight": f, "date": "2020-07-11", "half": "made", "burst_m": "28000", "landing_m_s": "5"} for f in ("one", "two")]
