@@ -190,6 +190,22 @@ class Numbers(unittest.TestCase):
         with mock.patch.object(c, "flights", lambda: rows):
             self.assertEqual(c.plan(), [28000, 5])
 
+    def test_no_made_flights_is_not_a_plan(self):
+        """A card that lost the made half used to raise StatisticsError, and NaN was kept as a height."""
+        with mock.patch.object(c, "flights", lambda: [{"half": "kept", "burst_m": "1", "landing_m_s": "99"}]):
+            self.assertRaisesRegex(SystemExit, "No planned flights remain", c.plan)
+        with mock.patch.object(c, "flights", lambda: []):
+            self.assertRaisesRegex(SystemExit, "No planned flights remain", c.plan)
+        with mock.patch.object(c, "flights", lambda: [{"half": "made", "burst_m": "nan", "landing_m_s": "5"}]):
+            self.assertRaisesRegex(SystemExit, "No planned flights remain", c.plan)
+        with mock.patch.object(c, "flights", lambda: [{"half": "made", "burst_m": "28000"}]):
+            self.assertRaisesRegex(SystemExit, "No planned flights remain", c.plan)
+        rows = [{"half": h, "burst_m": b, "landing_m_s": v} for h, b, v in
+                (("made", "nan", "5"), ("made", "x", ""), ("made", "inf", "5"),
+                 ("made", "28000", "5"), ("made", "30000", "4"), ("kept", "1", "99"))]
+        with mock.patch.object(c, "flights", lambda: rows):
+            self.assertEqual(c.plan(), [29000, 4.5])
+
     def test_the_table_is_that_of_the_worse_half_and_rounded_up(self):
         def table(kept, made, high=()):
             lines = [f"{half}{i},2020-01-{i % 4 + (1 if half == 'kept' else 11):02},{half},radio,down 5,{v},0,0,0"

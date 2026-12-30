@@ -46,7 +46,20 @@ def flights():
 
 def plan():
     """Burst height and landing speed that a plan would have named: the same for every flight, from the days "made"."""
-    return [statistics.median(float(r[key]) for r in flights() if r["half"] == "made") for key in ("burst_m", "landing_m_s")]
+    burst, land = [], []
+    for r in flights():
+        if r.get("half") != "made":
+            continue
+        try:
+            b, v = float(r["burst_m"]), float(r["landing_m_s"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if math.isfinite(b) and math.isfinite(v):
+            burst.append(b)
+            land.append(v)
+    if not burst:
+        sys.exit("No planned flights remain.")
+    return [statistics.median(burst), statistics.median(land)]
 
 
 def read(name):
