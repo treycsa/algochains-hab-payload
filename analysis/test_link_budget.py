@@ -1,6 +1,9 @@
+import json
 import math
 import pathlib
+import tempfile
 import unittest
+from unittest import mock
 
 import link_budget as k
 
@@ -122,6 +125,74 @@ class RealFlight(unittest.TestCase):
         band = k.bands()[400]
         self.assertEqual((band["links"], band["heard"], band["busy"]), (168, 5756, 69))
         self.assertAlmostEqual(band["excess"], 1.3, delta=0.05)
+
+
+class DamagedGpsLog(unittest.TestCase):
+    """A real flight can repeat a GPS second, cut the sensor file off, or drop a field."""
+
+    def write_sensor(self, folder, payload):
+        path = pathlib.Path(folder) / "Sensor_polytechnice_bkp.txt"
+        path.write_text(payload if isinstance(payload, str) else json.dumps(payload), encoding="utf-8")
+        return pathlib.Path(folder)
+
+    def test_a_clock_that_repeats_a_second_does_not_divide_by_zero(self):
+        a, b, c = (10.0, 43.0, 7.0, 500.0), (10.0, 43.1, 7.1, 1500.0), (20.0, 43.2, 7.2, 2500.0)
+        self.assertIsNone(k.place([a, b], 10.0))
+        self.assertEqual(k.place([a, b, c], 10.0), [43.1, 7.1, 1500.0])
+        mid = k.place([a, c], 15.0)
+        self.assertAlmostEqual(mid[0], 43.1)
+        self.assertAlmostEqual(mid[2], 1500.0)
+
+    def test_track_skips_missing_fields_and_keeps_later_fixes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            results = self.write_sensor(folder, [
+                {"gps_3": "latitude:43.1 longitude:7.1 altitude:500"},
+                {"time": "2019-06-11T13:28:10Z", "gps_3": "latitude:43.1 longitude:7.1 altitude:500"},
+                {"time": "2019-06-11T13:28:20Z"},
+                {"time": "not-a-time", "gps_3": "latitude:43.2 longitude:7.2 altitude:1500"},
+                {"time": "2019-06-11T13:28:30Z", "gps_3": "lat:43.3"},
+                {"time": "2019-06-11T13:28:40Z", "gps_3": "latitude:43.4 longitude:7.4 altitude:2500"},
+            ])
+            self.assertEqual(k.track(results), [
+                (10.0, 43.1, 7.1, 500.0),
+                (40.0, 43.4, 7.4, 2500.0),
+            ])
+
+    def test_unreadable_or_empty_gps_log_is_a_short_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            results = pathlib.Path(folder)
+            (results / "Sensor_polytechnice_bkp.txt").write_text("{truncated", encoding="utf-8")
+            with self.assertRaisesRegex(SystemExit, "cannot be read"):
+                k.track(results)
+            (results / "Sensor_polytechnice_bkp.txt").write_text("", encoding="utf-8")
+            with self.assertRaisesRegex(SystemExit, "cannot be read"):
+                k.track(results)
+            (results / "Sensor_polytechnice_bkp.txt").write_text("null", encoding="utf-8")
+            with self.assertRaisesRegex(SystemExit, "is not a list"):
+                k.track(results)
+            (results / "Sensor_polytechnice_bkp.txt").write_text("[]", encoding="utf-8")
+            with self.assertRaisesRegex(SystemExit, "no usable fixes"):
+                k.track(results)
+
+    def test_extract_holds_when_the_gps_clock_repeats_a_second(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            results = root / "results"
+            results.mkdir()
+            (results / "Sensor_polytechnice_bkp.txt").write_text(json.dumps([
+                {"time": "2019-06-11T13:28:10Z", "gps_3": "latitude:43.0 longitude:7.0 altitude:1000"},
+                {"time": "2019-06-11T13:28:10Z", "gps_3": "latitude:43.1 longitude:7.1 altitude:1100"},
+                {"time": "2019-06-11T13:28:20Z", "gps_3": "latitude:43.2 longitude:7.2 altitude:1200"},
+            ]), encoding="utf-8")
+            row = '2019-06-11T13:28:15Z,["g1"],[-90],[1],[43.0],[7.0],[10],x\n'
+            for node in k.NODES:
+                (results / f"GW_{node}.txt").write_text(row, encoding="utf-8")
+            out = root / "out.csv"
+            with mock.patch.object(k, "DATA", out):
+                k.extract(root)
+            text = out.read_text(encoding="utf-8")
+            self.assertTrue(text.startswith("node,"))
+            self.assertGreater(len(text.splitlines()), 1)
 
 
 if __name__ == "__main__":

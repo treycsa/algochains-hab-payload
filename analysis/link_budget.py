@@ -167,22 +167,43 @@ def surface(lat1, lon1, lat2, lon2):
 
 def track(results):
     """Fresh GPS fixes as (seconds, lat, lon, height in m). Repeats of an old fix are dropped."""
+    path = results / "Sensor_polytechnice_bkp.txt"
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        sys.exit(f"GPS log {path.name} cannot be read.")
+    if not isinstance(raw, list):
+        sys.exit(f"GPS log {path.name} is not a list of readings.")
     fixes, last = [], None
-    for row in json.loads((results / "Sensor_polytechnice_bkp.txt").read_text()):
-        t = seconds(row["time"])
-        if 0 <= t < FLIGHT_SECONDS and row["gps_3"]:
-            m = dict(re.findall(r"(\w+):(-?[\d.]+)", row["gps_3"]))
+    for row in raw:
+        if not isinstance(row, dict) or not row.get("gps_3"):
+            continue
+        try:
+            t = seconds(row["time"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if not 0 <= t < FLIGHT_SECONDS:
+            continue
+        m = dict(re.findall(r"(\w+):(-?[\d.]+)", str(row["gps_3"])))
+        try:
             fix = tuple(float(m[k]) for k in ("latitude", "longitude", "altitude"))
-            if fix != last and fix[2] != 30000:  # 30000 is a filler value
-                fixes.append((t, *fix))
-            last = fix
+        except (KeyError, ValueError, TypeError):
+            continue
+        if not all(math.isfinite(v) for v in (t, *fix)):
+            continue
+        if fix != last and fix[2] != 30000:  # 30000 is a filler value
+            fixes.append((t, *fix))
+        last = fix
+    if not fixes:
+        sys.exit(f"GPS log {path.name} has no usable fixes.")
     return fixes
 
 
 def place(fixes, t):
     for a, b in zip(fixes, fixes[1:]):
-        if a[0] <= t <= b[0]:
-            f = (t - a[0]) / (b[0] - a[0])
+        span = b[0] - a[0]
+        if span > 0 and a[0] <= t <= b[0]:
+            f = (t - a[0]) / span
             return [x + f * (y - x) for x, y in zip(a[1:], b[1:])]
     return None
 
