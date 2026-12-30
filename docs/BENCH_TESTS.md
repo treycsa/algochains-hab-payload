@@ -252,7 +252,7 @@ No chamber: write down that the test was not done. A paper review is not a pass,
 
 Each S1 rod hangs at 0.067 N m from the outer face (0.073 N m from the inside wall); 100 kPa foam cannot hold it, 25 psi plastic (0.103 N m) can. Reproduce with `python analysis/rod_load.py`.
 
-**Where the height comes from.** A drop from rest with no drag [assumed] hits at √(2gh), so the height is v² / (2g). g is 9.80665 m/s² (`analysis/flight_budget.py`). The height is that of 5 m/s, the landing *limit* of section 6.5: 1.27 m, rounded up to 1.3 m. The landing on paper is softer. This drop puts 450 g in the bays, as flight 1 does. The paper landing of that case on a 35 °C day at 1,500 m, with the heavier cut-downs and the reflector, is 4.60 m/s [estimated, FLIGHT_BUDGET.md section 2, the landing that decides]. That is 1.08 m. Drag over a metre is left out: the box without a parachute falls at about 21 m/s [estimated], so at 4.6 m/s drag is a few percent of its weight [assumed]. Reproduce with `python analysis/drop_height.py`.
+**Where the height comes from.** A drop from rest with no drag [assumed] hits at √(2gh), so the height is v² / (2g). g is 9.80665 m/s² (`analysis/flight_budget.py`). The height is that of 5 m/s, the landing *limit* of section 6.5: 1.27 m, rounded up to 1.3 m. The landing on paper is softer. This drop puts 450 g in the bays, as flight 1 does. The paper landing of that case on a 35 °C day at 1,500 m, with the heavier cut-downs, the reflector, and the untabled +60 g, is 4.66 m/s [estimated, FLIGHT_BUDGET.md section 2, the landing that decides]. That is 1.11 m. Drag over a metre is left out: the box without a parachute falls at about 21 m/s [estimated], so at 4.66 m/s drag is a few percent of its weight [assumed]. Reproduce with `python analysis/drop_height.py`.
 
 <!-- table: python analysis/drop_height.py --write -->
 
@@ -260,7 +260,7 @@ Each S1 rod hangs at 0.067 N m from the outer face (0.073 N m from the inside wa
 |---|---|---:|
 | Design, full bays, sea level | 4.2 m/s | 0.90 m |
 | Design, full bays, 1,500 m | 4.5 m/s | 1.03 m |
-| Flight 1, 35 °C at 1,500 m | 4.60 m/s | 1.08 m |
+| Flight 1, 35 °C at 1,500 m | 4.66 m/s | 1.11 m |
 | 5 m/s limit | 5.0 m/s | 1.27 m |
 
 <!-- end of table -->
