@@ -189,15 +189,27 @@ def place(fixes, t):
 
 def packets(results, node):
     """Yield (seconds, {gateway: (rssi, snr, lat, lon, height)}) for packets heard in flight."""
-    with open(results / f"GW_{node}.txt", encoding="utf-8-sig") as f:
+    path = results / f"GW_{node}.txt"
+    try:
+        f = open(path, encoding="utf-8-sig", errors="replace")
+    except OSError:
+        return
+    with f:
         for row in csv.reader(f):
-            if len(row) < 8 or not row[0].startswith("2019-06-11") or not 0 <= seconds(row[0]) < FLIGHT_SECONDS:
+            if len(row) < 8 or not row[0].startswith("2019-06-11"):
                 continue
-            names, *columns = (json.loads(c or "[]") for c in row[1:7])
-            yield seconds(row[0]), {
-                n: v for n, *v in zip(names, *columns)
-                if None not in v[:4] and -150 < v[0] < -20 and -25 < v[1] < 20
-            }
+            try:
+                t = seconds(row[0])
+                if not 0 <= t < FLIGHT_SECONDS:
+                    continue
+                names, *columns = (json.loads(c or "[]") for c in row[1:7])
+                got = {
+                    n: v for n, *v in zip(names, *columns)
+                    if None not in v[:4] and -150 < v[0] < -20 and -25 < v[1] < 20
+                }
+            except (ValueError, TypeError, IndexError, json.JSONDecodeError):
+                continue
+            yield t, got
 
 
 def extract(clone):
@@ -224,6 +236,8 @@ def extract(clone):
                 med = lambda i: statistics.median(g[i] for g in got)
                 rows.append([node, number, band, f"{med(0):.0f}", f"{med(1):.1f}", len(got), len(seen), f"{med(2):.0f}",
                              f"{med(3):.1f}", f"{statistics.median(levels):.1f}", f"{(q[2] - q[0]) / 1.349:.1f}" if q else ""])
+    if not rows:
+        sys.exit("gateway logs have no usable packets.")
     with open(DATA, "w", newline="") as f:
         out = csv.writer(f, lineterminator="\n")
         out.writerow("node gateway band_km median_km km_above_horizon heard sent rssi_dbm snr_db signal_dbm spread_db".split())

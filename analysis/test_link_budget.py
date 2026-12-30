@@ -1,6 +1,10 @@
+import csv
+import json
 import math
 import pathlib
+import tempfile
 import unittest
+from unittest import mock
 
 import link_budget as k
 
@@ -122,6 +126,73 @@ class RealFlight(unittest.TestCase):
         band = k.bands()[400]
         self.assertEqual((band["links"], band["heard"], band["busy"]), (168, 5756, 69))
         self.assertAlmostEqual(band["excess"], 1.3, delta=0.05)
+
+
+class DamagedGwLog(unittest.TestCase):
+    """A real archive can cut a gateway file off, drop a field, or leave a node unwritten."""
+
+    GOOD = ["2019-06-11T13:28:01Z", json.dumps(["g1"]), json.dumps([-90]),
+            json.dumps([1]), json.dumps([43.0]), json.dumps([7.0]), json.dumps([10]), "x"]
+
+    def write_gw(self, folder, rows, extra=b""):
+        path = pathlib.Path(folder) / "GW_dip.txt"
+        with path.open("w", newline="", encoding="utf-8") as out:
+            writer = csv.writer(out)
+            for row in rows:
+                writer.writerow(row)
+        if extra:
+            path.write_bytes(path.read_bytes() + extra)
+        return pathlib.Path(folder)
+
+    def test_truncated_json_does_not_hide_later_valid_rows(self):
+        with tempfile.TemporaryDirectory() as folder:
+            results = self.write_gw(folder, [
+                ["2019-06-11T13:28:00Z", "{truncated", "[]", "[]", "[]", "[]", "[]", ""],
+                ["2019-06-11Tnot-a-time", "[]", "[]", "[]", "[]", "[]", "[]", ""],
+                ["2019-06-11T13:28:00Z", "null", "[-90]", "[1]", "[43]", "[7]", "[10]", ""],
+                self.GOOD,
+            ])
+            self.assertEqual(list(k.packets(results, "dip")),
+                             [(1.0, {"g1": [-90, 1, 43.0, 7.0, 10]})])
+
+    def test_truncated_utf8_after_a_good_row_keeps_that_row(self):
+        with tempfile.TemporaryDirectory() as folder:
+            results = self.write_gw(folder, [self.GOOD], extra=b"\n2019-06-11T13:28:02Z,\xff\xfe")
+            self.assertEqual(list(k.packets(results, "dip")),
+                             [(1.0, {"g1": [-90, 1, 43.0, 7.0, 10]})])
+
+    def test_missing_or_empty_gateway_file_is_no_packets(self):
+        with tempfile.TemporaryDirectory() as folder:
+            results = pathlib.Path(folder)
+            self.assertEqual(list(k.packets(results, "dip")), [])
+            (results / "GW_dip.txt").write_text("", encoding="utf-8")
+            self.assertEqual(list(k.packets(results, "dip")), [])
+
+    def test_extract_skips_a_missing_node_and_leaves_the_table_when_nothing_usable(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            results = root / "results"
+            results.mkdir()
+            (results / "Sensor_polytechnice_bkp.txt").write_text(json.dumps([
+                {"time": "2019-06-11T13:28:10Z", "gps_3": "latitude:43.0 longitude:7.0 altitude:1000"},
+                {"time": "2019-06-11T13:28:20Z", "gps_3": "latitude:43.1 longitude:7.1 altitude:2000"},
+            ]), encoding="utf-8")
+            row = '2019-06-11T13:28:15Z,["g1"],[-90],[1],[43.0],[7.0],[10],x\n'
+            (results / "GW_dip.txt").write_text(row, encoding="utf-8")
+            out = root / "out.csv"
+            with mock.patch.object(k, "DATA", out):
+                k.extract(root)
+            text = out.read_text(encoding="utf-8")
+            self.assertTrue(text.startswith("node,"))
+            self.assertGreater(len(text.splitlines()), 1)
+            self.assertIn("dip", text)
+            (results / "GW_dip.txt").write_text(
+                '2019-06-11T13:28:15Z,{truncated,[],[],[],[],[],x\n', encoding="utf-8")
+            out.write_text("kept\n", encoding="utf-8")
+            with mock.patch.object(k, "DATA", out):
+                with self.assertRaisesRegex(SystemExit, "no usable packets"):
+                    k.extract(root)
+            self.assertEqual(out.read_text(encoding="utf-8"), "kept\n")
 
 
 if __name__ == "__main__":
