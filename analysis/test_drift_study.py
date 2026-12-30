@@ -39,6 +39,20 @@ class Drift(unittest.TestCase):
         _, lons = d.fly(winds, 0.0 + 30, -110, [(middle, 1000)])
         self.assertAlmostEqual(float(d.distance(30, -110, 30, lons[0])), 10.0, delta=0.05)
 
+    def test_height_rejects_nan_and_non_positive_hpa(self):
+        for hpa in (float("nan"), 0, -1, float("inf")):
+            with self.assertRaisesRegex(ValueError, "pressure must be a finite number of hPa greater than 0"):
+                d.height(hpa)
+
+    def test_fly_at_the_pole_does_not_report_zero_km(self):
+        winds = np.zeros((1, 2, len(d.PRESSURE), d.ROWS, d.COLUMNS))
+        winds[0, 0] = 10
+        steps = d.profile(32000, 5, 4.5)
+        with self.assertRaisesRegex(ValueError, "latitude cannot be a pole"):
+            d.fly(winds, 90, 0, steps)
+        with self.assertRaisesRegex(ValueError, "latitude cannot be a pole"):
+            d.fly(winds, -90, 0, steps)
+
 
 if __name__ == "__main__":
     unittest.main()

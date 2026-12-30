@@ -91,6 +91,12 @@ def load(cache):
 
 def height(hpa):
     """Height (m) of a pressure in the 1976 standard atmosphere."""
+    try:
+        hpa = float(hpa)
+    except (TypeError, ValueError) as error:
+        raise ValueError("pressure must be a finite number of hPa greater than 0") from error
+    if not math.isfinite(hpa) or hpa <= 0:
+        raise ValueError("pressure must be a finite number of hPa greater than 0")
     low, high = 0.0, 47000.0
     for _ in range(50):
         mid = (low + high) / 2
@@ -120,8 +126,17 @@ def profile(burst, up, land, start=GROUND, end=GROUND):
 
 def fly(winds, lat, lon, steps):
     """Landing latitudes and longitudes, one per flight. Winds stay fixed during the flight."""
+    try:
+        lat, lon = float(lat), float(lon)
+    except (TypeError, ValueError) as error:
+        raise ValueError("lat and lon must be numbers") from error
+    if not (math.isfinite(lat) and math.isfinite(lon)):
+        raise ValueError("lat and lon must be finite")
+    if abs(lat) >= 90:
+        # cos(lat) is 0 at a pole, so the east step is huge and haversine then prints 0 km.
+        raise ValueError("latitude cannot be a pole")
     day = np.arange(len(winds))
-    lats, lons = np.full(len(winds), float(lat)), np.full(len(winds), float(lon))
+    lats, lons = np.full(len(winds), lat), np.full(len(winds), lon)
     for z, seconds in steps:
         i = int(np.clip(np.searchsorted(-HEIGHTS, -z), 1, len(HEIGHTS) - 1))
         share = min(max((z - HEIGHTS[i]) / (HEIGHTS[i - 1] - HEIGHTS[i]), 0), 1)
