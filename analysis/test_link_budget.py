@@ -1,5 +1,8 @@
+import csv
+import json
 import math
 import pathlib
+import tempfile
 import unittest
 
 import link_budget as k
@@ -122,6 +125,32 @@ class RealFlight(unittest.TestCase):
         band = k.bands()[400]
         self.assertEqual((band["links"], band["heard"], band["busy"]), (168, 5756, 69))
         self.assertAlmostEqual(band["excess"], 1.3, delta=0.05)
+
+
+class OffsetStamp(unittest.TestCase):
+    """JSON logs write UTC as +00:00. Python 3.9 then cannot subtract the naive flight start, and loses later good Z rows."""
+
+    GOOD = ["2019-06-11T13:28:02Z", json.dumps(["g1"]), json.dumps([-90]),
+            json.dumps([1]), json.dumps([43.0]), json.dumps([7.0]), json.dumps([10]), "x"]
+
+    def test_a_utc_offset_is_the_same_as_z(self):
+        self.assertEqual(k.seconds("2019-06-11T13:28:00Z"), 0.0)
+        self.assertEqual(k.seconds("2019-06-11T13:28:00+00:00"), 0.0)
+        self.assertEqual(k.seconds("2019-06-11T13:28:01+00:00"), 1.0)
+        self.assertEqual(k.seconds("2019-06-11T13:28:00.000+00:00"), 0.0)
+        self.assertEqual(k.seconds("2019-06-11T08:28:00-05:00"), 0.0)
+
+    def test_an_offset_row_does_not_hide_later_z_rows(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "GW_dip.txt"
+            with path.open("w", newline="", encoding="utf-8") as out:
+                writer = csv.writer(out)
+                writer.writerow(["2019-06-11T13:28:01+00:00", json.dumps(["g1"]), json.dumps([-90]),
+                                 json.dumps([1]), json.dumps([43.0]), json.dumps([7.0]), json.dumps([10]), "x"])
+                writer.writerow(self.GOOD)
+            self.assertEqual(list(k.packets(pathlib.Path(folder), "dip")),
+                             [(1.0, {"g1": [-90, 1, 43.0, 7.0, 10]}),
+                              (2.0, {"g1": [-90, 1, 43.0, 7.0, 10]})])
 
 
 if __name__ == "__main__":

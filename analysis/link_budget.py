@@ -150,8 +150,21 @@ FLIGHT_MHZ, FLIGHT_DBM = 868.0, 14.0  # the power is the usual European setting,
 
 
 def seconds(stamp):
-    parse = lambda s: datetime.datetime.fromisoformat(s.rstrip("Z")[:26])
-    return (parse(stamp) - parse(FLIGHT_START)).total_seconds()
+    """Seconds from the start of the flight. A stamp may end in Z or an offset; Python 3.9 mixes those."""
+    s = stamp[:-1] if stamp.endswith("Z") else stamp
+    dot = s.find(".")
+    if dot != -1:
+        n = 0
+        frac = s[dot + 1 :]
+        while n < len(frac) and frac[n].isdigit():
+            n += 1
+        if n > 6:
+            s = s[: dot + 1] + frac[:6] + frac[n:]
+    at = datetime.datetime.fromisoformat(s)
+    if at.tzinfo is None:
+        at = at.replace(tzinfo=datetime.timezone.utc)
+    start = datetime.datetime.fromisoformat(FLIGHT_START.rstrip("Z")).replace(tzinfo=datetime.timezone.utc)
+    return (at - start).total_seconds()
 
 
 def signal(rssi, snr):
