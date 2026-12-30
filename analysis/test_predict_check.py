@@ -242,6 +242,28 @@ class Read(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "does not answer"):
             self.read(*[urllib.error.HTTPError("", 503, "", None, None)] * 10)
 
+    def test_a_bad_stamp_or_short_row_does_not_hide_later_valid_rows(self):
+        """A card that resets in the middle used to raise ValueError or TypeError and lose every later good fix."""
+        damaged = (b"callsign,packettime,altitude_m,latitude,longitude\n"
+                   b"A,not-a-time,1500.5,1.5,-2.5\n"
+                   b"B,2020-07-11T14:18:05.000,1400,1.4,-2.4\n"
+                   b"C,2020-07-11T14:18:15.000,1500.5,1.5,abc\n"
+                   b"D,2020-07-11T14:18:25.000,1500.5,1.5\n"
+                   b"E,2020-07-11T14:18:35.000,nan,1.5,-2.5\n"
+                   b"F,2020-07-11T14:18:45.000,1600,1.6,-2.6\n")
+        self.assertEqual(self.read(io.BytesIO(damaged)),
+                         [(1594477085, 1.4, -2.4, 1400), (1594477125, 1.6, -2.6, 1600)])
+
+    def test_a_missing_longitude_column_is_a_short_error(self):
+        missing = b"callsign,packettime,altitude_m,latitude\nA,2020-07-11T14:18:15.000,1500.5,1.5\n"
+        with self.assertRaisesRegex(SystemExit, "missing longitude"):
+            self.read(io.BytesIO(missing))
+
+    def test_truncated_utf8_after_a_good_row_keeps_that_row(self):
+        good = b"callsign,packettime,altitude_m,latitude,longitude\nA,2020-07-11T14:18:15.000,1500.5,1.5,-2.5\n"
+        self.assertEqual(self.read(io.BytesIO(good + b"B,2020-07-11T14:18:25.000,1600,1.6,-2.6\xff")),
+                         [(1594477095, 1.5, -2.5, 1500.5)])
+
     def test_a_rebuild_that_breaks_off_leaves_the_table_alone(self):
         rows = [{"flight": f, "date": "2020-07-11", "half": "made", "burst_m": "28000", "landing_m_s": "5"} for f in ("one", "two")]
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(c, "TABLE", pathlib.Path(folder, "t.csv")), \

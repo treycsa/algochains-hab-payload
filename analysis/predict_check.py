@@ -61,11 +61,24 @@ def read(name):
                 raise
     else:
         sys.exit("The source does not answer. Try again later.")
+    reader = csv.DictReader(text.splitlines())
+    need = ("packettime", "altitude_m", "latitude", "longitude")
+    missing = [k for k in need if k not in (reader.fieldnames or ())]
+    if missing:
+        sys.exit("The flight log is missing " + ", ".join(missing) + ".")
     fixes = []
-    for r in csv.DictReader(text.splitlines()):
-        if r["latitude"] and r["altitude_m"] and not float(r["latitude"]) == float(r["longitude"]) == 0:
-            t = datetime.datetime.fromisoformat(r["packettime"]).replace(tzinfo=datetime.timezone.utc).timestamp()
-            fixes.append((t, float(r["latitude"]), float(r["longitude"]), float(r["altitude_m"])))
+    for r in reader:
+        try:
+            lat, lon, alt = (float(r[k]) for k in ("latitude", "longitude", "altitude_m"))
+            stamp = datetime.datetime.fromisoformat(r["packettime"])
+            if stamp.tzinfo is None:
+                stamp = stamp.replace(tzinfo=datetime.timezone.utc)
+            t = stamp.timestamp()
+        except (TypeError, ValueError, OverflowError, OSError):
+            continue
+        if not all(map(math.isfinite, (lat, lon, alt))) or lat == lon == 0:
+            continue
+        fixes.append((t, lat, lon, alt))
     return sorted(fixes)
 
 
