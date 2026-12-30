@@ -1,24 +1,62 @@
 import math
+import pathlib
 import unittest
 
 import link_budget as k
 
+DOC = pathlib.Path(__file__).resolve().parents[1] / "docs" / "LINK_BUDGET.md"
+
+# LINK_BUDGET.md section 2, 50-byte sealed beacon. Semtech LoRa formula in airtime().
+SEALED_TIMES = (
+    (9, 125, 0.33, "3.3%"),
+    (10, 125, 0.62, "6.2%"),
+    (12, 125, 2.30, "23%"),
+    (11, 500, 0.29, "2.9%"),
+    (12, 500, 0.53, "5.3%"),
+)
+
 
 class Radio(unittest.TestCase):
     def test_airtime_by_hand(self):
-        # SF12, 500 kHz: symbol 4096 / 500000 = 8.192 ms. Payload 8 + ceil((360 - 48 + 44) / 48) * 5 = 48 symbols.
-        # Preamble 12.25 symbols. 60.25 * 8.192 = 493.6 ms.
+        # Unsealed 45-byte fallback. SF12, 500 kHz: symbol 4096 / 500000 = 8.192 ms.
+        # Payload 8 + ceil((360 - 48 + 44) / 48) * 5 = 48 symbols. 60.25 * 8.192 = 493.6 ms.
         self.assertAlmostEqual(k.airtime(45, 12, 500), 0.4936, places=4)
         # SF12, 125 kHz: symbol 32.768 ms, so low data rate mode. 8 + ceil(356 / 40) * 5 = 53. 65.25 * 32.768 = 2138.1 ms.
         self.assertAlmostEqual(k.airtime(45, 12, 125), 2.1381, places=4)
 
+    def test_sealed_beacon_times_are_the_settings_table(self):
+        """LINK_BUDGET.md section 2: 50-byte sealed beacon, not the 45-byte fallback."""
+        self.assertEqual(k.BEACON_BYTES, 50)
+        for sf, bw, written, duty in SEALED_TIMES:
+            t = k.airtime(k.BEACON_BYTES, sf, bw)
+            self.assertEqual(float(f"{t:.2f}"), written, (sf, bw))
+            share = t / k.BEACON_PERIOD
+            if written == 2.30:
+                self.assertEqual(f"{share:.0%}", duty)
+            else:
+                self.assertEqual(f"{share:.1%}", duty)
+        # SF12, 500 kHz by hand: DE off (8.192 ms < 16 ms). 8 + ceil((400 - 48 + 44) / 48) * 5 = 53.
+        # Preamble 12.25. 65.25 * 8.192 ms = 534.5 ms, written 0.53 s / 5.3%.
+        self.assertAlmostEqual(k.airtime(50, 12, 500), 0.5345, places=4)
+        self.assertAlmostEqual(k.airtime(50, 12, 500) / k.airtime(45, 12, 500), 1.083, delta=0.001)
+
+    def test_documents_quote_the_sealed_airtimes(self):
+        text = DOC.read_text(encoding="utf-8")
+        self.assertIn("A beacon is 50 bytes", text)
+        self.assertIn("**0.53 s**", text)
+        self.assertIn("**5.3%**", text)
+        for _, _, written, duty in SEALED_TIMES:
+            self.assertIn(f"{written:.2f} s", text)
+            self.assertIn(duty, text)
+
     def test_rule_limits(self):
         self.assertEqual(k.allowed(12, 500), "one channel")
-        self.assertEqual(k.allowed(9, 125), "hop 50 channels")  # 308 ms
-        self.assertEqual(k.allowed(10, 125), "hop inside the packet")  # 575 ms, over 400 ms
+        self.assertEqual(k.allowed(9, 125), "hop 50 channels")  # 329 ms at 50 bytes
+        self.assertEqual(k.allowed(10, 125), "hop inside the packet")  # 616 ms, over 400 ms
 
     def test_full_power_would_break_the_chip_limit(self):
-        # The SX1276 allows 1% duty at +20 dBm. 0.494 s in 10 s is 4.9%.
+        # The SX1276 allows 1% duty at +20 dBm. 0.535 s in 10 s is 5.3%. The 45-byte fallback is 4.9%.
+        self.assertGreater(k.airtime(k.BEACON_BYTES, 12, 500) / k.BEACON_PERIOD, 0.01)
         self.assertGreater(k.airtime(45, 12, 500) / k.BEACON_PERIOD, 0.01)
         self.assertLessEqual(k.TX_DBM, 17)
 
