@@ -72,9 +72,12 @@ def read(name):
 def touchdown(fixes):
     """The first fix on the ground, or None if the record ends in the air. It must have come down at less than 2 m/s for 20 s, lie less
     than 1,500 m above the first fix, and nothing after it may lie more than 50 m lower. Set before any estimate was compared."""
+    if not fixes:
+        return None
     top = max(range(len(fixes)), key=lambda i: fixes[i][3])
     for j in range(top + 1, len(fixes)):
-        old = next((a for a in fixes[j - 1 : top : -1] if fixes[j][0] - a[0] >= 20), None)
+        # The 20 s window must not span a clock jump: a last GPS time an hour ahead used to look like a landing in the air.
+        old = next((a for a in fixes[j - 1 : top : -1] if 20 <= fixes[j][0] - a[0] <= 120), None)
         if old and fixes[j][3] < fixes[0][3] + 1500 and old[3] - fixes[j][3] < 2 * (fixes[j][0] - old[0]) \
                 and min(f[3] for f in fixes[j:]) > fixes[j][3] - 50:
             return fixes[j]

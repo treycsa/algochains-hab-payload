@@ -109,6 +109,17 @@ class Touchdown(unittest.TestCase):
         self.assertEqual(c.touchdown(flight)[0], 7620)
         self.assertEqual(c.touchdown(record(*FLIGHT, (7700, 1655)))[0], 7620)                    # 45 m lower is noise
 
+    def test_a_clock_jump_is_not_a_landing(self):
+        """A last GPS time that jumped by an hour used to look like a landing at 2500 m while it was still falling."""
+        air = record(*FLIGHT[:3], (7400, 2500))
+        self.assertIsNone(c.touchdown(air))
+        jumped = list(air)
+        jumped[-1] = (jumped[-1][0] + 3600, *jumped[-1][1:])
+        self.assertIsNone(c.touchdown(jumped))
+        self.assertIsNone(c.lines("n", "d", "made", jumped, 28000, 5))
+        self.assertEqual(c.touchdown(record(*FLIGHT))[0], 7620)
+        self.assertIsNone(c.touchdown([]))
+
 
 class Play(unittest.TestCase):
     def test_what_is_heard(self):
