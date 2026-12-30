@@ -64,8 +64,12 @@ def read(name):
     fixes = []
     for r in csv.DictReader(text.splitlines()):
         if r["latitude"] and r["altitude_m"] and not float(r["latitude"]) == float(r["longitude"]) == 0:
-            t = datetime.datetime.fromisoformat(r["packettime"]).replace(tzinfo=datetime.timezone.utc).timestamp()
-            fixes.append((t, float(r["latitude"]), float(r["longitude"]), float(r["altitude_m"])))
+            try:
+                t = datetime.datetime.fromisoformat(r["packettime"]).replace(tzinfo=datetime.timezone.utc).timestamp()
+            except ValueError:
+                t = float(r["packettime"])
+            if math.isfinite(t):
+                fixes.append((t, float(r["latitude"]), float(r["longitude"]), float(r["altitude_m"])))
     return sorted(fixes)
 
 
