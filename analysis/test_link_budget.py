@@ -1,6 +1,8 @@
 import math
 import pathlib
+import tempfile
 import unittest
+from unittest import mock
 
 import link_budget as k
 
@@ -122,6 +124,74 @@ class RealFlight(unittest.TestCase):
         band = k.bands()[400]
         self.assertEqual((band["links"], band["heard"], band["busy"]), (168, 5756, 69))
         self.assertAlmostEqual(band["excess"], 1.3, delta=0.05)
+
+
+class DamagedFlightTable(unittest.TestCase):
+    """A saved 2019 table can lose a field, a number, or the tail of a line."""
+
+    HEADER = "node,gateway,band_km,median_km,km_above_horizon,heard,sent,rssi_dbm,snr_db,signal_dbm,spread_db"
+    GOOD = "dip,1,400,423,19.7,43,423,-115,-13.5,-127.7,4.5"
+    GOOD2 = "dip,2,400,460,20.1,30,400,-111,-16.6,-127.7,3.0"
+
+    def write(self, folder, text, extra=b""):
+        path = pathlib.Path(folder) / "lora_flight_2019.csv"
+        path.write_bytes(text.encode("utf-8") + extra)
+        return path
+
+    def bands_of(self, path):
+        with mock.patch.object(k, "DATA", path):
+            return k.bands()
+
+    def test_short_or_non_numeric_row_does_not_hide_later_valid_rows(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = self.write(folder, "\n".join((
+                self.HEADER,
+                "dip,1,400",
+                "dip,1,400,423,not-a-number,43,423,-115,-13.5,-127.7,4.5",
+                "dip,1,xx,423,19.7,43,423,-115,-13.5,-127.7,4.5",
+                self.GOOD,
+                "dip,1,400,423,19.7,xx,423,-115,-13.5,-127.7,4.5",
+                self.GOOD2,
+            )) + "\n")
+            band = self.bands_of(path)[400]
+            self.assertEqual((band["links"], band["heard"], band["busy"]), (2, 73, 2))
+
+    def test_truncated_utf8_after_a_good_row_keeps_that_row(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = self.write(folder, self.HEADER + "\n" + self.GOOD + "\n", extra=b"\xff\xfe,cut")
+            band = self.bands_of(path)[400]
+            self.assertEqual(band["links"], 1)
+            self.assertEqual(band["heard"], 43)
+
+    def test_zero_sent_empty_spread_or_missing_file_is_no_link(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = self.write(folder, "\n".join((
+                self.HEADER,
+                "dip,1,400,423,19.7,43,0,-115,-13.5,-127.7,4.5",
+                "dip,2,400,450,21.0,25,300,-120,-10.0,-130.0,",
+            )) + "\n")
+            band = self.bands_of(path)[400]
+            self.assertEqual(band["links"], 1)
+            self.assertEqual(band["busy"], 1)
+            self.assertIsNone(band["spread"])
+            missing = pathlib.Path(folder) / "missing.csv"
+            self.assertEqual(self.bands_of(missing), {})
+            empty = self.write(folder, "")
+            self.assertEqual(self.bands_of(empty), {})
+
+    def test_damaged_rows_in_the_checked_in_table_leave_the_document_summary(self):
+        lines = k.DATA.read_text(encoding="utf-8").splitlines()
+        damaged = "\n".join((
+            lines[0],
+            "dip,1,400",
+            "dip,1,400,423,not-a-number,43,423,-115,-13.5,-127.7,4.5",
+            *lines[1:],
+        )) + "\n"
+        with tempfile.TemporaryDirectory() as folder:
+            path = self.write(folder, damaged, extra=b"\xff")
+            band = self.bands_of(path)[400]
+            self.assertEqual((band["links"], band["heard"], band["busy"]), (168, 5756, 69))
+            self.assertAlmostEqual(band["excess"], 1.3, delta=0.05)
 
 
 if __name__ == "__main__":

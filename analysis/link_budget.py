@@ -230,21 +230,57 @@ def extract(clone):
         out.writerows(rows)
 
 
+def _band_row(raw):
+    """One table row above the horizon, or None if a field is missing, short, or not a number."""
+    try:
+        horizon = float(raw["km_above_horizon"])
+        if not math.isfinite(horizon) or horizon <= 0:
+            return None
+        band = int(raw["band_km"])
+        heard, sent = int(raw["heard"]), int(raw["sent"])
+        if sent <= 0 or heard < 0:
+            return None
+        median_km = float(raw["median_km"] or 1) or 1
+        signal_dbm = float(raw["signal_dbm"])
+        if not math.isfinite(median_km) or median_km <= 0 or not math.isfinite(signal_dbm):
+            return None
+    except (KeyError, TypeError, ValueError):
+        return None
+    spread = raw.get("spread_db")
+    try:
+        spread_db = float(spread) if spread not in (None, "") else None
+    except (TypeError, ValueError):
+        spread_db = None
+    if spread_db is not None and not math.isfinite(spread_db):
+        spread_db = None
+    return {"band_km": band, "median_km": median_km, "heard": heard, "sent": sent,
+            "signal_dbm": signal_dbm, "spread_db": spread_db}
+
+
 def bands():
     """Per 100 km band. "sent" counts log entries that at least one station heard, so shares run high."""
-    with open(DATA) as f:
-        rows = [r for r in csv.DictReader(f) if float(r["km_above_horizon"]) > 0]
+    try:
+        f = open(DATA, encoding="utf-8-sig", errors="replace")
+    except OSError:
+        return {}
+    rows = []
+    with f:
+        for raw in csv.DictReader(f):
+            row = _band_row(raw)
+            if row:
+                rows.append(row)
     out = {}
-    for band in sorted({int(r["band_km"]) for r in rows}):
-        here = [r for r in rows if int(r["band_km"]) == band]
-        busy = [r for r in here if int(r["heard"]) >= 20]
-        excess = [FLIGHT_DBM - free_space(float(r["median_km"]) or 1, FLIGHT_MHZ) - float(r["signal_dbm"]) for r in busy]
-        shares = sorted(int(r["heard"]) / int(r["sent"]) for r in busy)
+    for band in sorted({r["band_km"] for r in rows}):
+        here = [r for r in rows if r["band_km"] == band]
+        busy = [r for r in here if r["heard"] >= 20]
+        excess = [FLIGHT_DBM - free_space(r["median_km"], FLIGHT_MHZ) - r["signal_dbm"] for r in busy]
+        shares = sorted(r["heard"] / r["sent"] for r in busy)
+        spreads = [r["spread_db"] for r in busy if r["spread_db"] is not None]
         out[band] = {
-            "links": len(here), "heard": sum(int(r["heard"]) for r in here), "busy": len(busy),
-            "excess": statistics.median(excess) if busy else None,
-            "spread": statistics.median(float(r["spread_db"]) for r in busy) if busy else None,
-            "share": statistics.median(shares) if busy else None, "best": shares[-1] if busy else None,
+            "links": len(here), "heard": sum(r["heard"] for r in here), "busy": len(busy),
+            "excess": statistics.median(excess) if excess else None,
+            "spread": statistics.median(spreads) if spreads else None,
+            "share": statistics.median(shares) if shares else None, "best": shares[-1] if shares else None,
         }
     return out
 
@@ -253,8 +289,12 @@ def check():
     print("2019 flight, 868 MHz. Loss beyond free space, for links with 20 or more packets")
     for band, b in bands().items():
         line = f"  {band}-{band + 100} km  {b['links']:4} links {b['heard']:5} packets"
-        if b["busy"]:
-            line += f"  {b['busy']:3} busy: {b['excess']:+5.1f} dB, spread {b['spread']:.1f} dB, heard {b['share']:.0%}, best {b['best']:.0%}"
+        if b["busy"] and b["excess"] is not None:
+            line += f"  {b['busy']:3} busy: {b['excess']:+5.1f} dB"
+            if b["spread"] is not None:
+                line += f", spread {b['spread']:.1f} dB"
+            if b["share"] is not None:
+                line += f", heard {b['share']:.0%}, best {b['best']:.0%}"
         print(line)
 
 
