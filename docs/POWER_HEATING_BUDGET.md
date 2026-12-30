@@ -180,9 +180,11 @@ The proposal to keep warmers out of the inner box was turned down (section 10). 
 
 | Heater set to | Heater energy | Margin above the cells' and modem's −40 °C limit |
 |---:|---:|---|
-| −20 °C | 10.4 / 6.9 Wh | 20 °C |
+| −20 °C | 10.8 / 6.9 Wh | 20 °C |
 | **−30 °C** | **7.5 / 3.9 Wh** | **10 °C** |
 | −40 °C | 4.5 / 1.4 Wh | none |
+
+The model's heater is 10 W, and that is what holds these set points. At −20 °C it uses 10.8 Wh in the cold case and 6.9 Wh in the middle one. A 6 W heater, enough for the −30 °C row, prints 10.4 Wh in the cold case only because the cells fall to about −24 °C. The 20 °C margin is the 10 W hold.
 
 **Decided: guarantee −30 °C.** Holding −40 °C saves 3 Wh of heat, but the cells then deliver about half as much (next heading), and nothing is left for a wrong model, a cold corner or a thermostat that is a few degrees off.
 

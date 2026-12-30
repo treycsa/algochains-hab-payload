@@ -38,6 +38,29 @@ class Heat(unittest.TestCase):
     def test_thermostat_holds(self):
         self.assertGreater(h.run("cold", nested="core", hold=-30.0)["cells"], -31)
 
+    def test_setpoint_rows(self):
+        # The 10 W heater holds -20 C at 10.833 / 6.917 Wh, which prints 10.8 / 6.9.
+        # A 6 W heater prints 10.4 Wh and lets the cold case reach about -24 C.
+        # The -40 C row with the same 10 W heater prints 4.5 / 1.4.
+        cold = h.run("cold", nested="core", hold=-20.0)
+        middle = h.run("middle", nested="core", hold=-20.0)
+        self.assertGreater(cold["cells"], -21.0)
+        self.assertGreater(middle["cells"], -21.0)
+        self.assertAlmostEqual(cold["wh"], 10.833333, delta=0.001)
+        self.assertAlmostEqual(middle["wh"], 6.916667, delta=0.001)
+        self.assertEqual(f"{cold['wh']:.1f} / {middle['wh']:.1f}", "10.8 / 6.9")
+        short = h.run("cold", nested="core", hold=-20.0, heater_max=6.0)
+        self.assertLess(short["cells"], -24.0)
+        self.assertAlmostEqual(short["wh"], 10.375, delta=0.001)
+        self.assertEqual(f"{short['wh']:.1f}", "10.4")
+        cold40 = h.run("cold", nested="core", hold=-40.0)
+        middle40 = h.run("middle", nested="core", hold=-40.0)
+        self.assertGreater(cold40["cells"], -41.0)
+        self.assertGreater(middle40["cells"], -41.0)
+        self.assertAlmostEqual(cold40["wh"], 4.541667, delta=0.001)
+        self.assertAlmostEqual(middle40["wh"], 1.388889, delta=0.001)
+        self.assertEqual(f"{cold40['wh']:.1f} / {middle40['wh']:.1f}", "4.5 / 1.4")
+
     def test_heater_energy_follows_the_weight_inside(self):
         # Half and double of every mass the model carries, then the inner-box table:
         # 546 g with the heater cells and four warmers, 427.2 g once the warmers are left out.
