@@ -33,20 +33,39 @@ MOMENTS = "up 20", "up 25", "burst", "down 20", "down 15", "down 10", "down 5", 
 FEWEST = 10                             # flights. Fewer say nothing about nine in ten
 
 
-def load(path):
-    return list(csv.DictReader(path.read_text(encoding="utf-8").splitlines()))
+def load(path, need=()):
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError as err:
+        sys.exit(f"{path.name}: {err.strerror or err}")
+    reader = csv.DictReader(text.splitlines())
+    missing = [k for k in need if k not in (reader.fieldnames or ())]
+    if missing:
+        sys.exit(f"{path.name} is missing " + ", ".join(missing) + ".")
+    return list(reader)
 
 
 def flights():
     """The rows of drift_check.csv, each with its half of the days."""
-    rows = load(FLIGHTS)
-    days = sorted({r["date"] for r in rows})
-    return [r | {"half": ("made", "kept")[days.index(r["date"]) % 2]} for r in rows]
+    kept = []
+    for r in load(FLIGHTS, ("flight", "date", "burst_m", "landing_m_s")):
+        try:
+            burst, land = float(r["burst_m"]), float(r["landing_m_s"])
+        except (TypeError, ValueError):
+            continue
+        if not r["date"] or not all(map(math.isfinite, (burst, land))):
+            continue
+        kept.append(r)
+    days = sorted({r["date"] for r in kept})
+    return [r | {"half": ("made", "kept")[days.index(r["date"]) % 2]} for r in kept]
 
 
 def plan():
     """Burst height and landing speed that a plan would have named: the same for every flight, from the days "made"."""
-    return [statistics.median(float(r[key]) for r in flights() if r["half"] == "made") for key in ("burst_m", "landing_m_s")]
+    made = [r for r in flights() if r["half"] == "made"]
+    if not made:
+        sys.exit("No planned flights remain.")
+    return [statistics.median(float(r[key]) for r in made) for key in ("burst_m", "landing_m_s")]
 
 
 def read(name):
@@ -170,8 +189,30 @@ def up(km):
 
 def rows(how, moment, half):
     """Those of the table. The half "high" is all flights that burst above predict.HIGH."""
-    high = {r["flight"] for r in flights() if half == "high" and float(r["burst_m"]) > predict.HIGH}
-    return [r for r in load(TABLE) if (r["heard"], r["moment"]) == (how, moment) and (r["half"] == half or r["flight"] in high)]
+    high = set()
+    if half == "high":
+        for r in flights():
+            try:
+                burst = float(r["burst_m"])
+            except (TypeError, ValueError):
+                continue
+            if math.isfinite(burst) and burst > predict.HIGH:
+                high.add(r["flight"])
+    out = []
+    for r in load(TABLE, ("flight", "date", "half", "heard", "moment",
+                          "miss_km", "miss_km_true_ground", "newest_km", "minutes_late")):
+        if (r.get("heard"), r.get("moment")) != (how, moment):
+            continue
+        if r.get("half") != half and r.get("flight") not in high:
+            continue
+        try:
+            values = [float(r[k]) for k in ("miss_km", "miss_km_true_ground", "newest_km", "minutes_late")]
+        except (TypeError, ValueError):
+            continue
+        if not all(map(math.isfinite, values)):
+            continue
+        out.append(r)
+    return out
 
 
 def table():
@@ -190,7 +231,9 @@ def table():
 
 def summary():
     burst, land = plan()
-    used = {r["flight"] for r in load(TABLE) if r["half"] != "invented"}
+    used = {r["flight"] for r in load(TABLE, ("flight", "date", "half", "heard", "moment",
+                                             "miss_km", "miss_km_true_ground", "newest_km", "minutes_late"))
+            if r["half"] != "invented"}
     print(f"{len(used)} of {len(flights())} flights. The records of the others end in the air. "
           f"Planned for all: burst {burst:.0f} m, landing {land:.2f} m/s")
     print("half,heard,moment,flights,days,half within km,nine in ten within km,largest miss km,"

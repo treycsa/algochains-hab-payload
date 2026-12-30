@@ -286,5 +286,68 @@ class Read(unittest.TestCase):
                              c.lines(name, day, half, fixes if name == "one" else record(*GOOD), 28000, 5))
 
 
+class SavedTables(unittest.TestCase):
+    """A truncated or reset card used to raise and lose every later good row."""
+
+    def test_a_missing_date_column_is_a_short_error(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(c, "FLIGHTS", pathlib.Path(folder, "f.csv")) as path:
+            path.write_text("flight,burst_m,landing_m_s\nx,28000,5\n")
+            with self.assertRaisesRegex(SystemExit, "missing date"):
+                c.flights()
+
+    def test_a_non_numeric_or_nan_burst_does_not_hide_later_valid_rows(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(c, "FLIGHTS", pathlib.Path(folder, "f.csv")) as path:
+            path.write_text("flight,date,burst_m,landing_m_s\n"
+                            "a,2020-01-01,abc,5\n"
+                            "b,2020-01-01,nan,5\n"
+                            "c,2020-01-01,28000,5\n"
+                            "d,2020-01-01,30000,4\n")
+            rows = c.flights()
+            self.assertEqual([r["flight"] for r in rows], ["c", "d"])
+            self.assertEqual(c.plan(), [29000, 4.5])
+
+    def test_truncated_utf8_after_a_good_row_keeps_that_row(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(c, "FLIGHTS", pathlib.Path(folder, "f.csv")) as path:
+            path.write_bytes(b"flight,date,burst_m,landing_m_s\n"
+                             b"a,2020-01-01,28000,5\n"
+                             b"b,2020-01-02,30000,4\xff")
+            rows = c.flights()
+            self.assertEqual([r["flight"] for r in rows], ["a"])
+            self.assertEqual(c.plan(), [28000, 5])
+
+    def test_empty_flights_is_a_short_error(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(c, "FLIGHTS", pathlib.Path(folder, "f.csv")) as path:
+            path.write_text("flight,date,burst_m,landing_m_s\n")
+            self.assertEqual(c.flights(), [])
+            with self.assertRaisesRegex(SystemExit, "No planned flights remain"):
+                c.plan()
+
+    def test_a_missing_miss_km_column_is_a_short_error(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(c, "TABLE", pathlib.Path(folder, "t.csv")) as path:
+            path.write_text("flight,date,half,heard,moment,newest_km,minutes_late\n"
+                            "a,2020-01-01,made,radio,down 5,1,0\n")
+            with self.assertRaisesRegex(SystemExit, "missing miss_km"):
+                c.summary()
+
+    def test_a_nan_miss_does_not_hide_later_valid_rows(self):
+        def line(flight, half, day, miss):
+            return f"{flight},{day},{half},radio,down 5,{miss},0,0,0"
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(c, "TABLE", pathlib.Path(folder, "t.csv")) as path:
+            kept = [line(f"k{i}", "kept", f"2020-01-{i + 1:02}", "nan" if i == 0 else i + 0.5) for i in range(11)]
+            made = [line(f"m{i}", "made", f"2020-01-{i + 12:02}", i + 0.1) for i in range(10)]
+            path.write_text("flight,date,half,heard,moment,miss_km,miss_km_true_ground,newest_km,minutes_late\n"
+                            + "\n".join(kept + made) + "\n")
+            some = [{"flight": f"{half}{i}", "burst_m": 28000, "half": half, "landing_m_s": 5, "date": "2020-01-01"}
+                    for half, n in (("kept", 11), ("made", 10)) for i in range(n)]
+            with mock.patch.object(c, "flights", lambda: some), mock.patch.object(c, "plan", lambda: [28000, 5]):
+                said = io.StringIO()
+                with contextlib.redirect_stdout(said):
+                    both = c.table()
+                    c.summary()
+            self.assertEqual(both["radio"]["down 5"][2], 20)            # the NaN row is gone, the rest remain
+            self.assertIn("21 of 21 flights.", said.getvalue())
+            self.assertIn("\nkept,radio,down 5,10,", said.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()
