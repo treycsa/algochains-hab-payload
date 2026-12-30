@@ -104,6 +104,12 @@ class Touchdown(unittest.TestCase):
         self.assertIsNone(c.touchdown(record(*FLIGHT[:3], (7400, 3100), (7500, 3100))))          # 1,600 m above the start
         self.assertIsNotNone(c.touchdown(record(*FLIGHT[:3], (7400, 2900), (7500, 2900))))
 
+    def test_an_empty_log_is_not_a_landing(self):
+        """A card or source that kept no fix used to raise ValueError in touchdown and IndexError in heard."""
+        self.assertIsNone(c.touchdown([]))
+        self.assertIsNone(c.lines("x", "2020-07-11", "made", [], 28000, 5))
+        self.assertEqual(c.heard([], "x"), {"radio": [], "satellite": []})
+
     def test_a_rest_on_the_way_is_not_the_landing(self):
         flight = record(*FLIGHT[:3], (7400, 2500), (7440, 2500), (7600, 1700), (7700, 1700))
         self.assertEqual(c.touchdown(flight)[0], 7620)
@@ -241,6 +247,16 @@ class Read(unittest.TestCase):
             self.read(urllib.error.HTTPError("", 404, "", None, None))
         with self.assertRaisesRegex(SystemExit, "does not answer"):
             self.read(*[urllib.error.HTTPError("", 503, "", None, None)] * 10)
+
+    def test_an_empty_flight_log_is_left_out(self):
+        rows = [{"flight": "one", "date": "2020-07-11", "half": "made", "burst_m": "28000", "landing_m_s": "5"}]
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(c, "TABLE", pathlib.Path(folder, "t.csv")) as path, \
+                mock.patch.object(c, "flights", lambda: rows), mock.patch.object(c, "read", lambda name: []), \
+                mock.patch.object(c, "invented", lambda: {}), contextlib.redirect_stdout(io.StringIO()) as said:
+            c.rebuild()
+            got, text = c.load(path), said.getvalue()
+        self.assertIn("one left out: the record ends in the air", text)
+        self.assertEqual(got, [])
 
     def test_a_rebuild_that_breaks_off_leaves_the_table_alone(self):
         rows = [{"flight": f, "date": "2020-07-11", "half": "made", "burst_m": "28000", "landing_m_s": "5"} for f in ("one", "two")]

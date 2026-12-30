@@ -72,6 +72,8 @@ def read(name):
 def touchdown(fixes):
     """The first fix on the ground, or None if the record ends in the air. It must have come down at less than 2 m/s for 20 s, lie less
     than 1,500 m above the first fix, and nothing after it may lie more than 50 m lower. Set before any estimate was compared."""
+    if not fixes:
+        return None
     top = max(range(len(fixes)), key=lambda i: fixes[i][3])
     for j in range(top + 1, len(fixes)):
         old = next((a for a in fixes[j - 1 : top : -1] if fixes[j][0] - a[0] >= 20), None)
@@ -82,6 +84,8 @@ def touchdown(fixes):
 
 def heard(fixes, name):
     """What the ground would have: by radio, and by satellite alone."""
+    if not fixes:
+        return {"radio": [], "satellite": []}
     rng, radio, satellite, (start, *place) = random.Random(name), {}, [], fixes[0]
     for f in fixes:
         radio.setdefault(f[0] // 10, f)
