@@ -8,11 +8,12 @@ https://cdn.shopify.com/s/files/1/0211/4276/5617/files/Foamular_250_XPS_Data_She
 The same 172 kPa is already in DESIGN_BLUEPRINTS.md section 1.1. A landing that just
 reaches that pressure is the hardest instant on the bays. Energy of the drop then sets
 how far the feet crush. crush_m keeps 25 psi through the whole stroke, so 13 mm at
-5 m/s and 29 mm of 40 mm from 3 m are upper bounds: 10% strain is 4 mm of these feet,
+5 m/s and 30 mm of 40 mm from 3 m are upper bounds: 10% strain is 4 mm of these feet,
 and past the plateau XPS densifies. Paper estimate: nothing has been dropped.
 
-times_weight is F / (m g): four feet yield 1,712 N, 102 times the 1.714 kg gondola,
-which is 102 g. DESIGN_BLUEPRINTS.md section 1.2 still writes "about 100 ... for about
+times_weight is F / (m g): four feet yield 1,712 N, 98 times the 1.774 kg gondola
+after the untabled +60 g, which is 98 g. Without those grams it was 102 times
+1.714 kg. DESIGN_BLUEPRINTS.md section 1.2 still writes "about 100 ... for about
 10 g". Treating the dimensionless 100 as 100 m/s² / g gives 10.2 g; that sentence is
 owned and this file does not change it. A 10 g landing would need about 1,010 cm² of
 25 psi foam.
@@ -40,6 +41,9 @@ LONG_STRIP_M = (0.220, 0.020)       # m, the 220 mm strips that would be too har
 PLY_M = 0.0015                      # m, 1.5 mm plywood [assumed]
 PLY_KG_M3 = 650.0                   # [typical] birch plywood, about 600 to 700
 BAY_KG = 0.45                       # flight 1, FLIGHT_BUDGET.md section 2
+# Foam posts, strips, feet, rod ply, fuse, converter plate, sling corners, shorter walls.
+# FLIGHT_BUDGET.md section 2, "Changes that no table above holds yet".
+UNTABLED_KG = 0.060
 
 
 def foam_pa(psi=FOAM_PSI):
@@ -67,8 +71,8 @@ def crush_m(speed, area, kg, psi=FOAM_PSI):
 
 
 def gondola_kg():
-    """Flight 1 closed box: empty blueprint plus the listed corrections plus 450 g in the bays."""
-    return f.BLUEPRINT["empty bays"] + sum(f.CORRECTIONS.values()) + BAY_KG
+    """Flight 1 closed box after the untabled +60 g. FLIGHT_BUDGET.md section 2."""
+    return f.BLUEPRINT["empty bays"] + sum(f.CORRECTIONS.values()) + BAY_KG + UNTABLED_KG
 
 
 def inner_kg():

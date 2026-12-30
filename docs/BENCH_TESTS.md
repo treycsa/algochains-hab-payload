@@ -267,7 +267,7 @@ Each S1 rod hangs at 0.067 N m from the outer face (0.073 N m from the inside wa
 
 Every speed in that table is [estimated] except the 5 m/s limit, which is the mission target. The first two rows are FLIGHT_BUDGET.md section 1, rounded as that table is. The third is the landing that decides on paper. The real electronics fall from the last row's height and not from the third's: every mass and the parachute's drag are still estimates, and the wind adds to the speed. A set that only survives the landing we expect has nothing to spare.
 
-Four foam feet bring a 5 m/s landing to about 100 times the gondola weight (102 g), and from 3 m they crush 29 mm of 40 mm on paper; reproduce with `python analysis/foam_crush.py`.
+Four foam feet bring a 5 m/s landing to about 100 times the gondola weight (98 g after the untabled +60 g), and from 3 m they crush 30 mm of 40 mm on paper; reproduce with `python analysis/foam_crush.py`.
 
 Check the cells for dents before touching anything else.
 
