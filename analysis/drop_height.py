@@ -17,6 +17,9 @@ HERE = pathlib.Path(__file__).resolve().parent
 DOC = HERE.parent / "docs" / "BENCH_TESTS.md"
 START, END = "<!-- table: python analysis/drop_height.py --write -->", "<!-- end of table -->"
 DUMMY_M = 3.0  # the dummy drop already in the plan
+# Foam posts, strips, feet, rod ply, fuse, converter plate, sling corners, shorter walls.
+# FLIGHT_BUDGET.md section 2, "Changes that no table above holds yet".
+UNTABLED_KG = 0.060
 
 
 def height(speed):
@@ -29,14 +32,20 @@ def speed_from(metres):
     return math.sqrt(2 * f.G * metres)
 
 
+def flight1_speed():
+    """Flight 1 on a 35 C day at 1,500 m after the untabled +60 g. FLIGHT_BUDGET.md section 2."""
+    kg = r.load(r.BAY_LIMIT_KG)
+    warm = r.expected(r.LAND_AT, r.BAY_LIMIT_KG) * r.thinner(35)
+    return warm * math.sqrt((kg + UNTABLED_KG) / kg)
+
+
 def cases():
     """Landing speeds named in FLIGHT_BUDGET.md, and the 5 m/s limit. Each speed is rounded as that document writes it."""
     full = list(f.design_cases())[-1]
-    flight1 = r.expected(r.LAND_AT, r.BAY_LIMIT_KG) * r.thinner(35)
     return [
         ("Design, full bays, sea level", round(full["sea"], 1), 1),
         ("Design, full bays, 1,500 m", round(full["high"], 1), 1),
-        ("Flight 1, 35 °C at 1,500 m", round(flight1, 2), 2),
+        ("Flight 1, 35 °C at 1,500 m", round(flight1_speed(), 2), 2),
         ("5 m/s limit", f.LAND_LIMIT, 1),
     ]
 
