@@ -15,18 +15,19 @@
 
 ---
 
-## 1. FLIGHT — subtotal $1,248.95
+## 1. FLIGHT — subtotal $1,188.95
 
 | Item / exact spec | Qty | Price (ea) | Line total | Retailer | Stock (as shown) | Flag | Source |
 |---|---|---:|---:|---|---|---|---|
 | Weather balloon — 1500 g natural latex, HAB-1500, shop burst 105,000–115,000 ft with a 4 lb payload | 2 | $115.00 | $230.00 | Scientific Sales | Stock unknown. Rechecked 2026-12-26: the page showed sale price $115 against $160, “In Stock Now: Ships Immediately,” and “Unavailable.” | ESSENTIAL · SPONSOR-ABLE | https://scientificsales.com/products/1500g-weather-balloon-natural-latex-8245 |
-| Helium — 219 cu ft rental tank: gas $207 + balloon filler $60 + rental $10/day × 3 days | 2 tanks (1 per flight) | $297.00 | $594.00 | Phoenix Welding Supply (published Feb-2026 rental pricing) | By location — local quote still needed, see note | ESSENTIAL · SPONSOR-ABLE | https://phxwelding.com/helium-tank-rentals-in-arizona/ |
+| Helium — first 219 cu ft rental tank: gas $207 + balloon filler $60 + rental $10/day × 3 days. The filler is bought once | 1 | $297.00 | $297.00 | Phoenix Welding Supply (published Feb-2026 rental pricing) | By location — local quote still needed, see note | ESSENTIAL · SPONSOR-ABLE | https://phxwelding.com/helium-tank-rentals-in-arizona/ |
+| Helium — second 219 cu ft rental tank, after Flight 1: gas $207 + rental $10/day × 3 days. No second filler | 1 | $237.00 | $237.00 | Phoenix Welding Supply (published Feb-2026 rental pricing) | By location — local quote still needed, see note | ESSENTIAL · SPONSOR-ABLE | https://phxwelding.com/helium-tank-rentals-in-arizona/ |
 | Parachute — Rocketman 6 ft High Altitude Balloon Parachute (6.5 lb @ 15 ft/s, 11.5 lb @ 20 ft/s, 6.0 oz) | 1 | $65.50 | $65.50 | Scientific Sales 6 ft variant; maker ratings from the Rocketman page | Stock unknown. Rechecked 2026-12-26: Scientific Sales SKU RMP-HABP-06 showed $65.50, “6 Ft is backordered,” and “Unavailable,” and the same page also said “In Stock, Ships Immediately.” The maker page showed 6 ft ratings and no 6 ft stock flag. | ESSENTIAL | https://scientificsales.com/products/rocketman-parachutes-high-altitude-balloon-parachute?variant=43141020876836 |
 | Cut-down, first independent payload release — HAB Bounder | 1 | $315.00 | $315.00 | Loonatec | Marked in stock on the page | ESSENTIAL | https://loonatec.com/product/balloon-cut-down-system/ Decided 2026-12-27. Batteries and line are not included. |
 | Cut-down, second independent payload release — home-made hot-wire cutter with its own timer and cells: Arduino Pro Mini 3.3 V $11.25, MOSFET driver board $3.95, 30 gauge Nichrome 80 $4.25 | 1 | $19.45 | $19.45 | SparkFun, Adafruit, Jacobs | See study | ESSENTIAL | `CUTDOWN_PART101_STUDY.md` section 3.6. Decided 2026-12-27, but it may not fly until it makes a full cut at −78 °C in test T2. 14 CFR 101.35 asks for two independent payload cut-downs. |
 | Radar reflector — OPEN until weighed, wind-hung and cold-tested. Home-made plan: three 18 in foam squares faced with foil, about 170 g [estimated] | 1 | $25.00 | $25.00 | household materials, not chosen | n/a | GOOD PRACTICE; required only if Part 101 applies | The $25.00 is an allowance, not a price. The 450 g reflector found so far is rejected: it uses up the whole landing margin, and its echo on a balloon is unproven. `CUTDOWN_PART101_STUDY.md` sections 5 and 5.1. |
 
-**Helium note (the known budget risk):** Helium is the single most volatile line. The $297 figure is a published rental example (gas + filler + 3 rental days, Phoenix Welding Supply, AZ), not a local quote. A local supplier will quote differently, may require a refundable cylinder deposit (one published example: $450), and 219 cu ft pricing at several suppliers is "call for quote" only. Two tanks are listed because one tank does not cover two full-payload flights. Get the local quote BEFORE the sponsor ask goes out. This is also the #1 sponsor-ask item.
+**Helium note (the known budget risk):** Helium is the single most volatile line. The first tank is the published rental example: gas $207 + the balloon filler $60 + rental $10/day × 3 days = $297 (Phoenix Welding Supply, February 2026 prices, read 2026-12-30). That page says you own the balloon filler attachment, and the quantity basis buys the filler once, so the second tank is gas $207 + $30 of rental = $237. The two tanks are $534, not $594. This is not a local quote. A local supplier will quote differently, may require a refundable cylinder deposit (one published example: $450), and 219 cu ft pricing at several suppliers is "call for quote" only. Two tanks are listed because one tank does not cover two full-payload flights. Get the local quote BEFORE the sponsor ask goes out. This is also the #1 sponsor-ask item.
 **Neck lift:** the full-bay fill target is 3.82 kg of neck lift [estimated]. The scale reading at filling is unknown until that fill. See `FLIGHT_BUDGET.md`.
 **Landing:** the 6 ft chute lands the full design at 4.2 m/s at sea level and 4.5 m/s at 1,500 m [estimated], **only if the burst latex is cut away**. With 1.5 kg of latex still attached, landing is 5.8 m/s at 1,500 m [estimated], over the 5 m/s limit.
 **Hydrogen alternative (one line):** Hydrogen gives slightly more lift at a fraction of helium's cost, but it is flammable, needs stricter handling/grounding/no-spark discipline and site/insurance acceptance — only with an experienced HAB partner's written procedures, never as a solo cost-cut.
@@ -96,19 +97,19 @@
 
 | Group | Subtotal |
 |---|---:|
-| 1. Flight | $1,248.95 |
+| 1. Flight | $1,188.95 |
 | 2. Payload | $544.42 |
 | 3. Comms | $398.35 |
 | 4. Ground | $81.93 |
 | 5. Recovery | $282.34 |
 | 6. Consumables | $152.44 |
-| **Merchandise + services subtotal, priced lines only** | **$2,708.43** |
-| Shipping + sales tax buffer (10% — covers multi-retailer shipping and sales tax) | $270.84 |
-| **PRICED TOTAL** | **$2,979.27** |
+| **Merchandise + services subtotal, priced lines only** | **$2,648.43** |
+| Shipping + sales tax buffer (10% — covers multi-retailer shipping and sales tax) | $264.84 |
+| **PRICED TOTAL** | **$2,913.27** |
 | **Budget** | **$5,000.00** |
-| **HEADROOM on priced lines** | **$2,020.73** |
+| **HEADROOM on priced lines** | **$2,086.73** |
 
-**Status: priced lines UNDER budget by $2,020.73. Purchases: ZERO.** Lines marked OPEN are priced as candidates and are not chosen yet. These are not in the total yet:
+**Status: priced lines UNDER budget by $2,086.73. Purchases: ZERO.** Lines marked OPEN are priced as candidates and are not chosen yet. These are not in the total yet:
 
 - a fill scale that reads to 50 g or better: candidate $10.99, OPEN
 - **a bridge between the logger and the radio module**, from I2C to SPI (`RADIO_CONNECTION.md`, way C). Candidate: the maker's test board for the NXP SC18IS606, $22.22, OPEN. The price of the chip alone was not looked up, and nobody has checked that the board fits the box.
@@ -126,7 +127,7 @@
 - a piece of aluminium sheet, 40 × 40 × 0.5 mm, for the converter of the experiment bays, and 1.5 mm birch plywood for its holder, the camera's plate and the corner angles
 - a low-pressure sensor, if pressure is wanted above 9 km
 
-**Priced candidates together: $246.91.** With them the list comes to **$3,226.18**, which leaves **$1,773.82** of the $5,000. That is before their shipping and tax and before everything in the list that has no price. Nothing is ordered. The room is not a reason to buy more: each new line still needs its own reason. If money gets short, the outside-air probe and the safety lines may not be cut.
+**Priced candidates together: $246.91.** With them the list comes to **$3,160.18**, which leaves **$1,839.82** of the $5,000. That is before their shipping and tax and before everything in the list that has no price. Nothing is ordered. The room is not a reason to buy more: each new line still needs its own reason. If money gets short, the outside-air probe and the safety lines may not be cut.
 
 **The budget was $3,000 until 2026-12-27.** The project owner raised it to $5,000 that day. This answers the open question whether the list may go over $3,000. A part is ordered only when sponsor money that has really arrived covers it (gate G0 in `MISSION_PLAN.md`). None has arrived yet.
 
@@ -141,8 +142,8 @@ A helium reserve (about $200) and a spare balloon ($115) are not in the list. Th
 
 ## Sponsor-ask summary (what to put in front of sponsors)
 
-- **Cash-equivalent ask on priced lines: $2,979.27** for the two-flight program as priced above, with the cut-downs and the OPEN candidates included. The unpriced items above are extra. Nothing is bought until funded.
-- **In-kind asks that map 1:1 to real lines:** two helium tanks (gas supplier, $297 each) · GoPro HERO (electronics retailer, $219.99) · RockBLOCK 9603 (Ground Control / satcom reseller, $302) · iCEBreaker + Adafruit/SparkFun boards (maker-electronics sponsor, ~$137) · 1500 g balloons ×2 (Scientific Sales, $230).
+- **Cash-equivalent ask on priced lines: $2,913.27** for the two-flight program as priced above, with the cut-downs and the OPEN candidates included. The unpriced items above are extra. Nothing is bought until funded.
+- **In-kind asks that map 1:1 to real lines:** one helium tank with the filler ($297) and a second tank ($237) · GoPro HERO (electronics retailer, $219.99) · RockBLOCK 9603 (Ground Control / satcom reseller, $302) · iCEBreaker + Adafruit/SparkFun boards (maker-electronics sponsor, ~$137) · 1500 g balloons ×2 (Scientific Sales, $230).
 - **Every SPONSOR-ABLE line above is a logo-on-the-gondola / logo-in-frame-at-100,000-ft placement.**
 
 ## Verification notes
@@ -150,4 +151,4 @@ A helium reserve (about $200) and a spare balloon ($115) are not in the list. Th
 - Unchanged priced lines still carry the 2026-12-25 retailer prices. The 1500 g balloon ($115) and 6 ft parachute ($65.50) were read from retailer/maker pages on 2026-12-26. The 6 ft chute stock is unknown: Scientific Sales showed backordered, Unavailable, and an in-stock banner on the same page. The gondola basket remains an ESTIMATE. On 2026-12-26 the HAB-1500 page also showed both “In Stock Now: Ships Immediately” and “Unavailable”, and it stated no radar-reflective material. See `CUTDOWN_PART101_STUDY.md`.
 - Lift, landing, neck lift and helium volume are the paper figures in `FLIGHT_BUDGET.md`. They are estimates. No fill, weighing or drop test has been done.
 - Stock flags are "as shown" on the search-result listing at check time, not a live inventory guarantee. Two watch items: RockBLOCK 9603 (showed sold out on one variant) and RTL-SDR Blog V4 (limited-edition production) — confirm both before any sponsor money moves.
-- Helium pricing is a published rental example, used because Airgas and most welding suppliers are quote-only online; the local quote is a pre-purchase gate, not an afterthought.
+- Helium pricing is the Phoenix Welding Supply February 2026 rental example, read again 2026-12-30: gas $207, balloon filler $60, rental $10 a day. That page says you own the filler attachment, so the filler is on the first tank only and the second tank is $237. A local quote is still a pre-purchase gate, because Airgas and most welding suppliers are quote-only online.

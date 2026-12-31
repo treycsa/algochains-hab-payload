@@ -236,20 +236,20 @@ Selection criteria (Phase 0 shortlist scored against these):
 
 | | USD |
 |---|---:|
-| Flight: balloons, helium, parachutes, cut-downs, reflector | 1,248.95 |
+| Flight: balloons, helium, parachutes, cut-downs, reflector | 1,188.95 |
 | Payload | 544.42 |
 | Radio and satellite link | 398.35 |
 | Ground station | 81.93 |
 | Tracking and recovery | 282.34 |
 | Batteries, warmers, box | 152.44 |
-| Shipping and sales tax on these, 10% | 270.84 |
-| **Priced lines** | **2,979.27** |
+| Shipping and sales tax on these, 10% | 264.84 |
+| **Priced lines** | **2,913.27** |
 | Open candidates: priced, not chosen for good, before their shipping and tax | 246.91 |
-| **Priced lines and candidates** | **3,226.18** |
-| **Left under the cap** | **1,773.82** |
+| **Priced lines and candidates** | **3,160.18** |
+| **Left under the cap** | **1,839.82** |
 | **Cap** | **5,000.00** |
 
-**What still has to come out of the $1,773.82.** None of it has a price from a shop. After the three amounts below, $1,073.82 are left for the rest:
+**What still has to come out of the $1,839.82.** None of it has a price from a shop. After the three amounts below, $1,139.82 are left for the rest:
 
 - the small parts that PARTS_LIST names without a price
 - travel and fuel for test and flight days, and site fees: $150 set aside

@@ -119,10 +119,10 @@ This rewrite is a proposal on this pull request. Owner acceptance is not recorde
 |---|---|---|
 | 1200 g balloon to 1500 g | 76% chance of 30 km with full bays [estimated], against 59% on a 1200 g balloon [estimated] | +$5 each ($115 sale price at Scientific Sales, read 2026-12-26, against $110) |
 | 3 ft parachute to 6 ft | The 5 ft chute lands the full design at 5.3 m/s on a site 1,500 m up [estimated], over the limit | +$20 ($65.50 against $45.50). 6 ft stock is unknown |
-| One 219 cu ft tank per flight | See section 1 | +$297 for the second flight, using the same published rental example |
+| One 219 cu ft tank per flight | See section 1 | +$237 for the second flight (gas $207 + rental $30). The $60 filler stays on the first tank, because the shop says you own it |
 | Second independent cutdown | 14 CFR 101.35 asks for two payload cut-downs that operate independently. The burst also has to drop the latex | Price unknown. No part has been chosen |
 
-The three priced lines are +$327 before tax and shipping, or about $360 with the parts list's 10% allowance. The revised priced total is in `PARTS_LIST.md`. Cutdown hardware is not in that total.
+The three priced lines are +$267 before tax and shipping, or about $294 with the parts list's 10% allowance. The revised priced total is in `PARTS_LIST.md`. Cutdown hardware is not in that total.
 
 A 2000 g balloon still reaches about 90% with full bays [estimated], but uses 201 cu ft of the 219 and needs a wider filler. It is not the design.
 

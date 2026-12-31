@@ -1,7 +1,7 @@
 # Rockoon FPGA Satellite — Engineering Design + Blueprint Package
 
 **Project:** Balloon-launched (rockoon-concept) miniature FPGA satellite — Phase 1 HAB flight to 30–35 km, Phase 2 partner-led rockoon test
-**Companion documents (source of truth — this package uses ONLY their parts, prices, and limits):** MISSION_PLAN.md · PARTS_LIST.md ($2,979.27 priced total, purchases ZERO) · FLIGHT_BUDGET.md · POWER_HEATING_BUDGET.md · RADIO_LINK_BUDGET.md · LINK_BUDGET.md · DRIFT_STUDY.md
+**Companion documents (source of truth — this package uses ONLY their parts, prices, and limits):** MISSION_PLAN.md · PARTS_LIST.md ($2,913.27 priced total, purchases ZERO) · FLIGHT_BUDGET.md · POWER_HEATING_BUDGET.md · RADIO_LINK_BUDGET.md · LINK_BUDGET.md · DRIFT_STUDY.md
 **As-of:** Dec 26, 2026 (design v1 — paper design; **zero spend until Gate G0 funding clears**, per MISSION_PLAN §5)
 **Status:** DESIGN ONLY — nothing bought, nothing built, no outreach sent under this document.
 
@@ -561,4 +561,4 @@ Photoreal style block applies to all five: *shot on a full-frame camera, natural
 15. **Heating may close with an inner box** — a minute-by-minute model puts the batteries at −58 to −73 °C as drawn. An inner foam box with an electric heater holds −30 °C for 4 to 8 Wh, on paper and unvalidated. See [POWER_HEATING_BUDGET.md](POWER_HEATING_BUDGET.md) sections 5 to 10. **Decided 2026-12-27; corrected 2026-12-30:** build the inner box. Test T2 at −78 °C proves the pads-only electric case against the −30 °C floor (hand warmers are not credited at altitude; their role is ground handling and the cold part of the climb while air remains). The listed heater pad does not fit the 12 V bus, so the heater gets four cells and two pads of its own (section 3.1), each pad with its own switch and a thermostat in series. Its thermal cut-off is still OPEN.
 16. **SPOT Trace and the camera are outside their ratings** — SPOT Trace is specified only up to 6,500 m, so it is a landing tracker and not a third link at altitude. The GoPro is rated to −10 °C.
 
-*End of design v1, with the 2026-12-26 paper flight revision. Companion documents: MISSION_PLAN.md · PARTS_LIST.md (priced parts, $2,979.27, purchases ZERO).*
+*End of design v1, with the 2026-12-26 paper flight revision. Companion documents: MISSION_PLAN.md · PARTS_LIST.md (priced parts, $2,913.27, purchases ZERO).*
