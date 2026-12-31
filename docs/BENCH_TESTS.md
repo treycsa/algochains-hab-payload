@@ -190,16 +190,17 @@ This finds loose plugs and cells. It proves no level of vibration: NASA's [stand
 - **Need:** foam box with dry ice, the closed payload, thermometers rated for −80 °C on the cells, on the FPGA's crystal and in the outer box. A watt-hour meter in the battery wire: the logger measures no current. **No meter, no result.** The main string (about 9 to 15 V) and the heater's string (about 3 to 7 V) each get a meter, in the same run. The candidates are two INA228 boards (`PARTS_LIST.md`). Nothing is ordered before funding.
 - **Cells:** 8 for the main string and 4 for the heater, all new and of the flight type. The stuck-heater run takes 4 more. That is 16, two packs.
 - **First, the ground hold:** hand warmers active in the closed inner box at room temperature, for the whole wait before launch (1 hour in the plan). Measure the hottest cell and the hottest air in the box, with the electronics running. Stop at 60 °C. Afterwards look for water on the boards: warmers give it off, and it has shorted electronics on another flight.
-- **Do:** cool in steps to −78 °C. Stay there for at least 2 hours. Then go on until both strings are empty, with the heater working from its own flight cells, wired as in flight.
+- **Do:** cool in steps to −78 °C. Stay there for at least 2 hours. The cold-floor run is **pads-only** (the flight case; corrected 2026-12-30): hand warmers absent, or present but not credited, with the heater working from its own flight cells, wired as in flight. Then go on until both strings are empty.
 - **Same box:** both cut-downs (T9), the camera and the backup tracker.
-- **Hand warmers and heater:** one run with each, because this test decides which one leads.
+- **Pads-only is the flight case (corrected 2026-12-30):** at −78 °C the electric pads alone, with their own switches and thermostat in series, must hold the coldest cell at or above the −30 °C design floor for at least 2 hours.
+- **Hand warmers ground hold and climb check:** hand warmers are air-activated and fade at float (about 1% oxygen at 30 km), so they are not credited at altitude. Their honest role is ground handling and the cold part of the climb while air remains. Keep the room-temperature ground hold and a low-altitude/climb check; do not use warmer heat to pass the cold-chamber −30 °C floor.
 
 | Limit | Pass |
 |---|---|
 | Time at the coldest point | At least 2 hours, beacons and clock records without a break |
 | Clock packets on the card | `bench_clock.py` says PASS, as in T1 |
 | Restarts | None |
-| Coldest cell | Never below −30 °C. If the design cannot hold that, the design changes, not the number |
+| Coldest cell (pads-only cold run, the flight case) | Never below −30 °C for at least 2 hours at −78 °C with hand warmers not credited. If the design cannot hold that, the design changes, not the number |
 | Hottest cell | Never above 60 °C, the maker's limit, also in the ground hold |
 | Energy until empty, main string of 8 cells at −30 °C | At least 11.4 Wh, measured. Below 7.6 Wh it cannot fly |
 | Energy until empty, heater string of 4 cells at −30 °C | At least 11.3 Wh, measured. Below 7.5 Wh it cannot fly |
