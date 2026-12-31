@@ -254,6 +254,18 @@ class Read(unittest.TestCase):
                          [(1594477085, 1.4, -2.4, 1400), (1594477095, 1.5, -2.5, 1500.5),
                           (1594477105, 1.6, -2.6, 1600)])
 
+    def test_a_zulu_suffix_with_no_space_is_kept(self):
+        """fromisoformat dies on a trailing Zulu with no space, and used to lose every later good ISO fix."""
+        page = (b"callsign,packettime,altitude_m,latitude,longitude\n"
+                b"A,2020-07-11T14:18:15Zulu,1500.5,1.5,-2.5\n"
+                b"B,2020-07-11 14:18:05.000Zulu,1400,1.4,-2.4\n"
+                b"C,2020-07-11T14:18:25.000,1600,1.6,-2.6\n")
+        self.assertEqual(c.when("2020-07-11T14:18:15Zulu"), c.when("2020-07-11T14:18:15"))
+        self.assertEqual(c.when("2020-07-11T14:18:15Zulu"), 1594477095)
+        self.assertEqual(self.read(io.BytesIO(page)),
+                         [(1594477085, 1.4, -2.4, 1400), (1594477095, 1.5, -2.5, 1500.5),
+                          (1594477105, 1.6, -2.6, 1600)])
+
     def test_a_rebuild_that_breaks_off_leaves_the_table_alone(self):
         rows = [{"flight": f, "date": "2020-07-11", "half": "made", "burst_m": "28000", "landing_m_s": "5"} for f in ("one", "two")]
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(c, "TABLE", pathlib.Path(folder, "t.csv")), \
