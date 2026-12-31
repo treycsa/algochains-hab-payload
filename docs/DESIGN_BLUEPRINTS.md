@@ -480,7 +480,7 @@ Filament: **ASA or PETG** — ASA preferred for UV/cold on external parts (windo
 
 ### 6.3 Foam cut list
 
-20 mm EPS/XPS sheet, **two** of 1,200 × 600 mm (proposed). The walls, the inner box, the plate and the strips fill 89% of one sheet, and the two posts no longer fit. The second sheet also gives spare walls and corners for the pull tests [estimated].
+20 mm EPS/XPS sheet, **two** of 1,200 × 600 mm (proposed). The walls, the base, the lid, the inner box, the plate and the strips fill 87% of one sheet, and the two posts fit on that sheet. The second sheet also gives spare walls and corners for the pull tests [estimated].
 
 The walls stand between the base and the lid, so they are 210 mm high: 210 + 20 + 20 = 250 mm outside.
 
