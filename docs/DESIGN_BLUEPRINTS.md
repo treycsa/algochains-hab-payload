@@ -312,7 +312,7 @@ Currents **[estimated]** from component class/datasheet-typical behaviour unless
 |---|---|---:|---:|---:|---|
 | iCEBreaker (iCE40UP5K timestamp core) | 3.3 V | 60 mA | 90 mA | 0.20 W | Continuous — the experiment never sleeps |
 | OpenLog Artemis supervisor/logger | 3.3 V | 30 mA | 60 mA (SD write) | 0.10 W | Continuous logging |
-| GPS MAX-M10S | 3.3 V | 10 mA | 25 mA (acquisition) | 0.03 W | < 25 mW tracking [from-parts-list published spec]; breakout overhead included in estimate |
+| GPS MAX-M10S | 3.3 V | 12 mA (tracking at 3.0 V) | 25 mA (acquisition) | 0.03 W | < 25 mW tracking [from-parts-list published spec]. Tracking is Table 15, page 13, default set, 9.5 mA at VCC plus 2.3 mA at V_IO. The sheet gives no tracking current at 3.3 V. The power LED is not in the 12 mA. |
 | BME280 | 3.3 V | 1 mA | 2 mA | < 0.01 W | Sampled 1 Hz |
 | ICM-20948 IMU | 3.3 V | 3 mA | 5 mA | 0.01 W | Sampled 10 Hz, logged decimated |
 | LoRa module (915 MHz) | 5.0 V | 13 mA avg (5.3% of the peak) | 250 mA | 0.07 W avg | The plan is a Wio-SX1262-1W behind a bridge, not bought and not cleared ([LINK_BUDGET.md](LINK_BUDGET.md)). Current paper setting: SF12, 500 kHz, 17 dBm. 400 km is not proven. TX burst 0.54 s per 10 s beacon [estimated LINK_BUDGET.md time on air]. The peak is read off a graph in the maker's data sheet, 0.23 to 0.25 A at 16.5 to 17.4 dBm; ours has not been measured. Packet cadence target remains MISSION_PLAN §3.1 |
