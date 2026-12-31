@@ -49,6 +49,21 @@ def plan():
     return [statistics.median(float(r[key]) for r in flights() if r["half"] == "made") for key in ("burst_m", "landing_m_s")]
 
 
+def when(stamp):
+    """Unix time of a GPS stamp. fromisoformat dies on an unpadded hour, and used to lose every later good ISO fix."""
+    date, sep, rest = stamp.partition("T") if "T" in stamp else stamp.partition(" ")
+    parts = rest.split(":", 2)
+    if len(parts) == 3:
+        h, m, sec = parts
+        n = 0
+        while n < len(sec) and sec[n].isdigit():
+            n += 1
+        if n:
+            rest = f"{int(h):02d}:{int(m):02d}:{int(sec[:n]):02d}{sec[n:]}"
+    text = f"{date}{sep}{rest}"
+    return datetime.datetime.fromisoformat(text).replace(tzinfo=datetime.timezone.utc).timestamp()
+
+
 def read(name):
     """[(unix time, latitude, longitude, height)] of a flight, straight from the source."""
     for wait in (0, 2, 5, 10, 20, 40, 60, 60, 60, 60):          # it is often busy for a moment
@@ -64,7 +79,7 @@ def read(name):
     fixes = []
     for r in csv.DictReader(text.splitlines()):
         if r["latitude"] and r["altitude_m"] and not float(r["latitude"]) == float(r["longitude"]) == 0:
-            t = datetime.datetime.fromisoformat(r["packettime"]).replace(tzinfo=datetime.timezone.utc).timestamp()
+            t = when(r["packettime"])
             fixes.append((t, float(r["latitude"]), float(r["longitude"]), float(r["altitude_m"])))
     return sorted(fixes)
 
