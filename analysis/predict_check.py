@@ -50,8 +50,9 @@ def plan():
 
 
 def when(stamp):
-    """Unix time of a GPS stamp. fromisoformat dies on a trailing Gmt after a space, and used to lose every later good ISO fix."""
+    """Unix time of a GPS stamp. fromisoformat dies on a trailing Gmt with no space, and used to lose every later good ISO fix."""
     stamp = stamp[:-4] if stamp.endswith(" Gmt") else stamp
+    stamp = stamp[:-3] if stamp.endswith("Gmt") else stamp
     return datetime.datetime.fromisoformat(stamp).replace(tzinfo=datetime.timezone.utc).timestamp()
 
 
