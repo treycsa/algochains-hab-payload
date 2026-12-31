@@ -56,6 +56,8 @@ A 2023 student flight kept its box at −19 °C or above while it was −40 °C 
 
 The paper conduction estimate is tens of watts. Electronics heat is half a watt. Warmer output is unknown. **The heating budget does not close on paper.** Test T2 at −78 °C is the check. Until that measurement, interior temperature in flight is unknown.
 
+**Correction 2026-12-30 (public design review, Bruce Heuss):** the flight thermal budget does not credit chemical hand warmers at float. They are air-activated, and at 100,000 ft there is about 1% of sea-level pressure, so they fade. Their honest role is ground handling and the cold part of the climb while air remains. The altitude heat case is the electric one: two resistive pads on the heater's own four-cell string, each with its own switch and a thermostat in series, an insulated inner core, plus cell discharge heat. Test T2 proves the pads-only case against the −30 °C design floor.
+
 ## 4. Still open
 
 - Measure every current on the built payload.
@@ -89,6 +91,7 @@ Each cell shows the **cold case / middle case**. The cold case has no sunlight, 
 - **As drawn, the batteries fall below their −40 °C limit** in both cases. Even with warmers that fade, they cross it 45 to 53 minutes after launch and stay below it for about an hour and a half or more.
 - **Hand warmers alone do not fix it if they fade with oxygen.** Even warmers that never faded would leave the cold case at −55 °C.
 - **An inner box with an electric heater does fix it on paper.** Holding −30 °C takes 7.5 Wh in the cold case and 3.9 Wh in the middle one. A 6 W heater is enough. Holding −20 °C takes 10.8 Wh in the cold case and 6.9 Wh in the middle one, on the model's 10 W heater (section 11).
+- **The flight design case is the electric-only row** (inner box, electric heat, −30 °C: 7.5 / 3.9 Wh). The warmer rows show sensitivity only; chemical warmers are not credited at float (corrected 2026-12-30: air-activated, about 1% oxygen at 30 km).
 - **The avionics deck still gets to about −57 to −70 °C.** Anything left outside the inner box must survive that.
 
 ## 6. Energy with the heater
@@ -141,11 +144,11 @@ Ruled on 2026-12-27. Nothing may be ordered yet.
 | Proposal below | Ruling |
 |---|---|
 | 1. Inner foam box | **Yes** |
-| 2. Electric heating first | **Test pending.** T2 carries the inner box, the hand warmers and the heater set to −30 °C. If the warmers let the cells fall below their limit, electric heating becomes the main one. If they hold, they stay first and the heater is the backup. The heater's energy stays in the budget either way |
+| 2. Electric heating first | **Yes, the flight heat case (corrected 2026-12-30).** T2 carries the inner box and the electric pads on their own four-cell string, each pad with its own switch and a thermostat in series, set to −30 °C; it proves the pads-only case holds the −30 °C floor. Hand warmers are not credited at float (air-activated, about 1% oxygen at 30 km); their role is ground handling and the cold part of the climb while air remains. The heater's energy stays in the budget |
 | 3. Eight cells in series | **Yes**, on condition that a cold load test of the full string replaces the 55% capacity guess before flight. The heater has left this string, see 9 |
 | 4. Logging thermometers in T2 | Not ruled on |
 | 5. Guarantee −30 °C for the coldest cell (section 11) | **Yes**, as a design requirement that T2 proves on the full string. If the design cannot hold it, the design changes, not the number |
-| 6. Keep hand warmers out of the inner box (section 11) | **No.** The heat model is not validated, and warmers have worked on a real flight up to about 26 km. T2 gets a ground hold instead: warmers in the closed inner box at room temperature for the whole wait, hottest cell measured |
+| 6. Keep hand warmers out of the inner box (section 11) | **No.** The heat model is not validated, and warmers have worked on a real flight up to about 26 km. T2 gets a ground hold instead: warmers in the closed inner box at room temperature for the whole wait, hottest cell measured. **Corrected 2026-12-30:** warmers are for ground handling and the cold part of the climb while air remains, not for float credit; the ground hold stays |
 | 7. Probe board's alarm as thermostat (section 11) | **Bench trial only.** It must sense the pack, its idle state is measured first, a separate cut-off is still required, and it has to hold −30 °C in T2. Otherwise a thermostat goes on the overage list |
 | 8. Pass mark for the pack | Was 22.1 Wh for one shared string. **Now per string, measured** at −30 °C on flight cells: section 11, "Pass marks" |
 | 9. The heater gets four cells of its own, two pads and two switches (section 11) | **Yes.** It replaces the earlier demand for a voltage floor or an energy count. An independent thermal cut-off in the heater circuit is still required: **open**, a candidate is in section 11 |
@@ -176,6 +179,8 @@ No maker or lab figure in watts was found for these packs, so their heat is stil
 **No strength works in both places.** A pack weak enough to be safe on the ground is too weak at altitude, and none of these holds −40 °C in the cold case. The cells are rated to 60 °C. Air-activated packs are reported to reach [74 °C](https://en.wikipedia.org/wiki/Hand_warmer). The model lets the packs use all the oxygen they want, which a closed box would not, so the hot figures are upper limits.
 
 The proposal to keep warmers out of the inner box was turned down (section 10). The ground hold in T2 now measures how hot they make the cells.
+
+**Correction 2026-12-30:** the flight thermal budget does not credit chemical warmers at float (air-activated, about 1% oxygen at 30 km). Their honest role is ground handling and the cold part of the climb while air remains. The altitude heat case is the electric pads off their own battery string, own switches, thermostat in series, insulated core, plus cell discharge heat; the pads-only cold chamber test must prove the −30 °C design floor.
 
 ### Lowest cell temperature to guarantee
 
