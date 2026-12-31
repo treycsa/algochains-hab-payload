@@ -242,6 +242,19 @@ class Read(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "does not answer"):
             self.read(*[urllib.error.HTTPError("", 503, "", None, None)] * 10)
 
+    def test_an_unpadded_minute_without_seconds_is_read(self):
+        """fromisoformat dies on 2020-07-11T14:8 and used to lose every later good ISO fix."""
+        page = (b"callsign,packettime,altitude_m,latitude,longitude\n"
+                b"A,2020-07-11T14:8,1500.5,1.5,-2.5\n"
+                b"B,2020-07-11 14:9,1400,1.4,-2.4\n"
+                b"C,2020-07-11T14:18:15.000,1600,1.6,-2.6\n")
+        self.assertEqual(c.when("2020-07-11T14:8"), c.when("2020-07-11T14:08"))
+        self.assertEqual(c.when("2020-07-11T14:8"), 1594476480)
+        self.assertEqual(c.when("2020-07-11 14:9"), c.when("2020-07-11T14:09"))
+        self.assertEqual(self.read(io.BytesIO(page)),
+                         [(1594476480, 1.5, -2.5, 1500.5), (1594476540, 1.4, -2.4, 1400),
+                          (1594477095, 1.6, -2.6, 1600)])
+
     def test_a_rebuild_that_breaks_off_leaves_the_table_alone(self):
         rows = [{"flight": f, "date": "2020-07-11", "half": "made", "burst_m": "28000", "landing_m_s": "5"} for f in ("one", "two")]
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(c, "TABLE", pathlib.Path(folder, "t.csv")), \
