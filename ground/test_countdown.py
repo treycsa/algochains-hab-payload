@@ -235,6 +235,7 @@ class Polls(Case):
                             ("tracker", "on its own service"), ("landing", "free of"), ("clear", "Everybody clear"),
                             ("clock", "the computer that writes the receive log"),
                             ("notam", "filed 6-24 h before, T-0 within 30 min of their time"),                    # 14 CFR 101.37
+                            ("osiris", "airspace, satellites, fire/weather, sanctions screen"),
                             ("sky", "At most half the sky cloudy, sight over 5 miles, landing in daylight")):      # 101.33 and 101.35
             self.assertIn(words, countdown.NAMED[name].question)
 
@@ -925,7 +926,7 @@ def hhmm(t):
 
 
 # What is typed for every open question before the fill, in the order of the table
-FILL = [hhmm(T + 1800), "T3 T6", "the cold box was not cold enough", "heard at 8 km only", "y", "y", "y", "y", "1", "120", "150.5",
+FILL = [hhmm(T + 1800), "T3 T6", "the cold box was not cold enough", "heard at 8 km only", "y", "y", "y", "y", "y", "1", "120", "150.5",
         "y", "y", "y", "y", "5.0", "32000", "4.5", "y", "y", "430", "y", "125", "y", "y", "y", "4", "6"]
 # From the start to a release poll that is go: neck lift, pin, camera, clear, and a new T-0, because the balloon is ready early
 READY = [600, "", *FILL, "f", "", "y", "y", "y", "y", "1", hhmm(T + 840), "4", "y", "r"]
@@ -955,18 +956,18 @@ class Talk(Case):
             self.assertEqual((len(rows), rows), (len(ITEMS), sorted(rows)))
         t0 = time.strftime("%a %d %b %H:%M", time.localtime(T + 1800))
         site.script = [
-            saw("may be published", "\n 1 NO-GO  T-0: not answered\n 2 NO-GO  ", "\n28 NO-GO  radio: 0 of 30 (at least 27)\n",
+            saw("may be published", "\n 1 NO-GO  T-0: not answered\n 2 NO-GO  ", "\n29 NO-GO  radio: 0 of 30 (at least 27)\n",
                 "[T-0: not answered]\nEnter ="),
             "1", saw("Planned release, local time (hh:mm)?"), hhmm(T + 1800), saw(f"GO     T-0: {t0} (T-30 min)\n[T-0: {t0} (T-30 min)]\n"),
             RADIO, saw("NO-GO  radio: 0 of 30 (at least 27)\nThis is measured, not asked."),
             BAYS, "12000", "1200", saw("grams (like 430)?\nNot understood.\nWhat do", "NO-GO  bays: 1200 (at most 450 g on flight 1"),
-            "7", "1", saw("GO     helpers: 1 (at least 1)"), WIND, "6", saw("NO-GO  wind: 6 (at most 5 mph with 1 helper)"),
-            "7", "2", WIND, "11.5", saw("NO-GO  wind: 11.5 (at most 10 mph with 2 helpers)"),
+            "8", "1", saw("GO     helpers: 1 (at least 1)"), WIND, "6", saw("NO-GO  wind: 6 (at most 5 mph with 1 helper)"),
+            "8", "2", WIND, "11.5", saw("NO-GO  wind: 11.5 (at most 10 mph with 2 helpers)"),
             WIND, "6", saw("GO     wind: 6 (at most 10 mph with 2 helpers)"),
             "4", ("y",), saw("within 30 min of their time? (y/n)\nTyped too fast"), "maybe", saw("Not understood.\nNotice and NOTAM"),
             "n", saw("NO-GO  notam: no\n"), "f", saw("FILL POLL: NO-GO. Do not fill.\nNO-GO  tests: not answered\nNO-GO  rules: not"),
             "override", saw(countdown.HELP), "0", saw(countdown.HELP), str(len(ITEMS) + 1), saw(countdown.HELP), "n", "the wind turns", 400,
-            "l", no_go_last, saw("\n24 NO-GO  wind: the answer is too old, 7 min\n"),
+            "l", no_go_last, saw("\n25 NO-GO  wind: the answer is too old, 7 min\n"),
             "r", lambda: self.assertNotIn("Type  released", site.text()), saw("RELEASE POLL: NO-GO. Do not release.\nNO-GO  T-0", "SEAL  "),
             "h", saw("HOLD. Why?"), "", saw(f"[T-0: {t0} (HOLD, a new T-0 ends it)]\nEnter ="),
             "released", 5, saw("The poll was NO-GO:\nNO-GO  T-0: ", "SEAL  ", "T+0 min  Receiver ON: no window was declared"),
@@ -1160,19 +1161,19 @@ class Talk(Case):
             self.assertEqual((entry["state"], entry["value"], entry["note"]), (state, value, note))
 
     def test_items_in_any_order_say_what_has_to_come_first(self):
-        site = Site(self, GUSTS, "5", WIND, "3", "8", "120", "4", "y", MINUTES, "120", PIN, "y", LIFT, "y")
+        site = Site(self, GUSTS, "5", WIND, "3", "9", "120", "4", "y", MINUTES, "120", PIN, "y", LIFT, "y")
         site.run()
         self.assertEqual([(e["item"], e["state"], e["limit"].split()[-1]) for e in site.entries() if e["kind"] == "check"],
                          [("gusts", "no-go", "flight"), ("wind", "no-go", "flight"), ("drift", "no-go", "first"),
                           ("notam", "no-go", "first"), ("timer", "no-go", "first"), ("pin", "no-go", "first"),
                           ("neck lift", "no-go", "go")])                                                    # after a fill poll that was go
         self.path.unlink()
-        site = Site(self, "7", "2", GUSTS, "5", WIND, "3", GUSTS, "5")
+        site = Site(self, "8", "2", GUSTS, "5", WIND, "3", GUSTS, "5")
         site.run()
         self.assertEqual([e["state"] for e in site.entries() if e.get("item") == "gusts"], ["no-go", "go"])     # steady wind first
 
     def test_a_helper_who_leaves_makes_the_wind_no_go_at_once(self):
-        site = Site(self, "7", "2", WIND, "8", GUSTS, "9", "7", "1", "f", "7", "2", "f")
+        site = Site(self, "8", "2", WIND, "8", GUSTS, "9", "8", "1", "f", "8", "2", "f")
         site.run()
         self.assertTrue({"wind", "gusts"} <= set(site.polls()[0][2]))
         self.assertFalse({"wind", "gusts"} & set(site.polls()[1][2]))

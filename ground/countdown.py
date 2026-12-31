@@ -73,6 +73,7 @@ ITEMS = [Item(*row) for row in (
      DAY, BOTH, "G1, 6.1"),
     ("permission", "yes", "Permission for this site, and to go in and recover?", "yes", DAY, BOTH, "6.4"),
     ("airspace", "yes", "Chart checked: path clear of controlled and military airspace, or agreed?", "yes", DAY, BOTH, "6.4"),
+    ("osiris", "yes", "Osiris pre-flight: airspace, satellites, fire/weather, sanctions screen?", "yes", MORNING, BOTH, "4.3, 6.4"),
     ("helpers", "digit", "How many helpers here, without you, did the fill and release three times (T10)?", "at least 1",
      MORNING, BOTH, "4.3, 8"),
     ("drift", "number", "Forecast made last evening: 90th percentile of the drift, km (like 120)?",
