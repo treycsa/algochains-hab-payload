@@ -186,6 +186,14 @@ class Crystal(unittest.TestCase):
 
 
 class Sheet(unittest.TestCase):
+    def test_damaged_thermometer_rows_do_not_hide_later_readings(self):
+        with tempfile.TemporaryDirectory() as folder:
+            readings = pathlib.Path(folder) / "readings.csv"
+            readings.write_text("minutes,celsius\n0,20\n1,\nnot-a-time,18\n2,NaN\n3,17\n")
+            self.assertEqual(m.read_thermometer(readings), [(0, 20), (180, 17)])
+            readings.write_text("minutes,temperature\n0,20\n")
+            self.assertEqual(m.read_thermometer(readings), [])
+
     def test_limits_are_those_of_the_bench_sheet(self):
         sheet = (ROOT / "docs" / "BENCH_TESTS.md").read_text(encoding="utf-8")
         self.assertIn(f"No reading more than {m.SCATTER_C:.0f} °C from the line", sheet)
