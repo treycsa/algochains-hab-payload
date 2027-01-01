@@ -118,7 +118,18 @@ def board_history(run, beacons):
 
 def read_thermometer(path):
     with open(path, encoding="utf-8-sig", newline="") as f:
-        return [(60 * float(row["minutes"]), float(row["celsius"])) for row in csv.DictReader(f)]
+        rows = csv.DictReader(f)
+        if not {"minutes", "celsius"} <= set(rows.fieldnames or ()):
+            return []
+        out = []
+        for row in rows:
+            try:
+                minutes, celsius = float(row["minutes"]), float(row["celsius"])
+            except (TypeError, ValueError):
+                continue
+            if math.isfinite(minutes) and math.isfinite(celsius):
+                out.append((60 * minutes, celsius))
+        return out
 
 
 def pair(history, readings):
