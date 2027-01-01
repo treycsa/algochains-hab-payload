@@ -16,6 +16,17 @@ BLUEPRINT = ROOT / "docs" / "DESIGN_BLUEPRINTS.md"
 SHEET = (1200, 600)
 
 
+def load(path=None):
+    """The blueprint text. A truncated UTF-8 tail used to die and hide later good rows."""
+    doc = pathlib.Path(path) if path is not None else BLUEPRINT
+    try:
+        return doc.read_text(encoding="utf-8")
+    except UnicodeDecodeError as error:
+        raise ValueError(f"{doc.name}: not UTF-8") from error
+    except OSError as error:
+        raise ValueError(f"{doc.name}: {error.strerror}") from error
+
+
 def cut_rows(text):
     """Panel, size cell, quantity cell, from the section 6.3 table."""
     rows = []
@@ -31,7 +42,9 @@ def cut_rows(text):
         if line.startswith("|---"):
             continue
         cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
-        rows.append(cells)
+        if len(cells) < 4:
+            continue
+        rows.append(cells[:4])
     return rows
 
 
@@ -39,7 +52,20 @@ def _mm(cell):
     pair = re.fullmatch(r"(\d+) × (\d+)", cell)
     if pair is None:
         return None
-    return int(pair.group(1)), int(pair.group(2))
+    width, height = int(pair.group(1)), int(pair.group(2))
+    if width <= 0 or height <= 0:
+        return None
+    return width, height
+
+
+def _count(cell):
+    try:
+        n = int(cell)
+    except ValueError:
+        return None
+    if n <= 0:
+        return None
+    return n
 
 
 def _in_percent(name):
@@ -59,13 +85,16 @@ def counted(text):
         if named:
             word = {"two": 2, "one": 1}
             for q, a, b in named:
+                w, h = int(a), int(b)
+                if w <= 0 or h <= 0:
+                    continue
                 for _ in range(word[q]):
-                    out.append((name, int(a), int(b)))
+                    out.append((name, w, h))
             continue
-        pair = _mm(size)
-        if pair is None:
-            raise ValueError(name)
-        for _ in range(int(qty)):
+        pair, n = _mm(size), _count(qty)
+        if pair is None or n is None:
+            continue
+        for _ in range(n):
             out.append((name, pair[0], pair[1]))
     return out
 
@@ -76,8 +105,10 @@ def posts(text):
     for name, size, qty, _notes in cut_rows(text):
         if not name.lower().startswith("post"):
             continue
-        pair = _mm(size)
-        for _ in range(int(qty)):
+        pair, n = _mm(size), _count(qty)
+        if pair is None or n is None:
+            continue
+        for _ in range(n):
             out.append((name, pair[0], pair[1]))
     return out
 
@@ -161,7 +192,7 @@ def overlaps(placed):
 
 
 def main():
-    text = BLUEPRINT.read_text(encoding="utf-8")
+    text = load()
     area = fill_mm2(text)
     sheet = SHEET[0] * SHEET[1]
     placed = pack(counted(text) + posts(text))
